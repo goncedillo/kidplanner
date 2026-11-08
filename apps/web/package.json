@@ -1,0 +1,17 @@
+{
+  "name": "@kidplanner/web",
+  "version": "0.0.1",
+  "private": true,
+  "devDependencies": {
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "@heroui/react": "^3.2.7",
+    "@heroui/styles": "^3.2.7",
+    "@tailwindcss/vite": "^4.3.5",
+    "i18next": "^26.7.2",
+    "react-i18next": "^17.1.13",
+    "react-router-dom": "^7.18.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

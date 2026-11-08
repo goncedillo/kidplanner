@@ -1,0 +1,18 @@
+.nx/polygraph
+.claude/worktrees
+.claude/settings.local.json
+# heroui-agents-md
+.heroui-docs/
+
+node_modules
+dist
+.nx/cache
+.nx/workspace-data
+*.log
+.DS_Store
+coverage
+playwright-report
+test-results
+
+vite.config.*.timestamp*
+test-output

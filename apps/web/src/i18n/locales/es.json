@@ -1,0 +1,23 @@
+{
+  "app": {
+    "name": "KidPlanner"
+  },
+  "home": {
+    "title": "Bienvenido a KidPlanner",
+    "subtitle": "Planifica las tareas semanales de tus hijos",
+    "adminCta": "Soy administrador",
+    "kidCta": "Soy niño o adolescente"
+  },
+  "admin": {
+    "title": "Panel de administración",
+    "placeholder": "Próximamente: grupos, niños y tareas"
+  },
+  "kid": {
+    "title": "Mis tareas",
+    "placeholder": "Próximamente: tu lista de tareas de la semana"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "back": "Volver al inicio"
+  }
+}
