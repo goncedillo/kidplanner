@@ -16,10 +16,11 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 
 ## Business rules
 
-- **BR-01 Reward**: when a period closes, each child's reward is `weeklyAmount × completedTasks / totalTasks`.
-- **BR-02 Task weight**: each task counts once in the period total. A multi task counts according to the number of repetitions assigned to that child (see FR-T03).
-- **BR-03 Approval**: a kid marks a task as done; it stays pending until an admin approves it. Only approved tasks count toward the reward.
-- **BR-04 Period**: the admin closes the period (weekend or another configured period). Closing shows the results screen.
+- **BR-01 Reward**: when a period closes, each child's reward is `periodAmount × completedTasks / totalTasks`, where `periodAmount` is the child's total possible amount for one period of the group (see Q-02).
+- **BR-02 Task unit**: each assigned task is one unit in the period total, whatever its kind. A multi task is completed only when all its repetitions are approved; a partially completed multi task counts as incomplete (see Q-01).
+- **BR-03 Approval**: a kid marks a task as done; it stays pending until an admin approves it. Only approved repetitions count toward completion.
+- **BR-04 Period**: each group has a period length: `daily`, `weekly` (default) or `monthly` (see Q-08). The admin closes the period, and closing shows the results screen.
+- **BR-08 History**: for each group, the system keeps a record of completed tasks and the reward achieved per period, so past periods remain visible (see Q-07).
 - **BR-05 Child identity**: a child is identified by its login code only. One code belongs to exactly one group (see Q-03).
 - **BR-06 Code rotation**: a child's code can be regenerated. The previous code stops working immediately; the child's history is kept (see Q-06).
 - **BR-07 Group deletion**: deleting a group deletes all its data in cascade (see Q-09).
@@ -34,18 +35,19 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 - **FR-G04** The group code is shareable so other parents or admins can join. Every admin of a group has the same permissions: edit children and tasks, approve tasks, close and restart the period (see Q-05).
 - **FR-G05** The group owner (the admin who created the group) can remove other admins from the group.
 - **FR-G06** The group owner can delete the group. Deletion requires explicit confirmation by typing the group name, and deletes all group data (see BR-07).
+- **FR-G07** Each group has a period setting: `daily`, `weekly` (default) or `monthly`. Any admin of the group can change it (see Q-08).
 
 ### Children (admin)
 
 - **FR-C01** A child belongs to exactly one group. The same real person can have one child record in each group they are part of (see Q-03, BR-05).
 - **FR-C02** The admin can add children from a list of names. Each child receives a generated login code.
-- **FR-C03** Children CRUD. Each child is configured with: name, age, and total possible weekly amount (money or coins).
+- **FR-C03** Children CRUD. Each child is configured with: name, age, and total possible amount per period (money or coins, see Q-02).
 - **FR-C04** The admin can regenerate a child's code. The old code stops working immediately and the child's history is kept (see BR-06, Q-06).
 
 ### Tasks (admin)
 
 - **FR-T01** Tasks CRUD with a title.
-- **FR-T02** Type **simple** (done once per period) or **multi** (done N times per period).
+- **FR-T02** Type **simple** (done once per period) or **multi** (done N times per period). A multi task is completed only when all N repetitions are approved (BR-02).
 - **FR-T03** For multi tasks, the admin sets the number of repetitions per child.
 - **FR-T04** The admin sees each child's task list with the current status.
 - **FR-T05** The admin receives a notification each time a child completes a task.
@@ -55,6 +57,7 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 - **FR-P01** Button to close the period.
 - **FR-P02** Before confirming the close, show the list of children with total and completed tasks.
 - **FR-P03** Button to start a new period.
+- **FR-P04** The admin can view the history of past periods: completed tasks and reward per child (see BR-08).
 
 ### Kids app
 
@@ -78,9 +81,15 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 Format: each question keeps its text. Status is `open`, `resolved`, or `superseded by Q-XX`. Resolved questions record date, answer, rationale and impact. Never delete a question.
 
 - **Q-01** A multi task partially completed at close: does it count proportionally (completed / total) or only approved repetitions?
-  - Status: open
+  - Status: resolved (2026-11-08)
+  - Answer: A multi task that is not completed in full counts as incomplete. Only fully completed tasks count toward the reward.
+  - Rationale: keeps the rule binary and simple for families and kids.
+  - Impact: BR-02, FR-T02, `TaskAssignment` completion rule and reward formula in domain-model.md.
 - **Q-02** Is the weekly amount per period or per week, if the period is configurable?
-  - Status: open
+  - Status: resolved (2026-11-08)
+  - Answer: The amount is configured per period. The period length is configurable per group, and weekly is the default.
+  - Rationale: a single amount field stays valid whatever the period length.
+  - Impact: BR-01, FR-C03, `Child.periodAmount` (renamed from `weeklyAmount`), `Group.periodType`.
 - **Q-03** Can a child belong to more than one group?
   - Status: resolved (2026-11-08)
   - Answer: A child login code belongs to exactly one group. The same real person can have one code per group; the app treats each code as a separate identity. There is no shared identity across groups.
@@ -102,9 +111,15 @@ Format: each question keeps its text. Status is `open`, `resolved`, or `supersed
   - Rationale: the code is the only credential, so it must be rotatable if leaked or lost. Expiry would be inconvenient for young children.
   - Impact: FR-C04, BR-06, NFR-05, D-10.
 - **Q-07** Are money rewards only displayed, or must the system record payments?
-  - Status: open
+  - Status: resolved (2026-11-08)
+  - Answer: The system does not process payments. It stores, per group and per period, a record of completed tasks and the reward achieved.
+  - Rationale: the record gives families history without the legal and technical cost of handling money.
+  - Impact: BR-08, FR-P04, FR-K06, `PeriodResult` in domain-model.md.
 - **Q-08** What is the default period length (weekly), and can it be changed per group?
-  - Status: open
+  - Status: resolved (2026-11-08)
+  - Answer: Period options are `daily`, `weekly` and `monthly`. Default is `weekly`, and each group can change it.
+  - Rationale: families plan at different rhythms.
+  - Impact: BR-04, FR-G07, `Group.periodType`.
 - **Q-09** What happens to children, tasks and period history when a group is deleted?
   - Status: resolved (2026-11-08)
   - Answer: Everything is deleted in cascade: children and their codes, tasks, assignments, completions, periods and results.

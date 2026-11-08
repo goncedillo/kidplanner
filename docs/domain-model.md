@@ -28,15 +28,18 @@ A data record, not a user account. The child signs in only with its code.
 - `groupId` → Group (exactly one group, Q-03, BR-05)
 - `name`
 - `age`
-- `weeklyAmount` (total possible weekly amount, see BR-01)
+- `periodAmount` (total possible amount per period, see BR-01, Q-02)
 - `currency` (`money` | `coins`)
 - `loginCode` (unique, long and random; it is the child's identity and credential; can be regenerated, BR-06, Q-06)
 
 ### Period
 - `id`
 - `groupId` → Group
-- `startsAt`, `endsAt`
+- `startsAt`, `endsAt` (length given by `Group.periodType`, Q-08)
 - `status` (`open` | `closed`)
+
+### Group settings
+- `periodType` (`daily` | `weekly` | `monthly`, default `weekly`, Q-08)
 
 ### Task
 - `id`
@@ -62,12 +65,12 @@ One record each time a child marks a repetition.
 - `approvedAt` (nullable)
 
 ### PeriodResult
-Result calculated per child when a period closes.
+Result calculated per child when a period closes. Kept as history (BR-08). No payments are processed (Q-07).
 - `id`
 - `periodId` → Period
 - `childId` → Child
-- `totalTasks`
-- `completedTasks` (approved only)
+- `totalTasks` (number of assigned tasks, BR-02)
+- `completedTasks` (tasks fully approved, BR-02)
 - `reward` (see BR-01)
 
 ## Relationships
@@ -86,12 +89,13 @@ Period 1─* PeriodResult *─1 Child
 ## Reward calculation
 
 ```
-reward(child, period) = child.weeklyAmount × completedTasks / totalTasks
-totalTasks     = Σ requiredCount of the child's TaskAssignments in the period
-completedTasks = Σ TaskCompletion with status = approved
+reward(child, period) = child.periodAmount × completedTasks / totalTasks
+totalTasks     = number of the child's TaskAssignments in the period
+completedTasks = number of those assignments whose completions are all approved
+                 (count of approved TaskCompletion = requiredCount)
 ```
 
-Implemented in `libs/shared/domain` (`calculateReward`).
+Implemented in `libs/shared/domain` (`calculateReward`). The function is unit-based and does not depend on task kind, so the multi-task rule (BR-02) is applied when building the counts.
 
 ## Deletion
 
