@@ -17,19 +17,20 @@ Proposed entities and relationships. Adjust as the questions in [requirements.md
 - `createdBy` → User
 
 ### GroupMembership
-User ↔ Group relation. An admin may belong to several groups and a group may have several admins (see Q-04 and Q-05).
+User ↔ Group relation. An admin may belong to several groups and a group may have several admins (Q-04).
 - `userId` → User
 - `groupId` → Group
-- `role` (`owner` | `member`)
+- `role` (`owner` | `member`). The owner is the creator; only the owner removes admins or deletes the group. Both roles have the same data permissions (Q-05, FR-G04 to FR-G06).
 
 ### Child
+A data record, not a user account. The child signs in only with its code.
 - `id`
-- `groupId` → Group (see Q-03)
+- `groupId` → Group (exactly one group, Q-03, BR-05)
 - `name`
 - `age`
 - `weeklyAmount` (total possible weekly amount, see BR-01)
 - `currency` (`money` | `coins`)
-- `loginCode` (generated, used by the child to sign in)
+- `loginCode` (unique, long and random; it is the child's identity and credential; can be regenerated, BR-06, Q-06)
 
 ### Period
 - `id`
@@ -91,3 +92,7 @@ completedTasks = Σ TaskCompletion with status = approved
 ```
 
 Implemented in `libs/shared/domain` (`calculateReward`).
+
+## Deletion
+
+Deleting a `Group` deletes in cascade: its `GroupMembership`, `Child` (and their login codes), `Task`, `TaskAssignment`, `TaskCompletion`, `Period` and `PeriodResult` (BR-07, Q-09).
