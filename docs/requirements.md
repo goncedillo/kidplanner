@@ -68,11 +68,21 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 
 ## Open questions
 
+Format: each question keeps its text. Status is `open`, `resolved`, or `superseded by Q-XX`. Resolved questions record date, answer, rationale and impact. Never delete a question.
+
 - **Q-01** A multi task partially completed at close: does it count proportionally (completed / total) or only approved repetitions?
+  - Status: open
 - **Q-02** Is the weekly amount per period or per week, if the period is configurable?
+  - Status: open
 - **Q-03** Can a child belong to more than one group?
+  - Status: open
 - **Q-04** Can an admin belong to several groups at once? (Implied by "created or shared groups", but permissions need confirming.)
+  - Status: open
 - **Q-05** What permissions does an admin have when joining through a shared code? Can they edit children and tasks, or only view them?
+  - Status: open
 - **Q-06** Is the child's code permanent or does it expire? Can it be regenerated?
+  - Status: open
 - **Q-07** Are money rewards only displayed, or must the system record payments?
+  - Status: open
 - **Q-08** What is the default period length (weekly), and can it be changed per group?
+  - Status: open

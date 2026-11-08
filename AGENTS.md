@@ -24,6 +24,18 @@ Working rules with the docs:
 - Keep IDs stable. Change the text, not the ID.
 - At the end of each task, list which docs were updated.
 
+## Open questions workflow
+
+Product questions live in `docs/requirements.md` as `Q-*`. Technical questions are ADRs in `docs/decisions.md`.
+
+- Never delete a question when it is answered. Change its status and record the answer under it.
+- Statuses: `open`, `resolved`, `superseded by Q-XX`.
+- A resolved question records: date, answer, rationale and impact (the FR/BR/entity/ADR it changes).
+- The answer must also update the affected requirement, rule or entity in the same change.
+- If an answer changes later, add a new answer entry and mark the old one `superseded`.
+- Discuss in chat, but the chat is not the record: write every answer in `docs/`.
+- Ask one question at a time, with options and a recommendation.
+
 ## Language
 
 - Documentation, code comments, identifiers and commit messages: English.
