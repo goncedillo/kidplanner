@@ -75,6 +75,9 @@ A PWA to plan weekly tasks for children and teenagers. Installable on Android an
 - **NFR-03** Accessibility: visible focus and keyboard navigation (see DESIGN.md).
 - **NFR-04** Testing: Playwright e2e for UI flows; Jest only for utilities and pure logic.
 - **NFR-05** Child login codes must be long and random, and sign-in must limit failed attempts (the code is the only credential for minors; see D-10).
+- **NFR-06** Data residency: the database and the API run in EU regions (Frankfurt for the database, Madrid for the API). Backups stay in the EU too (see D-07, D-08, D-19). A free plan that does not let the user pin an EU region is not acceptable.
+- **NFR-07** Minors' data: collect only what the features need (name, age, group membership, task progress, rewards). Keep no other personal data. Define retention per group and delete data on request, as required by GDPR (see BR-07 for cascade deletion).
+- **NFR-08** Reproducible infrastructure: every durable cloud resource is defined in code (`infra/`, D-24). No manual changes in consoles, except one-time bootstrap steps documented in the repository.
 
 ## Open questions
 

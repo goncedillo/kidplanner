@@ -1,29 +1,35 @@
 # Domain model
 
-Proposed entities and relationships. Adjust as the questions in [requirements.md](./requirements.md) get resolved. The database is not decided yet (see D-07 in [decisions.md](./decisions.md)).
+Proposed entities and relationships. Adjust as the questions in [requirements.md](./requirements.md) get resolved. The database is PostgreSQL on Neon (see D-07 in [decisions.md](./decisions.md)).
 
 ## Entities
 
 ### User (admin)
+
 - `id`
 - `email`
 - `provider` (`google` | `email`)
 - `displayName`
 
 ### Group
+
 - `id`
 - `name`
 - `code` (generated, read-only, shareable)
 - `createdBy` → User
 
 ### GroupMembership
+
 User ↔ Group relation. An admin may belong to several groups and a group may have several admins (Q-04).
+
 - `userId` → User
 - `groupId` → Group
 - `role` (`owner` | `member`). The owner is the creator; only the owner removes admins or deletes the group. Both roles have the same data permissions (Q-05, FR-G04 to FR-G06).
 
 ### Child
+
 A data record, not a user account. The child signs in only with its code.
+
 - `id`
 - `groupId` → Group (exactly one group, Q-03, BR-05)
 - `name`
@@ -33,22 +39,27 @@ A data record, not a user account. The child signs in only with its code.
 - `loginCode` (unique, long and random; it is the child's identity and credential; can be regenerated, BR-06, Q-06)
 
 ### Period
+
 - `id`
 - `groupId` → Group
 - `startsAt`, `endsAt` (length given by `Group.periodType`, Q-08)
 - `status` (`open` | `closed`)
 
 ### Group settings
+
 - `periodType` (`daily` | `weekly` | `monthly`, default `weekly`, Q-08)
 
 ### Task
+
 - `id`
 - `groupId` → Group
 - `title`
 - `kind` (`simple` | `multi`)
 
 ### TaskAssignment
+
 Task ↔ Child relation inside a period. For multi tasks it stores the number of repetitions.
+
 - `id`
 - `taskId` → Task
 - `childId` → Child
@@ -56,7 +67,9 @@ Task ↔ Child relation inside a period. For multi tasks it stores the number of
 - `requiredCount` (1 for simple; N for multi)
 
 ### TaskCompletion
+
 One record each time a child marks a repetition.
+
 - `id`
 - `assignmentId` → TaskAssignment
 - `completedAt`
@@ -65,7 +78,9 @@ One record each time a child marks a repetition.
 - `approvedAt` (nullable)
 
 ### PeriodResult
+
 Result calculated per child when a period closes. Kept as history (BR-08). No payments are processed (Q-07).
+
 - `id`
 - `periodId` → Period
 - `childId` → Child
