@@ -1,11 +1,11 @@
 ---
 name: HeroUI Default Theme
-library: "@heroui/react"
-styles: "@heroui/styles"
+library: '@heroui/react'
+styles: '@heroui/styles'
 modes:
   - light
   - dark
-source: "https://github.com/heroui-inc/heroui/blob/v3/packages/styles/themes/default/variables.css"
+source: 'https://github.com/heroui-inc/heroui/blob/v3/packages/styles/themes/default/variables.css'
 ---
 
 # HeroUI Default Theme
@@ -17,8 +17,8 @@ Use this file as the visual implementation contract when building a product with
 Install `@heroui/react` and import HeroUI after Tailwind CSS:
 
 ```css
-@import "tailwindcss";
-@import "@heroui/styles";
+@import 'tailwindcss';
+@import '@heroui/styles';
 ```
 
 Apply the semantic canvas colors at the application root:
@@ -42,23 +42,23 @@ Use `class="light"` or `data-theme="light"` for light mode and `class="dark"` or
 
 Use semantic HeroUI tokens and Tailwind utilities in product code. Raw values are included for design handoff and visual QA only. Do not branch component code by color mode.
 
-| Role | Tailwind utilities | CSS variables | Light | Dark | Purpose |
-| --- | --- | --- | --- | --- | --- |
-| Canvas | `bg-background text-foreground` | `--background`, `--foreground` | `oklch(0.9702 0 0)`, `oklch(0.2103 0.0059 285.89)` | `oklch(12% 0.005 285.823)`, `oklch(0.9911 0 0)` | Page background and primary content |
-| Surface | `bg-surface text-surface-foreground` | `--surface`, `--surface-foreground` | white, foreground | `oklch(0.2103 0.0059 285.89)`, foreground | Cards and non-floating containers |
-| Secondary surface | `bg-surface-secondary` | `--surface-secondary` | `oklch(0.9524 0.0013 286.37)` | `oklch(0.257 0.0037 286.14)` | Nested or lower-emphasis regions |
-| Tertiary surface | `bg-surface-tertiary` | `--surface-tertiary` | `oklch(0.9373 0.0013 286.37)` | `oklch(0.2721 0.0024 247.91)` | Stronger surface separation |
-| Overlay | `bg-overlay text-overlay-foreground` | `--overlay`, `--overlay-foreground` | white, foreground | `oklch(0.2103 0.0059 285.89)`, foreground | Popovers, menus, dialogs, and tooltips |
-| Backdrop | `bg-backdrop` | `--backdrop` | black at 50% | black at 60% | Content dimming behind overlays |
-| Muted content | `text-muted` | `--muted` | `oklch(0.5517 0.0138 285.94)` | `oklch(70.5% 0.015 286.067)` | Supporting text and secondary icons |
-| Neutral action | `bg-default text-default-foreground` | `--default`, `--default-foreground` | `oklch(94% 0.001 286.375)`, eclipse | `oklch(27.4% 0.006 286.033)`, snow | Neutral controls and selected states |
-| Accent | `bg-accent text-accent-foreground` | `--accent`, `--accent-foreground` | `oklch(0.6204 0.195 253.83)`, snow | same as light | Primary actions, focus, and emphasis |
-| Success | `bg-success text-success-foreground` | `--success`, `--success-foreground` | `oklch(0.7329 0.1935 150.81)`, eclipse | same as light | Positive outcomes and completed states |
-| Warning | `bg-warning text-warning-foreground` | `--warning`, `--warning-foreground` | `oklch(0.7819 0.1585 72.33)`, eclipse | `oklch(0.8203 0.1388 76.34)`, eclipse | Caution and attention |
-| Danger | `bg-danger text-danger-foreground` | `--danger`, `--danger-foreground` | `oklch(0.6532 0.2328 25.74)`, snow | `oklch(0.594 0.1967 24.63)`, snow | Errors and destructive actions |
-| Field | `bg-field text-field-foreground` | `--field-background`, `--field-foreground` | white, eclipse | eclipse, foreground | Inputs and interactive fields |
-| Border | `border-border` | `--border` | `oklch(90% 0.004 286.32)` | `oklch(28% 0.006 286.033)` | Component boundaries |
-| Separator | `border-separator` | `--separator` | `oklch(92% 0.004 286.32)` | `oklch(25% 0.006 286.033)` | Quiet structural dividers |
+| Role              | Tailwind utilities                   | CSS variables                              | Light                                              | Dark                                            | Purpose                                |
+| ----------------- | ------------------------------------ | ------------------------------------------ | -------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
+| Canvas            | `bg-background text-foreground`      | `--background`, `--foreground`             | `oklch(0.9702 0 0)`, `oklch(0.2103 0.0059 285.89)` | `oklch(12% 0.005 285.823)`, `oklch(0.9911 0 0)` | Page background and primary content    |
+| Surface           | `bg-surface text-surface-foreground` | `--surface`, `--surface-foreground`        | white, foreground                                  | `oklch(0.2103 0.0059 285.89)`, foreground       | Cards and non-floating containers      |
+| Secondary surface | `bg-surface-secondary`               | `--surface-secondary`                      | `oklch(0.9524 0.0013 286.37)`                      | `oklch(0.257 0.0037 286.14)`                    | Nested or lower-emphasis regions       |
+| Tertiary surface  | `bg-surface-tertiary`                | `--surface-tertiary`                       | `oklch(0.9373 0.0013 286.37)`                      | `oklch(0.2721 0.0024 247.91)`                   | Stronger surface separation            |
+| Overlay           | `bg-overlay text-overlay-foreground` | `--overlay`, `--overlay-foreground`        | white, foreground                                  | `oklch(0.2103 0.0059 285.89)`, foreground       | Popovers, menus, dialogs, and tooltips |
+| Backdrop          | `bg-backdrop`                        | `--backdrop`                               | black at 50%                                       | black at 60%                                    | Content dimming behind overlays        |
+| Muted content     | `text-muted`                         | `--muted`                                  | `oklch(0.5517 0.0138 285.94)`                      | `oklch(70.5% 0.015 286.067)`                    | Supporting text and secondary icons    |
+| Neutral action    | `bg-default text-default-foreground` | `--default`, `--default-foreground`        | `oklch(94% 0.001 286.375)`, eclipse                | `oklch(27.4% 0.006 286.033)`, snow              | Neutral controls and selected states   |
+| Accent            | `bg-accent text-accent-foreground`   | `--accent`, `--accent-foreground`          | `oklch(0.6204 0.195 253.83)`, snow                 | same as light                                   | Primary actions, focus, and emphasis   |
+| Success           | `bg-success text-success-foreground` | `--success`, `--success-foreground`        | `oklch(0.7329 0.1935 150.81)`, eclipse             | same as light                                   | Positive outcomes and completed states |
+| Warning           | `bg-warning text-warning-foreground` | `--warning`, `--warning-foreground`        | `oklch(0.7819 0.1585 72.33)`, eclipse              | `oklch(0.8203 0.1388 76.34)`, eclipse           | Caution and attention                  |
+| Danger            | `bg-danger text-danger-foreground`   | `--danger`, `--danger-foreground`          | `oklch(0.6532 0.2328 25.74)`, snow                 | `oklch(0.594 0.1967 24.63)`, snow               | Errors and destructive actions         |
+| Field             | `bg-field text-field-foreground`     | `--field-background`, `--field-foreground` | white, eclipse                                     | eclipse, foreground                             | Inputs and interactive fields          |
+| Border            | `border-border`                      | `--border`                                 | `oklch(90% 0.004 286.32)`                          | `oklch(28% 0.006 286.033)`                      | Component boundaries                   |
+| Separator         | `border-separator`                   | `--separator`                              | `oklch(92% 0.004 286.32)`                          | `oklch(25% 0.006 286.033)`                      | Quiet structural dividers              |
 
 Hover, focus, soft, inverse, and secondary or tertiary border colors are derived with `color-mix()`. Use utilities such as `bg-accent-hover`, `bg-accent-soft`, `text-accent-soft-foreground`, `border-border-secondary`, and `border-separator-secondary` instead of recreating those formulas.
 
@@ -86,16 +86,16 @@ The spacing base is `--spacing: 0.25rem`, giving the system a 4px rhythm through
 
 The base radius is `--radius: 0.5rem` (8px). The default field radius is `--field-radius: calc(var(--radius) * 1.5)` (12px).
 
-| Utility | Formula | Default value |
-| --- | --- | --- |
-| `rounded-xs` | `calc(var(--radius) * 0.25)` | 2px |
-| `rounded-sm` | `calc(var(--radius) * 0.5)` | 4px |
-| `rounded-md` | `calc(var(--radius) * 0.75)` | 6px |
-| `rounded-lg` | `calc(var(--radius) * 1)` | 8px |
-| `rounded-xl` | `calc(var(--radius) * 1.5)` | 12px |
-| `rounded-2xl` | `calc(var(--radius) * 2)` | 16px |
-| `rounded-3xl` | `calc(var(--radius) * 3)` | 24px |
-| `rounded-4xl` | `calc(var(--radius) * 4)` | 32px |
+| Utility       | Formula                      | Default value |
+| ------------- | ---------------------------- | ------------- |
+| `rounded-xs`  | `calc(var(--radius) * 0.25)` | 2px           |
+| `rounded-sm`  | `calc(var(--radius) * 0.5)`  | 4px           |
+| `rounded-md`  | `calc(var(--radius) * 0.75)` | 6px           |
+| `rounded-lg`  | `calc(var(--radius) * 1)`    | 8px           |
+| `rounded-xl`  | `calc(var(--radius) * 1.5)`  | 12px          |
+| `rounded-2xl` | `calc(var(--radius) * 2)`    | 16px          |
+| `rounded-3xl` | `calc(var(--radius) * 3)`    | 24px          |
+| `rounded-4xl` | `calc(var(--radius) * 4)`    | 32px          |
 
 Use the scale consistently. Inner media and nested surfaces should have a visibly related, usually smaller, radius than their parent.
 

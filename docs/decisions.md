@@ -25,11 +25,11 @@ Rules:
 | [D-06](#d-06-ci-with-github-actions-and-nx-affected)       | CI with GitHub Actions and `nx affected`     | accepted |
 | [D-07](#d-07-database)                                     | Database                                     | accepted |
 | [D-08](#d-08-hosting-for-api)                              | Hosting for the API                          | accepted |
-| [D-09](#d-09-admin-authentication)                         | Admin authentication                         | proposed |
-| [D-10](#d-10-child-authentication)                         | Child authentication                         | proposed |
+| [D-09](#d-09-admin-authentication)                         | Admin authentication                         | accepted |
+| [D-10](#d-10-child-authentication)                         | Child authentication                         | accepted |
 | [D-11](#d-11-notifications)                                | Notifications                                | accepted |
-| [D-12](#d-12-image-and-file-storage)                       | Image and file storage                       | proposed |
-| [D-13](#d-13-linting)                                      | Linting                                      | proposed |
+| [D-12](#d-12-image-and-file-storage)                       | Image and file storage                       | accepted |
+| [D-13](#d-13-linting)                                      | Linting                                      | accepted |
 | [D-14](#d-14-typescript-module-resolution)                 | TypeScript module resolution                 | accepted |
 | [D-15](#d-15-jest-config-format)                           | Jest config format                           | accepted |
 | [D-16](#d-16-e2e-browser-projects)                         | E2E browser projects                         | accepted |
@@ -45,6 +45,7 @@ Rules:
 | [D-26](#d-26-ci-authentication-without-long-lived-keys)    | CI authentication without long-lived keys    | accepted |
 | [D-27](#d-27-opentofu-instead-of-terraform)                | OpenTofu instead of Terraform                | accepted |
 | [D-28](#d-28-neon-terraform-provider)                      | Neon Terraform provider                      | accepted |
+| [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
 
 ---
 
@@ -123,17 +124,45 @@ Rules:
 
 ## D-09: Admin authentication
 
-- **Status**: proposed
-- **Context**: admins sign in with Google or email (FR-G01).
-- **Options**: managed provider (Auth0, Clerk, Supabase Auth) or custom auth with Passport.
+- **Status**: accepted
+- **Context**: admins sign in with Google or email (FR-G01, Q-10). Children use a separate code (D-10). Authentication must keep minor-related data in the EU (NFR-06, NFR-07), remain portable (D-20) and use a token sent in `Authorization` (D-23).
+- **Decision**: self-host Better Auth (MIT) inside the NestJS API with its built-in Kysely adapter against the same Neon PostgreSQL database. Admins sign in either with a Google ID Token obtained through Google Identity Services (no redirect) or with a 6-digit email OTP valid for 5 minutes. Sessions are stored in the `session` table; the Bearer plugin returns the session token in the `set-auth-token` header and the SPA sends it as `Authorization: Bearer ...`. The token is kept in memory or `sessionStorage`, never in `localStorage`; a strict CSP is required. Transactional email is sent through Scaleway TEM (D-29).
+- **Alternatives**:
+  - Managed provider (Auth0, Logto, Clerk, Firebase Auth): less auth code, but identity data lives outside our database, EU residency is limited or absent (Clerk and Firebase Auth are US-only) and vendor lock-in conflicts with NFR-06 and D-20.
+  - Passport with custom JWT and OTP: mature and familiar in NestJS, but session storage, rotation, revocation, OTP lifecycle, rate limiting and OAuth state all have to be implemented and audited by us.
+  - Lucia (deprecated) and Auth.js (security-only maintenance under Better Auth since 2025): not chosen for a new project.
+  - Cross-site cookies or OAuth redirects: rejected because the frontend and the API are on different domains (D-23).
+- **Consequences**:
+  - Better Auth owns the `user`, `session`, `account` and `verification` tables; their schema is versioned with our migrations (see domain-model.md).
+  - The NestJS integration package is community-maintained. The alternative is mounting `auth.handler` directly and excluding `/api/auth/*` from the global body parser.
+  - The Google OAuth client registers the PWA origin as an authorized JavaScript origin; no `redirect_uri` flow is used.
+  - CORS allows the frontend origin with `Authorization` and `Content-Type` headers and no credentials.
+  - XSS is the main risk: strict CSP, hashed assets, no inline scripts and no injected HTML.
 - **Open impact**: group roles are settled by Q-04 and Q-05 (owner and member, FR-G04 to FR-G06).
 
 ## D-10: Child authentication
 
-- **Status**: proposed
-- **Context**: children sign in with a code generated by the admin (FR-K01).
-- **Decision (partial)**: the login code is the only credential. It must be long and random, and sign-in must limit failed attempts (NFR-05). Codes are permanent and rotatable by the admin, with no expiry (Q-06, BR-06).
-- **Open impact**: token design after sign-in (session lifetime, storage on the device) and the code format and length.
+- **Status**: accepted
+- **Context**: children sign in with a code generated by the admin (FR-K01). The code is the only credential (BR-05), permanent and rotatable (Q-06, BR-06), and the child has no user account (NFR-07). Families must not be forced to re-enter the code periodically; authentication must stay portable (D-20), use the `Authorization` header across two domains (D-23) and keep minors' data in the EU (NFR-06).
+- **Decision**:
+  1. **Code**: 12 characters from Crockford base32 (digits `0-9` and letters `A-Z` except `I`, `L`, `O`, `U`: 32 symbols, about 60 bits of entropy), generated with a CSPRNG and grouped as `XXXX-XXXX-XXXX`. Before hashing, normalize to uppercase, remove separators and map `O`→`0`, `I`/`L`→`1`. Store only the SHA-256 hash in `Child.loginCodeHash` (unique); show the plaintext code once when creating or rotating it. A lost code is regenerated by an admin (FR-C04).
+  2. **Sign-in**: the API receives the code, looks it up by hash and issues an opaque token (`kid_` prefix plus 32 random bytes in base64url). Only the SHA-256 `tokenHash` is stored, in a new `child_session` table together with `childId`, `createdAt`, `lastUsedAt` and `expiresAt`. The token is returned once in the response body and sent by the SPA as `Authorization: Bearer ...`. Rotating the code deletes all sessions of the child immediately (BR-06); sign-out deletes the current session.
+  3. **Session lifetime**: sliding window of one year of inactivity, renewed on every authenticated request. No refresh token. Expired rows are pruned opportunistically on sign-in and rotation, with no scheduled job (D-20).
+  4. **Storage**: the child token is kept in `localStorage` and cleared on sign-out or a `401` response. This is an explicit exception to D-09's in-memory/`sessionStorage` rule, limited to child sessions: closing the PWA must not force the child to ask an admin for the code again. Mitigations: strict CSP, no third-party scripts, no injected HTML (no `dangerouslySetInnerHTML`) and hashed Vite assets. No other credential is stored on the device.
+  5. **Failed attempts**: per code hash and source IP, five failures in 15 minutes return `429` with `Retry-After`; counters live in the database, are short-lived and are not kept as child profile data (NFR-07). There is no permanent lockout, so an attacker cannot block a child.
+- **Alternatives**:
+  - Reusing Better Auth's `session` table: would require a synthetic `user` row for the child, contradicting BR-05 and the minimal-data rule (NFR-07).
+  - Stateless JWT: cannot revoke existing tokens immediately when a code is rotated (BR-06) without a database check on every request.
+  - `sessionStorage` as in D-09: the token disappears when the PWA is closed, reintroducing periodic sign-in.
+  - HttpOnly cross-site cookies: would supersede D-23 and need extra Worker code in front of the static frontend.
+  - Storing the code in plaintext or encrypting it with an app key: a database leak exposes every child's credential, or adds key management with no benefit against XSS.
+  - Shorter codes: below 60 bits of entropy weaken NFR-05.
+- **Consequences**:
+  - Child authentication sits behind an interface, separate from the Better Auth admin sessions (D-20).
+  - New `child_session` table and a database-backed failed-attempt counter are added to the versioned migrations (D-18).
+  - The admin UI shows the code once with a copy action; no screen can re-display it, so rotation is the recovery path.
+  - XSS is the main residual risk: with `localStorage` an injected script could read the token, so CSP and output escaping are mandatory and revocation contains a stolen token. Confirm how the CSP header is served from the static frontend (D-21); a minimal Worker may be needed.
+  - Tests cover code generation/normalization (Jest) and sign-in, rotation and persistence flows (Playwright), referencing D-10, BR-06 and NFR-05.
 
 ## D-11: Notifications
 
@@ -150,13 +179,38 @@ Rules:
 
 ## D-12: Image and file storage
 
-- **Status**: proposed
-- **Decision**: not needed for now.
+- **Status**: accepted
+- **Context**: no functional requirement involves uploading or serving user images or files. The PWA build output is already served as static assets by Cloudflare Workers Static Assets (D-21), with no bucket and no per-request cost. Any future file storage must keep data in the EU (NFR-06) and avoid a vendor SDK in the API request path (D-20).
+- **Decision**: do not create an object storage bucket for user files. Revisit only if a new FR requires uploads, or when implementing backups (D-19).
+- **Alternatives**:
+  - Cloudflare R2: 10 GB-month of Standard storage, 1 million Class A and 10 million Class B operations per month, and free egress; the `eu` jurisdiction guarantees EU residency; S3-compatible API; same Cloudflare account and OpenTofu provider as D-21 and D-24. It requires a payment method even inside the free tier, and the jurisdiction cannot be changed after creation. Candidate for future uploads and backups.
+  - Google Cloud Storage: the Always Free limits of 5 GB-month and 55,000 operations apply only to `us-east1`, `us-west1` and `us-central1`; an EU bucket would be billed for storage and egress, conflicting with the free-tier goal and EU residency (NFR-06). Its GCS bucket remains reserved for OpenTofu remote state (D-24).
+  - Serving uploads from the repository or the SPA build: not applicable; there is no upload flow, and static build assets are already covered by D-21.
+- **Consequences**:
+  - No new vendor, secret or infrastructure resource now; no change to requirements or the domain model.
+  - If R2 is added later, define it with `cloudflare_r2_bucket` and `jurisdiction = "eu"` in `infra/` (D-24), add `Workers R2 Storage Write` to the Cloudflare token scope (D-26), and access it through the S3-compatible EU endpoint (D-20).
+  - Backups in D-19 are still pending; R2 is the preferred target, with a private bucket, versioning and a documented retention period.
 
 ## D-13: Linting
 
-- **Status**: proposed
-- **Context**: ESLint is not configured yet, so CI does not run lint.
+- **Status**: accepted
+- **Context**: ESLint was not configured, so CI did not run lint and formatting was only enforced by Prettier. The workspace uses Nx 24, ESLint 10 (flat config only) and TypeScript 6.0.
+- **Decision**:
+  - ESLint 10 with a root `eslint.config.mjs` shared by all projects, registered through `@nx/eslint/plugin`; CI runs `nx affected -t lint` with `--max-warnings 0`.
+  - Prettier owns formatting. ESLint does not enable formatting rules, and `eslint-config-prettier` is applied last.
+  - Use `typescript-eslint` recommended rules, plus React hooks and React Refresh in `apps/web`. Type-aware rules are deferred.
+  - Add a small set of Standard-like quality rules: `eqeqeq`, `no-var`, `prefer-const` and `object-shorthand`.
+- **Alternatives**:
+  - `eslint-config-standard`: its last release targets ESLint 8 and the eslintrc format, which ESLint 10 removed. Not viable.
+  - `neostandard` with `noStyle`: valid successor with a larger rule set, but it adds a dependency and more rules than needed now. It can replace the curated rules later.
+  - Full Standard style: conflicts with Prettier on semicolons and function spacing, and would force reformatting the codebase or dropping Prettier.
+  - No linting: rejected; type, hook and import errors would only surface during builds.
+- **Consequences**:
+  - `pnpm format:check` runs in CI. The first Prettier pass reformats existing files.
+  - Generated directories (`dist`, `coverage`, `out-tsc`, `.nx`), agent skill docs and the lockfile are ignored.
+  - Nx 24 inferred lint tasks run from the project root. `targetDefaults.lint` sets `cwd` and `command` so ESLint runs from the workspace root and the shared config resolves consistently.
+  - Type-aware rules (`no-floating-promises` and similar) are deferred until the TypeScript project layout is settled (D-14, D-18).
+  - Pre-commit hooks are not included. Husky and lint-staged can be added later.
 
 ## D-14: TypeScript module resolution
 
@@ -302,3 +356,17 @@ Rules:
   - When the official provider is published, migrate with `tofu init`, `import` blocks and a reviewed `plan`.
   - Never run `init -upgrade` in CI or in auto-approved pull requests: provider schema changes can replace resources and lose data.
   - If the Neon provider causes problems at bootstrap, create the Neon project manually and let the IaC manage only the secret and the connection string.
+
+## D-29: Transactional email provider
+
+- **Status**: accepted
+- **Context**: Better Auth must send 6-digit sign-in OTPs (D-09, Q-10). The provider must keep data in the EU (NFR-06, NFR-07), stay cheap at admin-scale volume and avoid mixing authentication mail with marketing.
+- **Decision**: use Scaleway Transactional Email (TEM), Essential plan: 300 emails per month included, then €0.25 per 1,000. Email content, metadata, logs and backups stay in `fr-par` (Paris). Send through SMTP or HTTPS with credentials injected as environment variables and managed as secrets (D-26), without a vendor SDK in the request path (D-20).
+- **Alternatives**:
+  - Brevo: 300 emails per day and EU hosting, but it is a marketing suite and its subprocessor list includes US services such as Cloudflare.
+  - Mailjet: 6,000 emails per month and EU datacenters (Frankfurt, Belgium), but its Sinch parent may name US entities in its terms. The extra 5,700 emails per month would save about €1/month at Scaleway overage rates, which is not material at this scale.
+  - Self-hosted SMTP server: rejected because of poor deliverability and operational cost.
+- **Consequences**:
+  - One more vendor account and one API key secret (D-26).
+  - OTP volume is far below the included quota; usage monitoring is optional.
+  - TEM is transactional only: marketing email is forbidden by the provider terms.

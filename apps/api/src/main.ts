@@ -17,13 +17,17 @@ async function bootstrap() {
   if (process.env.NX_READY_SIGNAL_SOCKET) {
     try {
       // Function keeps TypeScript and bundlers from rewriting or bundling the import
-      const load = new Function('s', 'return import(s)') as (s: string) => Promise<{ emitReadySignal(server: unknown): boolean }>;
+      const load = new Function('s', 'return import(s)') as (
+        s: string,
+      ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
       (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
     } catch {
       // @nx/js isn't installed
     }
   }
-  Logger.log(`🚀 Application is running on: http://localhost:${port}/${globalPrefix}`);
+  Logger.log(
+    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
+  );
 }
 
 bootstrap();

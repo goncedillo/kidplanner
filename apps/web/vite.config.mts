@@ -26,7 +26,8 @@ export default defineConfig(() => ({
       manifest: {
         name: 'KidPlanner',
         short_name: 'KidPlanner',
-        description: 'Planificador de tareas semanales para niños y adolescentes',
+        description:
+          'Planificador de tareas semanales para niños y adolescentes',
         theme_color: '#006FEE',
         background_color: '#ffffff',
         display: 'standalone',

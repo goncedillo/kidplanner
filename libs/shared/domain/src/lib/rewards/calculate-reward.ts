@@ -10,7 +10,7 @@
 export function calculateReward(
   periodAmount: number,
   completedTasks: number,
-  totalTasks: number
+  totalTasks: number,
 ): number {
   if (periodAmount < 0) {
     throw new RangeError('periodAmount must be >= 0');

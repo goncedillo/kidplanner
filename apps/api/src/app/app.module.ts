@@ -7,7 +7,13 @@ import { TasksModule } from '../modules/tasks/tasks.module';
 import { PeriodsModule } from '../modules/periods/periods.module';
 
 @Module({
-  imports: [AuthModule, GroupsModule, ChildrenModule, TasksModule, PeriodsModule],
+  imports: [
+    AuthModule,
+    GroupsModule,
+    ChildrenModule,
+    TasksModule,
+    PeriodsModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

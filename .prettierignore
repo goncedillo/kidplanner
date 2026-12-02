@@ -1,6 +1,10 @@
 # Add files here to ignore them from prettier formatting
-/dist
-/coverage
-/.nx/cache
-/.nx/workspace-data
-.nx/self-healing
+**/dist
+**/coverage
+**/out-tsc
+**/.nx
+.agents
+.github/skills
+.github/prompts
+.heroui-docs
+pnpm-lock.yaml

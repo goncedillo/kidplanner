@@ -33,8 +33,11 @@ jobs:
       - name: Derive SHAs
         uses: nrwl/nx-set-shas@v4
 
-      - name: Typecheck, test y build afectados
-        run: pnpm nx affected -t typecheck test build --parallel=3
+      - name: Comprobar formato
+        run: pnpm format:check
+
+      - name: Lint, typecheck, test y build afectados
+        run: pnpm nx affected -t lint typecheck test build --parallel=3
 
       - name: Instalar navegadores Playwright
         run: pnpm exec playwright install --with-deps chromium webkit

@@ -6,10 +6,20 @@ Proposed entities and relationships. Adjust as the questions in [requirements.md
 
 ### User (admin)
 
+Managed by Better Auth (D-09) as the `user` table.
+
 - `id`
 - `email`
-- `provider` (`google` | `email`)
-- `displayName`
+- `name` (display name)
+- `emailVerified`
+
+Related authentication tables, also managed by Better Auth:
+
+- `session`: `id`, `token`, `userId` → User, `expiresAt`, `ipAddress`, `userAgent`
+- `account`: `id`, `userId` → User, `providerId` (`google` or `credential`), `accountId`, provider tokens
+- `verification`: `identifier`, `token`, `expiresAt` (used by the email OTP flow, Q-10)
+
+A User may belong to several groups through `GroupMembership`. Children are not authentication accounts (see Child below).
 
 ### Group
 
@@ -36,7 +46,20 @@ A data record, not a user account. The child signs in only with its code.
 - `age`
 - `periodAmount` (total possible amount per period, see BR-01, Q-02)
 - `currency` (`money` | `coins`)
-- `loginCode` (unique, long and random; it is the child's identity and credential; can be regenerated, BR-06, Q-06)
+- `loginCodeHash` (SHA-256 of the normalized login code, unique; it is the child's identity and credential. The plaintext code is shown only when created or regenerated and is never stored, D-10, BR-06, Q-06)
+
+### ChildSession
+
+A device session obtained with the login code (D-10). The child has no Better Auth `user` or `session` row.
+
+- `id`
+- `childId` → Child
+- `tokenHash` (SHA-256 of the opaque bearer token, unique)
+- `createdAt`
+- `lastUsedAt`
+- `expiresAt` (one year of inactivity, sliding, D-10)
+
+Rotating the login code deletes all sessions of the child (BR-06). Sign-out deletes only the current session.
 
 ### Period
 
@@ -93,6 +116,7 @@ Result calculated per child when a period closes. Kept as history (BR-08). No pa
 ```
 User 1─* GroupMembership *─1 Group
 Group 1─* Child
+Child 1─* ChildSession
 Group 1─* Task
 Group 1─* Period
 Task 1─* TaskAssignment *─1 Child
@@ -114,4 +138,4 @@ Implemented in `libs/shared/domain` (`calculateReward`). The function is unit-ba
 
 ## Deletion
 
-Deleting a `Group` deletes in cascade: its `GroupMembership`, `Child` (and their login codes), `Task`, `TaskAssignment`, `TaskCompletion`, `Period` and `PeriodResult` (BR-07, Q-09).
+Deleting a `Group` deletes in cascade: its `GroupMembership`, `Child` (and their `ChildSession` rows), `Task`, `TaskAssignment`, `TaskCompletion`, `Period` and `PeriodResult` (BR-07, Q-09).

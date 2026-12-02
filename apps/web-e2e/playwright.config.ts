@@ -21,7 +21,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'node node_modules/vite/bin/vite.js preview --config apps/web/vite.config.mts --port 4300 --strictPort',
+        command:
+          'node node_modules/vite/bin/vite.js preview --config apps/web/vite.config.mts --port 4300 --strictPort',
         url: baseURL,
         cwd: path.resolve(__dirname, '../..'),
         reuseExistingServer: !process.env.CI,
