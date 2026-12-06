@@ -48,6 +48,7 @@ Rules:
 | [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
 | [D-30](#d-30-spec-driven-development-workflow)             | Spec-driven development workflow             | accepted |
 | [D-31](#d-31-multi-agent-development-workflow)             | Multi-agent development workflow             | accepted |
+| [D-32](#d-32-git-prs-and-copilot-review)                   | Git, PRs and Copilot review                  | accepted |
 
 ---
 
@@ -437,3 +438,27 @@ Rules:
   - The team must restart opencode after changing agents or config; running sessions keep the old config.
   - Model cost grows with subagents; the budget and iteration limits bound it.
   - PR-2 adds the Git/PR and Copilot review rules (D-32); PR-3 adds the board and the Stitch intake (D-33, D-34).
+
+## D-32: Git, PRs and Copilot review
+
+- **Status**: accepted
+- **Context**: D-31 defines a multi-agent pipeline that ends at a draft PR. Without a shared Git/PR convention, evidence and docs vary per change, and review depends on the author. We want an independent first pass and hard gates that still let a solo maintainer merge.
+- **Decision**:
+  - One branch per feature or slice, named `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`, from `main`. When a parent PR is open, branch from it and retarget to `main` after the parent merges.
+  - Conventional English commit messages; small focused commits; no secrets. Agents may push branches and open draft PRs, never merge and never force push.
+  - Every PR uses `.github/pull_request_template.md`: spec link, ADRs, related IDs, changes, tests and evidence, docs updated, risks and rollback. The feature pipeline writes its run state in the PR description.
+  - CI from `.github/workflows/ci.yml` is the gate: format, affected lint/typecheck/test/build and affected e2e must pass before merge.
+  - Repository ruleset `PRs` targets `~DEFAULT_BRANCH` and enforces: pull request required, no branch deletion, no non-fast-forward, the check `Lint, test, build y e2e (affected)` required, resolved review threads and `copilot_code_review` on every push. Draft PRs are not reviewed by Copilot.
+  - Copilot review is advisory: findings are triaged like human comments and never replace the human merge decision. The `reviewer` agent and Copilot are complementary.
+  - `.github/copilot-instructions.md` gives Copilot the project context, sources of truth, conventions and review focus.
+  - The repository has a solo maintainer, so required human approvals are `0`; the human merge action is the gate. If a second maintainer joins, raise the required approvals to one.
+- **Alternatives**:
+  - Humans-only review: slower and inconsistent.
+  - Third-party review bots: extra cost and integration; Copilot is already available.
+  - Auto-merge: rejected; the human merge is the control point.
+  - Classic branch protection: replaced by rulesets, which support Copilot review and clearer conditions.
+- **Consequences**:
+  - PRs have consistent evidence and docs; CI and Copilot catch issues earlier.
+  - Solo work stays mergeable; the maintainer still reviews and merges manually.
+  - Copilot review needs Copilot access and AI credits; if unavailable, that rule is inert and the remaining gates still apply.
+  - Branch names and the PR template are part of the workflow; the pipeline and contributors must follow them.

@@ -4,7 +4,7 @@
 - **Date**: 2026-12-06
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: none (process and tooling change)
-- **ADRs**: D-31 (D-32, D-33 and D-34 arrive in PR-2 and PR-3)
+- **ADRs**: D-31, D-32 (D-33 and D-34 arrive in PR-3)
 
 ## Problem and context
 
@@ -30,6 +30,8 @@ updated in the same change.
   forever or blocks silently.
 - As the maintainer, I want a `designer` subagent so that Google Stitch designs map to
   HEROUI components and tokens.
+- As the maintainer, I want CI and Copilot review on every PR so that quality checks are
+  consistent and independent.
 
 ## Scope
 
@@ -43,9 +45,13 @@ updated in the same change.
 - ADR D-31 and the `AGENTS.md` update.
 - Optional run state under `.opencode/state/` (gitignored).
 
-### Out of scope (later PRs)
+### In scope (PR-2)
 
-- PR template, Copilot review and branch/PR rules (D-32, PR-2).
+- PR template and `.github/copilot-instructions.md` (D-32).
+- Branch/PR rules, CI gates, no auto-merge and the Copilot review ruleset (D-32).
+
+### Out of scope (PR-3)
+
 - GitHub Issues + Project sync and the Stitch intake docs (D-33, D-34, PR-3).
 
 ## Acceptance criteria
@@ -91,9 +97,32 @@ updated in the same change.
 - **Then** it returns a HEROUI component and token mapping, plus a design checklist,
   without editing code (D-31)
 
+### Scenario 7: PR template
+
+- **Given** a new pull request
+- **When** it is opened
+- **Then** the template asks for the spec, related IDs, tests and evidence, docs updated,
+  risks and rollback (D-32)
+
+### Scenario 8: CI and ruleset gates
+
+- **Given** a pull request to `main`
+- **When** CI fails or a review thread is unresolved
+- **Then** the `PRs` ruleset blocks the merge; force pushes and branch deletion are
+  blocked (D-32)
+
+### Scenario 9: Copilot review
+
+- **Given** a ready pull request to `main`
+- **When** it is opened or receives a push
+- **Then** Copilot reviews it automatically and its findings are advisory; a human owns
+  the merge (D-32)
+
 ## Documentation impact
 
 - `requirements.md`: none.
 - `domain-model.md`: none.
-- `decisions.md`: D-31; D-32, D-33 and D-34 in later PRs.
-- `AGENTS.md`: multi-agent workflow section.
+- `decisions.md`: D-31, D-32; D-33 and D-34 in PR-3.
+- `AGENTS.md`: multi-agent workflow and Git/PR workflow sections.
+- `.github/pull_request_template.md`: PR evidence and docs checklist.
+- `.github/copilot-instructions.md`: Copilot review context and focus.

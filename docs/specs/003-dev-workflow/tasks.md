@@ -16,11 +16,12 @@ Ordered checklist. Each task references what it implements.
 - [x] T06 Create the `/feature` command and the `feature-pipeline` skill (D-31)
 - [x] T07 Ignore `.opencode/state/` in `.gitignore` (D-31)
 
-## PR-2: Git, PRs and Copilot (D-32, pending)
+## PR-2: Git, PRs and Copilot (D-32)
 
-- [ ] T08 Add the PR template and `copilot-instructions.md` (D-32)
-- [ ] T09 Document branch/PR rules, CI gates and no auto-merge (D-32)
-- [ ] T10 Enable Copilot review in the branch ruleset (D-32)
+- [x] T08 Add the PR template and `copilot-instructions.md` (D-32)
+- [x] T09 Document branch/PR rules, CI gates and no auto-merge (D-32)
+- [x] T10 Enable Copilot review in the branch ruleset (D-32)
+- [x] T10a Update the spec, plan, tasks and specs index for D-32 (D-32)
 
 ## PR-3: Board and Stitch intake (D-33, D-34, pending)
 
@@ -36,3 +37,4 @@ Ordered checklist. Each task references what it implements.
 - [ ] Read-only agents cannot edit files (after restart)
 - [x] `pnpm exec prettier --check` passes on the touched files
 - [x] Docs updated and listed in the PR
+- [x] The `PRs` ruleset applies to `main` with Copilot review and the CI check (D-32)

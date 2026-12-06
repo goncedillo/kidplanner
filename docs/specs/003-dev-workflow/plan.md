@@ -2,7 +2,7 @@
 
 - **Spec**: [spec.md](./spec.md)
 - **Status**: in-progress
-- **ADRs**: D-31
+- **ADRs**: D-31, D-32
 
 ## Technical approach
 
@@ -19,7 +19,8 @@ Tooling only; no application code changes.
 
 - `apps/api` and `apps/web`: none.
 - `libs/`: none.
-- New: `opencode.json`, `.opencode/`.
+- New: `opencode.json`, `.opencode/`, `.github/pull_request_template.md`,
+  `.github/copilot-instructions.md`.
 
 ## Files
 
@@ -28,6 +29,8 @@ Tooling only; no application code changes.
   `designer.md`.
 - `.opencode/command/feature.md`: `/feature NNN [flags]`.
 - `.opencode/skills/feature-pipeline/SKILL.md`: pipeline, contracts and guardrails.
+- `.github/pull_request_template.md`: PR summary, evidence, docs and checklist.
+- `.github/copilot-instructions.md`: Copilot context, sources of truth and review focus.
 - `docs/specs/003-dev-workflow/`: this spec.
 - `docs/decisions.md`, `docs/specs/README.md`, `AGENTS.md`, `.gitignore`.
 
@@ -52,12 +55,28 @@ Tooling only; no application code changes.
 - Never merge, never force push, never commit secrets; no changes outside the approved
   spec without flagging scope drift.
 
+## PR-2 technical approach (D-32)
+
+- Add `.github/pull_request_template.md` with spec, IDs, evidence, docs, risks and
+  rollback.
+- Add `.github/copilot-instructions.md` with project context, sources of truth,
+  conventions and review focus.
+- Configure the repository ruleset `PRs` for `~DEFAULT_BRANCH`: deletion and
+  non-fast-forward blocked, Copilot review on push (not drafts), the CI check
+  `Lint, test, build y e2e (affected)` required, resolved threads and `0` required human
+  approvals while the repository has a solo maintainer.
+- Document branch naming, conventional commits, draft PRs, no auto-merge and no force
+  push in `AGENTS.md` and D-32.
+
 ## Testing plan
 
 - Validate `opencode.json` parses as JSON.
 - Restart opencode and confirm the config loads without `ConfigInvalidError`.
 - Manual smoke: run `/feature` on a dry spec and verify stage handoffs and gates.
 - Verify read-only agents cannot edit files.
+- Inspect the effective rules on `main` with
+  `gh api repos/<owner>/<repo>/rules/branches/main`.
+- Confirm the ruleset includes `copilot_code_review` and the CI check (D-32).
 - `pnpm format:check` on the touched files.
 
 ## Risks and open questions
@@ -66,8 +85,12 @@ Tooling only; no application code changes.
 - Model cost; mitigated by iteration and budget limits.
 - Copilot review is configured in PR-2, so PR-1 is reviewed by humans only.
 - Playwright MCP downloads on first use; may need a warm-up run.
+- Copilot review needs Copilot access and AI credits; if unavailable, that rule is inert
+  and the remaining gates still apply.
+- Stacked PRs branch from the parent branch, so the `main` ruleset and Copilot review do
+  not apply until the PR is retargeted after the parent merges.
 
 ## Rollout
 
-Merge PR-1, restart opencode, smoke test `/feature`. Then deliver PR-2 (Git/PR + Copilot)
-and PR-3 (board + Stitch intake).
+PR-1 (D-31) and PR-2 (D-32) are stacked: merge PR-1, retarget PR-2 to `main`, restart
+opencode and smoke test `/feature`. Then deliver PR-3 (board + Stitch intake).

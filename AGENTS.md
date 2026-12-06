@@ -47,6 +47,19 @@ Feature execution runs through the `/feature NNN` command (see D-31). The orches
 - Run state lives in `.opencode/state/` (gitignored) and in the PR description. The detailed protocol is the `feature-pipeline` skill.
 - Changing agents or `opencode.json` requires restarting opencode.
 
+## Git and PR workflow
+
+Feature work lands through small PRs (D-32). The process and tasks live in `docs/specs/003-dev-workflow/`.
+
+- Branch from `main` as `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`. If a parent PR is open, branch from it and retarget to `main` after the parent merges.
+- Use conventional English commit messages; keep commits focused and never commit secrets.
+- Open PRs as drafts until CI is green; mark ready for review when the change is complete. Use `.github/pull_request_template.md` and link the spec and IDs.
+- CI (`.github/workflows/ci.yml`) must pass: format, affected lint/typecheck/test/build and affected e2e.
+- The `PRs` ruleset requires a pull request, the CI check, resolved review threads and Copilot review, and blocks branch deletion and non-fast-forward pushes. Human approvals are `0` while the repository has a single maintainer.
+- Copilot review is advisory; the `reviewer` agent and the human merge decision are still required.
+- Never merge and never force push from an agent; a human merges after review.
+- Copilot reads `.github/copilot-instructions.md`; keep it in sync with `AGENTS.md` and the docs.
+
 ## Open questions workflow
 
 Product questions live in `docs/requirements.md` as `Q-*`. Technical questions are ADRs in `docs/decisions.md`.
