@@ -47,6 +47,7 @@ Rules:
 | [D-28](#d-28-neon-terraform-provider)                      | Neon Terraform provider                      | accepted |
 | [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
 | [D-30](#d-30-spec-driven-development-workflow)             | Spec-driven development workflow             | accepted |
+| [D-31](#d-31-multi-agent-development-workflow)             | Multi-agent development workflow             | accepted |
 
 ---
 
@@ -421,3 +422,18 @@ Rules:
   - `requirements.md`, `domain-model.md` and `decisions.md` remain the source of truth; specs add scenarios, plans and tasks only.
   - Small changes now pay a small documentation cost; a trivial fix may skip a spec when no requirement, rule or entity changes.
   - The specs index must be kept in sync when specs are added, closed or superseded.
+
+## D-31: Multi-agent development workflow
+
+- **Status**: accepted
+- **Context**: the SDD workflow (D-30) defines what to build, but execution still depends on a single agent that plans, codes, reviews and tests in one context. That hides handoffs, allows unbounded review loops and makes quality depend on the agent's mood. We also want explicit human control points and an optional autonomous mode.
+- **Decision**: orchestrate feature work with an `orchestrator` primary agent and five subagents (`planner`, `coder`, `reviewer`, `qa`, `designer`) invoked through the `task` tool. The `/feature NNN` command starts the pipeline `planner → (designer) → coder → reviewer → qa → draft PR`; only the orchestrator talks to the user, through `question`, and each stage ends in a gate (`advance`, `auto the rest`, `repeat with changes`, `stop`). Guardrails: `--max-iterations` defaults to 2 per loop; `--auto` never goes past a draft PR and forces a gate every `--gate-every` stages (default 3) and before destructive actions; `--budget-minutes` stops the run when exhausted; non-blocking missing answers are recorded as assumptions in auto, blocking ones stop the run. Read-only roles (`planner`, `reviewer`, `qa`, `designer`) have `edit: deny`; only `coder` and the orchestrator edit. The detailed protocol lives in the `feature-pipeline` skill; permissions and the Playwright MCP live in `opencode.json`.
+- **Alternatives**:
+  - A single agent with an internal checklist: rejected; no isolation, no enforced read-only review and no per-stage evidence.
+  - Separate scripts or CI-only orchestration: rejected; cannot ask the user, read designs or reason about specs.
+  - External orchestration (LangGraph or similar): rejected for now; adds a runtime and duplicates opencode's agent and tool model.
+- **Consequences**:
+  - Every feature run has explicit handoffs, iteration limits and a visible run log.
+  - The team must restart opencode after changing agents or config; running sessions keep the old config.
+  - Model cost grows with subagents; the budget and iteration limits bound it.
+  - PR-2 adds the Git/PR and Copilot review rules (D-32); PR-3 adds the board and the Stitch intake (D-33, D-34).

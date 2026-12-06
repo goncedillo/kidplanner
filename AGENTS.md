@@ -36,6 +36,17 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 - Use the `sdd-workflow` skill when planning or implementing a feature.
 - At close, set the spec status to `done`, update the affected docs and list them.
 
+## Multi-agent workflow
+
+Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
+
+- Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests and branch/PR), `reviewer` (PR-style review, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
+- Pipeline: planner → (designer) → coder → reviewer → qa → draft PR. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
+- Gates: after each stage the orchestrator shows the result and asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates but stops at a draft PR, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
+- Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it; `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions in auto, blocking gaps stop the run. Never merge, never force push, never commit secrets.
+- Run state lives in `.opencode/state/` (gitignored) and in the PR description. The detailed protocol is the `feature-pipeline` skill.
+- Changing agents or `opencode.json` requires restarting opencode.
+
 ## Open questions workflow
 
 Product questions live in `docs/requirements.md` as `Q-*`. Technical questions are ADRs in `docs/decisions.md`.
