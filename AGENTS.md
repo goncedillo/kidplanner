@@ -41,6 +41,7 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
 
 - Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests, branch and commits), `reviewer` (PR-style review on the branch/diff, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
+- Sized runs (D-37): `docs`, `small` or `feature` decide which stages run; read-only commands never ask for permission.
 - Pipeline: planner → (designer) → coder → reviewer → qa → publish gate → optional watch. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
 - The coder owns the branch, the commits and the tests, not the PR. The orchestrator publishes the PR after the publish gate.
 - Gates: after each stage the orchestrator shows the result and asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates, does not publish a PR and does not watch CI; it stops at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.

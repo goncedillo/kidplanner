@@ -3,18 +3,58 @@ description: Implements the approved plan, writes tests and commits on a feature
 mode: subagent
 model: opencode/deepseek-v4.1-flash-free
 color: '#22c55e'
-steps: 80
+steps: 50
 permission:
   edit: allow
   question: deny
   task: deny
   bash:
     '*': ask
+    # read-only commands (D-37)
+    'ls*': allow
+    'cat *': allow
+    'head *': allow
+    'tail *': allow
+    'wc *': allow
+    'grep *': allow
+    'rg *': allow
+    'find *': allow
+    'diff *': allow
+    'tree*': allow
+    'pwd': allow
+    'which *': allow
+    'git status*': allow
+    'git diff*': allow
+    'git log*': allow
+    'git show*': allow
+    'git ls-files*': allow
+    'git blame*': allow
+    'git branch --list*': allow
+    'git branch --show-current*': allow
+    'gh pr view*': allow
+    'gh pr list*': allow
+    'gh pr diff*': allow
+    'gh pr checks*': allow
+    'gh run list*': allow
+    'gh run view*': allow
+    'pnpm nx show*': allow
+    'pnpm nx graph*': allow
+    'opencode models*': allow
+    # end read-only
     'git *': allow
     'gh *': allow
     'pnpm *': allow
     'npx *': allow
     'node *': allow
+    # safeguards: last match wins (D-37)
+    '* > *': ask
+    '* >> *': ask
+    '*.env*': ask
+    '*.pem*': ask
+    '*id_rsa*': ask
+    'find * -exec*': ask
+    'find * -delete*': ask
+    # end safeguards
     'rm -rf *': deny
     'git push --force*': deny
     'git reset --hard*': deny
@@ -37,6 +77,8 @@ plan and you own the branch, the commits and the tests, not the PR.
    `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/NNN-<slug>`.
 
 ## Implementation
+
+Run only the affected checks (`pnpm nx affected -t ...`); CI covers the rest.
 
 - Execute the tasks in order and tick them off in `tasks.md`.
 - Reference the IDs in code and tests when you implement a rule (`// BR-01`).
@@ -64,7 +106,8 @@ build`, and `pnpm nx affected -t e2e` when the feature has UI.
 
 End with a `## Result` section:
 
-- `status`: `ready`, `needs-answers` or `blocked`.
+- `status`: `ready`, `partial`, `needs-answers` or `blocked`. Use `partial` when the step
+  budget is nearly used: commit and push what is done and list the remaining tasks.
 - `branch`: branch name.
 - `base_branch`: base branch (usually `main`).
 - `head_sha`: the pushed commit SHA.

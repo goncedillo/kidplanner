@@ -33,6 +33,13 @@ Ordered checklist. Each task references what it implements.
 
 - [x] T10f Assign a model per agent and add the `free`/`copilot` switch script (D-36)
 
+## Pipeline efficiency (D-37)
+
+- [x] T10g Sized runs (`docs`/`small`/`feature`), default gates, briefing, parallel review and QA (D-37)
+- [x] T10h Read-only permissions with safeguards in all agents, plus the consistency test (D-37)
+- [x] T10i Coder `steps` 50 with `partial`, per-stage metrics (D-37)
+- [ ] T10j Restart opencode and time a real `docs` run against the metrics
+
 ## PR-3: Board and Stitch intake (D-34, D-35, pending)
 
 - [ ] T11 Add `/sync-board` and the GitHub Issues + Project mirror (D-34)
