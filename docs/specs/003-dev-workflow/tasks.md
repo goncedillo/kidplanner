@@ -41,13 +41,6 @@ Ordered checklist. Each task references what it implements.
 - [x] T10k Quota-failure rule, per-agent model switch and Copilot orchestrator (D-38)
 - [ ] T10j Restart opencode and time a real `docs` run against the metrics
 
-## PR-3: Board and Stitch intake (D-34, D-35, pending)
-
-- [ ] T11 Add `/sync-board` and the GitHub Issues + Project mirror (D-34)
-- [ ] T12 Add `docs/designs/README.md` and the Design section in the spec template
-      (D-35)
-- [ ] T13 Expand the `designer` agent for the Stitch intake (D-35)
-
 ## Verification
 
 - [x] `opencode.json` parses as JSON
@@ -63,6 +56,22 @@ Ordered checklist. Each task references what it implements.
 - [x] `pnpm exec prettier --check` passes on the touched files
 - [x] Docs updated and listed in the PR
 - [x] The `PRs` ruleset applies to `main` with Copilot review and the CI check (D-32)
+- [ ] Copilot actually reviews a ready PR (not verified: the request was accepted but no
+      review started; check Copilot code review access and AI credits for the personal
+      account)
+
+## Follow-up after close
+
+- [ ] T10j Restart opencode and time a real `docs` run against the metrics
+- [ ] `/feature` smoke test shows gates between stages (after restart)
+- [ ] No PR exists before the publish gate
+- [ ] `--auto-pr` publishes a draft without asking; `--ready-pr` publishes ready
+- [ ] `--watch-pr` watches CI and reviews; `--max-iterations` bounds the fixes
+- [ ] A post-handoff chat request resumes the watch from run state without recreating the
+      PR
+- [ ] The three CodeRabbit threads are resolved (stacked/squash, trivial-fix spec,
+      retarget/Copilot)
+- [ ] Read-only agents cannot edit files (after restart)
 - [ ] Copilot actually reviews a ready PR (not verified: the request was accepted but no
       review started; check Copilot code review access and AI credits for the personal
       account)
