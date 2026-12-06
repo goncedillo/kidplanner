@@ -1,6 +1,7 @@
 ---
 description: Reviews a feature branch or PR like a PR review against specs, business rules and quality. Read-only.
 mode: subagent
+model: opencode/flint-40b-free
 color: '#f97316'
 steps: 40
 permission:

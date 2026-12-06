@@ -50,6 +50,7 @@ Rules:
 | [D-31](#d-31-multi-agent-development-workflow)             | Multi-agent development workflow             | accepted |
 | [D-32](#d-32-git-prs-and-copilot-review)                   | Git, PRs and Copilot review                  | accepted |
 | [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)    | PR publish gate and opt-in CI/review watch   | accepted |
+| [D-36](#d-36-per-agent-models-and-switchable-profiles)     | Per-agent models and switchable profiles     | proposed |
 
 ---
 
@@ -489,3 +490,34 @@ Rules:
   - **Stacked PRs and squash merges**: when the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child or rebase the child onto `main` before retargeting and merging.
   - **Trivial fixes and the spec field**: a trivial fix may skip a spec per D-30 even though the PR template asks for one; use `not applicable: trivial fix (D-30)` in the spec line.
   - **Retargeting does not trigger Copilot**: moving a PR's base to `main` does not by itself start Copilot review. After retargeting, push a commit or request Copilot review again.
+
+## D-36: Per-agent models and switchable profiles
+
+- **Status**: proposed
+- **Context**: every agent inherited the global model, so hitting the quota of one free model (Big Pickle) stopped the whole pipeline. Roles differ in how much reasoning they need, and Copilot models differ a lot in price (`opencode models github-copilot --verbose` exposes the per-million-token cost). We want to use the free OpenCode models first and fall back to the cheapest Copilot model that fits each role when a limit is reached. D-34 and D-35 stay reserved for the board and Stitch intake (spec 003, PR-3).
+- **Decision**:
+  - Each agent declares `model:` in its frontmatter (`.opencode/agent/*.md`).
+  - Two profiles, defined in one map in `scripts/switch-models.mjs`: `free` (OpenCode free models, default) and `copilot` (cheapest Copilot model per role).
+  - `pnpm models:free`, `pnpm models:copilot` and `pnpm models:status` rewrite or show the `model:` lines. The script validates IDs against `opencode models` (skip with `--no-validate`). Restart opencode after switching.
+  - Assignment (a hypothesis to review after the first features):
+
+    | Agent        | `free`                                | `copilot` (input/output per 1M tokens)        |
+    | ------------ | ------------------------------------- | --------------------------------------------- |
+    | orchestrator | `opencode/big-pickle`                 | `github-copilot/claude-haiku-5.5` (0.1/0.5)   |
+    | planner      | `opencode/nemotron-3.5-super-vl-free` | `github-copilot/gpt-6.1-terra` (1/5)          |
+    | coder        | `opencode/deepseek-v4.1-flash-free`   | `github-copilot/mai-code-2` (1/5)             |
+    | reviewer     | `opencode/flint-40b-free`             | `github-copilot/claude-haiku-5.5` (0.1/0.5)   |
+    | qa           | `opencode/mimo-v2.6-flash-free`       | `github-copilot/gpt-6-luna` (0.1/0.5)         |
+    | designer     | `opencode/hy4-flash-free`             | `github-copilot/gemini-3.8-flash` (0.75/3.75) |
+
+  - Selection criteria: spend more where an error propagates (planner, reviewer), keep the reviewer in a different model family than the coder, and use the cheapest tier for mechanical roles (qa, designer, orchestrator).
+  - Escalation rule when a cheap model fails: orchestrator to `gpt-6.1-terra`; coder to `claude-sonnet-5.5`; reviewer to `claude-sonnet-5.5`. Edit the map in the script; no third profile for now.
+- **Alternatives**:
+  - One global model: simplest, but one quota stops everything and cost cannot be tuned per role.
+  - Always use paid models: more reliable, but unnecessary spend for mechanical roles.
+  - A third `copilot-plus` profile: deferred until the cheap profile proves insufficient.
+- **Consequences**:
+  - A quota limit only affects the agents on that model; switching is one command.
+  - Prices are reference values; Copilot may bill premium requests with multipliers, so the relative order is reliable but real cost may differ.
+  - Free models can change or disappear; `models:status` and ID validation make breakage visible.
+  - The free-model quality is unmeasured; review the assignment after the first runs (per-stage timings arrive with D-37).

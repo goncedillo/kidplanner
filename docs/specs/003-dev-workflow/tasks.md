@@ -29,6 +29,10 @@ Ordered checklist. Each task references what it implements.
 - [x] T10e Fix the three CodeRabbit findings: stacked/squash, trivial-fix spec,
       retarget/Copilot (D-32, D-33)
 
+## Per-agent models (D-36)
+
+- [x] T10f Assign a model per agent and add the `free`/`copilot` switch script (D-36)
+
 ## PR-3: Board and Stitch intake (D-34, D-35, pending)
 
 - [ ] T11 Add `/sync-board` and the GitHub Issues + Project mirror (D-34)

@@ -6,7 +6,11 @@
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "models:free": "node scripts/switch-models.mjs free",
+    "models:copilot": "node scripts/switch-models.mjs copilot",
+    "models:status": "node scripts/switch-models.mjs --status",
+    "test:scripts": "node --test scripts/switch-models.test.mjs"
   },
   "private": true,
   "devDependencies": {

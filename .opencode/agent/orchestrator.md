@@ -1,6 +1,7 @@
 ---
 description: Orchestrates the multi-agent feature pipeline with human gates and guardrails.
 mode: primary
+model: opencode/big-pickle
 color: '#a855f7'
 permission:
   edit: allow

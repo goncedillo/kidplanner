@@ -1,6 +1,7 @@
 ---
 description: Plans a feature from its spec, requirements, ADRs and designs; returns plan.md and tasks.md content. Read-only.
 mode: subagent
+model: opencode/nemotron-3.5-super-vl-free
 color: '#3b82f6'
 steps: 40
 permission:

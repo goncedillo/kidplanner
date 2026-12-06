@@ -1,6 +1,7 @@
 ---
 description: Implements the approved plan, writes tests and commits on a feature branch. Does not open PRs.
 mode: subagent
+model: opencode/deepseek-v4.1-flash-free
 color: '#22c55e'
 steps: 80
 permission:

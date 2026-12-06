@@ -1,6 +1,7 @@
 ---
 description: Validates a feature as a user with Playwright and the e2e suite, including regression. Read-only.
 mode: subagent
+model: opencode/mimo-v2.6-flash-free
 color: '#ef4444'
 steps: 60
 permission:
