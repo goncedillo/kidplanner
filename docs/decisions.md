@@ -552,7 +552,8 @@ Rules:
 - **Status**: proposed
 - **Context**: a free model (Big Pickle) hit its quota and the session blocked for hours waiting for a retry, with no way to choose. `models:copilot` switched all six agents, spending paid quota on agents that were fine.
 - **Decision**:
-  - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, switch only that agent to Copilot, or stop and save state) and records `quotaFailures` in the run state.
+  - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, switch only that agent to Copilot, or stop and save state) and records `agentFailures` in the run state.
+  - The same rule applies to any subagent failure: `cancelled`, timeout, provider error or a reply without `## Result` (a `Task cancelled` with no text once went unnoticed). The run state is saved before each subagent.
   - `pnpm models:copilot <agent>` and `pnpm models:free <agent>` switch one agent; without an agent they switch all. A restart is needed and the run resumes from `.opencode/state/`.
   - The orchestrator runs on `github-copilot/claude-haiku-5.5` in both profiles, because it coordinates the whole session and cannot ask when its own model fails.
 - **Alternatives**: automatic fallback to Copilot (spends paid quota without consent); keep Big Pickle for the orchestrator (a failure blocks the session).

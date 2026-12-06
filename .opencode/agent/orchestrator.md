@@ -112,11 +112,13 @@ Use the `task` tool with these subagent types, in order:
    Copilot/CodeRabbit, send fixes to `coder`, apply the same-commit rule (reviewer and QA
    on every new commit) and stop after `--max-iterations`.
 
-## Quota failures (D-38)
+## Agent failures (D-38)
 
-When a subagent fails by quota, usage limit or rate limit, do not retry or wait: ask with
-`question` (retry now; switch only that agent with `pnpm models:copilot <agent>` and ask
-for a restart; stop and save state), and record it in `quotaFailures` in the run state.
+Save the run state before each subagent. If a subagent hits a quota or rate limit, returns
+`cancelled`, times out or replies without `## Result`, do not wait, retry silently or treat
+it as success: ask with `question` (retry now; switch only that agent with
+`pnpm models:copilot <agent>` and ask for a restart; stop and save state) and record it in
+`agentFailures` in the run state.
 
 ## Flags
 

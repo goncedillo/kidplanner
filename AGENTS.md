@@ -50,7 +50,7 @@ Feature execution runs through the `/feature NNN` command (see D-31). The orches
 - Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it (it also bounds watch fixes); `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions, blocking gaps stop the run. Never merge, never force push, never commit secrets.
 - Run state lives in `.opencode/state/` (gitignored) and in the PR description. The detailed protocol is the `feature-pipeline` skill.
 - Changing agents or `opencode.json` requires restarting opencode.
-- On a subagent quota failure the orchestrator asks instead of waiting (D-38); `pnpm models:copilot <agent>` switches one agent.
+- On a subagent failure (quota, cancelled, timeout, empty result) the orchestrator asks instead of waiting (D-38); `pnpm models:copilot <agent>` switches one agent.
 - Each agent sets its own `model:` (D-36). Switch every agent between the free OpenCode models and the cheapest Copilot models with `pnpm models:free`, `pnpm models:copilot` or check with `pnpm models:status`; the map lives in `scripts/switch-models.mjs`.
 
 ## Git and PR workflow
