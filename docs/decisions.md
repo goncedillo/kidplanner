@@ -34,8 +34,8 @@ Rules:
 | [D-15](#d-15-jest-config-format)                           | Jest config format                           | accepted |
 | [D-16](#d-16-e2e-browser-projects)                         | E2E browser projects                         | accepted |
 | [D-17](#d-17-pwa-icons)                                    | PWA icons                                    | proposed |
-| [D-18](#d-18-data-access-without-orm)                      | Data access without ORM                      | proposed |
-| [D-19](#d-19-database-backups)                             | Database backups                             | proposed |
+| [D-18](#d-18-data-access-without-orm)                      | Data access without ORM                      | accepted |
+| [D-19](#d-19-database-backups)                             | Database backups                             | accepted |
 | [D-20](#d-20-portability-rules)                            | Portability rules                            | accepted |
 | [D-21](#d-21-frontend-hosting)                             | Frontend hosting                             | accepted |
 | [D-22](#d-22-dns-and-tls)                                  | DNS and TLS                                  | accepted |
@@ -46,6 +46,7 @@ Rules:
 | [D-27](#d-27-opentofu-instead-of-terraform)                | OpenTofu instead of Terraform                | accepted |
 | [D-28](#d-28-neon-terraform-provider)                      | Neon Terraform provider                      | accepted |
 | [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
+| [D-30](#d-30-spec-driven-development-workflow)             | Spec-driven development workflow             | accepted |
 
 ---
 
@@ -189,7 +190,7 @@ Rules:
 - **Consequences**:
   - No new vendor, secret or infrastructure resource now; no change to requirements or the domain model.
   - If R2 is added later, define it with `cloudflare_r2_bucket` and `jurisdiction = "eu"` in `infra/` (D-24), add `Workers R2 Storage Write` to the Cloudflare token scope (D-26), and access it through the S3-compatible EU endpoint (D-20).
-  - Backups in D-19 are still pending; R2 is the preferred target, with a private bucket, versioning and a documented retention period.
+  - Backups are defined by D-19: a private R2 bucket with `jurisdiction = "eu"` and a 30-day lifecycle expiration. Object versioning is not required.
 
 ## D-13: Linting
 
@@ -237,18 +238,52 @@ Rules:
 
 ## D-18: Data access without ORM
 
-- **Status**: proposed
-- **Context**: D-03 forbids an ORM. The repository layer still needs typed queries and versioned migrations.
-- **Options**:
-  - Kysely: typed SQL query builder, no runtime ORM.
-  - Raw SQL with `pg` and a thin repository per aggregate.
-- **Open impact**: migration tool (for example `node-pg-migrate`), connection pooling settings per Cloud Run instance (see D-07).
+- **Status**: accepted
+- **Context**: D-03 forbids an ORM, but the repository layer still needs clear SQL and versioned migrations. D-09 already requires Kysely for Better Auth's Kysely adapter, so Kysely is part of the stack regardless.
+- **Decision**:
+  1. **Repositories**: raw SQL through a single `pg.Pool`. Each repository is a thin implementation behind its interface (D-03). No query builder and no ORM in the repository layer.
+  2. **Better Auth**: a Kysely instance built on the same `pg.Pool` for Better Auth's Kysely adapter (D-09). Kysely is not used as the general query layer.
+  3. **Migrations**: Kysely `Migrator` driven by `kysely-ctl`, with migration modules in `apps/api/migrations`, ISO 8601 prefixes and `up`/`down`. Raw SQL is allowed inside migrations with the `sql` tag.
+  4. **Connections**: `DATABASE_URL` (Neon pooled endpoint) for the API; `DIRECT_DATABASE_URL` (direct endpoint) for migrations and backups. DDL and advisory locks are not reliable through PgBouncer in transaction mode.
+  5. **Execution**: CI runs the migrations against the direct endpoint before deploying the new API revision (D-25). Migrations never run at API boot.
+  6. **Portability**: only standard PostgreSQL SQL; no Neon-specific features (D-20).
+  7. **Testing**: repository integration tests against a real PostgreSQL in CI, since raw SQL is not checked by the type system.
+- **Alternatives**:
+  - Kysely query builder for every repository: compile-time safety, but a larger abstraction than the repository layer needs.
+  - `node-pg-migrate`: mature, SQL-first migrations, but a second database tool on top of the Kysely that D-09 already requires.
+  - `dbmate`: plain `.sql` migrations with an external binary; less integrated with the Node stack.
+  - An ORM: forbidden by D-03.
+- **Consequences**:
+  - Kysely is the only database toolkit besides `pg`; no second migration dependency.
+  - Two connection strings (`DATABASE_URL`, `DIRECT_DATABASE_URL`) must be configured per environment.
+  - Pool sizing is configurable per Cloud Run instance through environment variables (D-07).
+  - Repositories are plain functions with explicit row types and parameterized `pg` queries.
 
 ## D-19: Database backups
 
-- **Status**: proposed
-- **Context**: Neon Free keeps only 6 hours of restore history. Minors' data must be recoverable.
-- **Leaning**: scheduled `pg_dump` from a GitHub Actions job to a private storage bucket, with retention defined in the same change. Also tested by restoring into a scratch database.
+- **Status**: accepted
+- **Context**: Neon Free keeps only 6 hours of restore history. Minors' data must be recoverable (NFR-07) and backups must stay in the EU (NFR-06). D-12 leaves Cloudflare R2 as the preferred backup target.
+- **Decision**:
+  1. A GitHub Actions workflow runs daily at 03:00 UTC and takes `pg_dump -Fc --no-owner --no-privileges` with a `postgres:17` image against the direct Neon endpoint (D-18).
+  2. The `DATABASE_URL` is read from GCP Secret Manager through Workload Identity Federation, not stored as a long-lived GitHub secret (D-26).
+  3. The dump is encrypted with `age` before upload. The public key lives in the repository; the private key is kept in GCP Secret Manager and is required to restore.
+  4. The encrypted dump is uploaded to a private Cloudflare R2 bucket with `jurisdiction = "eu"` (D-12, NFR-06) through the S3-compatible API. R2 credentials are scoped tokens stored as GitHub secrets (D-26).
+  5. Retention is 30 days: an R2 lifecycle rule deletes every object older than 30 days, so storage stays small. There is no long-term monthly tier; it can be added later without changing the rest.
+  6. A monthly workflow restores the latest dump into a `postgres:17` service container in the runner and runs sanity counts on the key tables.
+  7. The bucket, the lifecycle rule and the credentials are defined in `infra/` (D-24).
+- **Alternatives**:
+  - Neon point-in-time restore only: 6 hours, insufficient as the only recovery path.
+  - Google Cloud Storage in an EU region: not covered by the free tier (D-12).
+  - Manual backups: not reproducible and conflict with D-24.
+  - Relying only on R2 server-side encryption: simpler, but weaker for minors' data; `age` adds end-to-end encryption.
+  - Keeping monthly copies: more history, but the chosen retention is 30 days to keep storage small.
+- **Consequences**:
+  - RPO is 24 hours and RTO is minutes; acceptable for a weekly-use family app.
+  - `pg_dump` major version is pinned with the `postgres:17` image and must match the Neon database major version.
+  - A deletion request cannot purge immutable backups immediately; the 30-day retention window bounds how long deleted data can remain (NFR-07).
+  - GitHub Actions scheduled workflows are disabled after 60 days without repository activity. The workflow must be monitored; production can move to Cloud Scheduler plus a Cloud Run Job without changing the backup format.
+  - Storage and cost stay near zero: dumps are small and the bucket expires objects after 30 days.
+- **Dependencies**: requires the `infra/` scaffold (D-24), which does not exist yet.
 
 ## D-20: Portability rules
 
@@ -370,3 +405,19 @@ Rules:
   - One more vendor account and one API key secret (D-26).
   - OTP volume is far below the included quota; usage monitoring is optional.
   - TEM is transactional only: marketing email is forbidden by the provider terms.
+
+## D-30: Spec-driven development workflow
+
+- **Status**: accepted
+- **Context**: features need a shared, reviewable definition before code. The project already keeps requirements, the domain model and ADRs in `docs/`, but there was no per-feature place to describe intent, plan and execution, so design moved between chat, issues and code and was easy to lose.
+- **Decision**: adopt a lightweight spec-driven development workflow. Every feature gets a numbered folder under `docs/specs/` (`NNN-<slug>`) with `spec.md` (intent, scope and acceptance criteria), `plan.md` (technical approach) and `tasks.md` (ordered checklist), copied from `docs/specs/_template/`. Specs reference `FR-*` / `BR-*` / `NFR-*` / `Q-*` and never duplicate or invent them. Status lifecycle: `draft`, `approved`, `in-progress`, `done`, `superseded by NNN-<slug>`. The workflow is enforced by `AGENTS.md` and the `sdd-workflow` skill.
+- **Alternatives**:
+  - GitHub Spec Kit (`constitution` → `specify` → `clarify` → `plan` → `tasks`): mature and widely used, but adds tooling and a second source of truth next to `docs/`.
+  - OpenSpec: strong for living specs and deltas, but another directory and CLI to maintain.
+  - Kiro-style `requirements.md` / `design.md` / `tasks.md` per feature: close to this decision, but the naming would duplicate `requirements.md`.
+  - No formal workflow: rejected; intent and decisions drift into chat and are lost.
+- **Consequences**:
+  - Every feature has a reviewable spec and an ordered task list; implementation status is visible in the repository.
+  - `requirements.md`, `domain-model.md` and `decisions.md` remain the source of truth; specs add scenarios, plans and tasks only.
+  - Small changes now pay a small documentation cost; a trivial fix may skip a spec when no requirement, rule or entity changes.
+  - The specs index must be kept in sync when specs are added, closed or superseded.

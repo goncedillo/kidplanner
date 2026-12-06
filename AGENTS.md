@@ -9,10 +9,11 @@ Requirements, business rules and the domain model live in `docs/`. Do not duplic
 - [docs/requirements.md](./docs/requirements.md): roles, functional and non-functional requirements (`FR-*`, `NFR-*`), business rules (`BR-*`) and open questions (`Q-*`).
 - [docs/domain-model.md](./docs/domain-model.md): entities, relationships and reward calculation.
 - [docs/decisions.md](./docs/decisions.md): ADRs (`D-*`) with status: proposed, accepted, superseded.
+- [docs/specs/](./docs/specs/README.md): one spec per feature, with `spec.md`, `plan.md` and `tasks.md`.
 
 Working rules with the docs:
 
-- Before implementing a feature, read the related `FR-*` / `BR-*` and the domain model.
+- Before implementing a feature, read its spec in `docs/specs/` and the related `FR-*` / `BR-*` and the domain model.
 - Resolve the relevant `Q-*` questions before coding the affected part.
 - Reference IDs in code and tests when they implement a rule (e.g. `// BR-01`).
 
@@ -23,6 +24,17 @@ Working rules with the docs:
 - Changing an accepted decision means a new ADR that marks the old one `superseded by D-XX`. Never delete ADRs.
 - Keep IDs stable. Change the text, not the ID.
 - At the end of each task, list which docs were updated.
+
+## Spec-driven development (mandatory)
+
+Every feature starts as a spec before code. Specs live in `docs/specs/` (see [docs/specs/README.md](./docs/specs/README.md)); one numbered folder per feature, `NNN-<slug>/`, copied from `docs/specs/_template/`.
+
+- Phases: Specify → Clarify → Plan → Tasks → Implement → Verify → Close.
+- `spec.md` references `FR-*` / `BR-*` / `NFR-*` / `Q-*`. `requirements.md` is the source of truth: specs never duplicate or invent IDs.
+- Resolve the related `Q-*` before coding and record the answers in `requirements.md`.
+- New technical choices go to `decisions.md` as an ADR, not only in `plan.md`.
+- Use the `sdd-workflow` skill when planning or implementing a feature.
+- At close, set the spec status to `done`, update the affected docs and list them.
 
 ## Open questions workflow
 
