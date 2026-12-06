@@ -52,6 +52,7 @@ Rules:
 | [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                | PR publish gate and opt-in CI/review watch                | accepted |
 | [D-36](#d-36-per-agent-models-and-switchable-profiles)                 | Per-agent models and switchable profiles                  | proposed |
 | [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed |
+| [D-38](#d-38-quota-failures-and-per-agent-model-switch)                | Quota failures and per-agent model switch                 | proposed |
 
 ---
 
@@ -505,7 +506,7 @@ Rules:
 
     | Agent        | `free`                                | `copilot` (input/output per 1M tokens)        |
     | ------------ | ------------------------------------- | --------------------------------------------- |
-    | orchestrator | `opencode/big-pickle`                 | `github-copilot/claude-haiku-5.5` (0.1/0.5)   |
+    | orchestrator | `github-copilot/claude-haiku-5.5`     | `github-copilot/claude-haiku-5.5` (0.1/0.5)   |
     | planner      | `opencode/nemotron-3.5-super-vl-free` | `github-copilot/gpt-6.1-terra` (1/5)          |
     | coder        | `opencode/deepseek-v4.1-flash-free`   | `github-copilot/mai-code-2` (1/5)             |
     | reviewer     | `opencode/flint-40b-free`             | `github-copilot/claude-haiku-5.5` (0.1/0.5)   |
@@ -545,3 +546,14 @@ Rules:
   - Parallel stages spend quota at the same time; per-agent models (D-36) spread it.
   - Permission patterns use last-match-wins; verify with a real run after restarting opencode.
   - Refines D-31 and D-33; supersedes none.
+
+## D-38: Quota failures and per-agent model switch
+
+- **Status**: proposed
+- **Context**: a free model (Big Pickle) hit its quota and the session blocked for hours waiting for a retry, with no way to choose. `models:copilot` switched all six agents, spending paid quota on agents that were fine.
+- **Decision**:
+  - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, switch only that agent to Copilot, or stop and save state) and records `quotaFailures` in the run state.
+  - `pnpm models:copilot <agent>` and `pnpm models:free <agent>` switch one agent; without an agent they switch all. A restart is needed and the run resumes from `.opencode/state/`.
+  - The orchestrator runs on `github-copilot/claude-haiku-5.5` in both profiles, because it coordinates the whole session and cannot ask when its own model fails.
+- **Alternatives**: automatic fallback to Copilot (spends paid quota without consent); keep Big Pickle for the orchestrator (a failure blocks the session).
+- **Consequences**: a failure of the orchestrator's own model still needs a manual switch and restart; D-36's orchestrator `free` model changes from `opencode/big-pickle`.

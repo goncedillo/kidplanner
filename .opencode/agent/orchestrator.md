@@ -1,7 +1,7 @@
 ---
 description: Orchestrates the multi-agent feature pipeline with human gates and guardrails.
 mode: primary
-model: opencode/big-pickle
+model: github-copilot/claude-haiku-5.5
 color: '#a855f7'
 permission:
   edit: allow
@@ -111,6 +111,12 @@ Use the `task` tool with these subagent types, in order:
 7. Watch (optional): only with `--watch-pr` or an explicit user request. Watch CI and
    Copilot/CodeRabbit, send fixes to `coder`, apply the same-commit rule (reviewer and QA
    on every new commit) and stop after `--max-iterations`.
+
+## Quota failures (D-38)
+
+When a subagent fails by quota, usage limit or rate limit, do not retry or wait: ask with
+`question` (retry now; switch only that agent with `pnpm models:copilot <agent>` and ask
+for a restart; stop and save state), and record it in `quotaFailures` in the run state.
 
 ## Flags
 

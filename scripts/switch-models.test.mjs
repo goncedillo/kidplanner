@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PROFILES, readModel, setModel } from './switch-models.mjs';
+import {
+  PROFILES,
+  pickTargets,
+  readModel,
+  setModel,
+} from './switch-models.mjs';
 
 const agent = '---\ndescription: x\nmode: subagent\ncolor: "#fff"\n---\nbody\n';
 
@@ -32,7 +37,15 @@ test('every agent defines both profiles', () => {
     'reviewer',
   ]);
   for (const profile of Object.values(PROFILES)) {
-    assert.ok(profile.free.startsWith('opencode/'));
+    assert.ok(profile.free.includes('/'));
     assert.ok(profile.copilot.startsWith('github-copilot/'));
   }
+});
+
+test('pickTargets switches one agent or all of them', () => {
+  assert.deepEqual(pickTargets('copilot', 'coder'), {
+    coder: PROFILES.coder.copilot,
+  });
+  assert.equal(Object.keys(pickTargets('free')).length, 6);
+  assert.throws(() => pickTargets('free', 'nope'), /unknown agent/);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Switches the `model:` line of every opencode agent between profiles (D-36).
-// Usage: node scripts/switch-models.mjs free|copilot|--status [--no-validate]
+// Usage: node scripts/switch-models.mjs free|copilot [agent] | --status [--no-validate]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ const agentDir = join(
 // Single source of truth for both profiles. Copilot picks the cheapest model that fits the role.
 export const PROFILES = {
   orchestrator: {
-    free: 'opencode/big-pickle',
+    free: 'github-copilot/claude-haiku-5.5',
     copilot: 'github-copilot/claude-haiku-5.5',
   },
   planner: {
@@ -91,25 +91,37 @@ function status() {
   }
 }
 
+export function pickTargets(profile, agent) {
+  if (agent && !PROFILES[agent]) throw new Error(`unknown agent: ${agent}`);
+  const names = agent ? [agent] : Object.keys(PROFILES);
+  return Object.fromEntries(names.map((a) => [a, PROFILES[a][profile]]));
+}
+
 function main(argv) {
-  const [command, ...flags] = argv;
+  const [command, ...rest] = argv;
+  const flags = rest.filter((a) => a.startsWith('--'));
+  const agent = rest.find((a) => !a.startsWith('--'));
   if (command === '--status') return status();
   if (!['free', 'copilot'].includes(command)) {
     console.error(
-      'usage: switch-models.mjs free|copilot|--status [--no-validate]',
+      'usage: switch-models.mjs free|copilot [agent] | --status [--no-validate]',
     );
     process.exit(1);
   }
-  const targets = Object.fromEntries(
-    Object.entries(PROFILES).map(([a, p]) => [a, p[command]]),
-  );
+  let targets;
+  try {
+    targets = pickTargets(command, agent);
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
   if (!flags.includes('--no-validate')) validate(Object.values(targets));
-  for (const [agent, model] of Object.entries(targets)) {
-    const file = join(agentDir, `${agent}.md`);
+  for (const [name, model] of Object.entries(targets)) {
+    const file = join(agentDir, `${name}.md`);
     writeFileSync(file, setModel(readFileSync(file, 'utf8'), model));
   }
   console.log(
-    `agents switched to the "${command}" profile; restart opencode to apply`,
+    `${agent ?? 'all agents'} switched to the "${command}" profile; restart opencode to apply`,
   );
   status();
 }
