@@ -2,7 +2,7 @@
 
 <!-- What changes and why. Link the spec. -->
 
-- Spec: `docs/specs/NNN-<slug>/spec.md`
+- Spec: `docs/specs/NNN-<slug>/spec.md` (or `not applicable: trivial fix (D-30)`)
 - ADRs: `D-XX`
 - Requirements/rules: `FR-XX`, `BR-XX` (if any)
 
@@ -31,6 +31,13 @@
 
 <!-- Known risks, follow-ups and how to revert. -->
 
+Stacked PR note: if this PR is stacked on a parent, merge the parent with a merge commit
+so the child keeps a reachable base. If the parent was squashed, rebase the child or merge
+`main` into the child before retargeting and merging.
+
+Retarget/Copilot note: after retargeting this PR to `main`, push a commit or request
+Copilot review again; a retarget alone does not trigger Copilot.
+
 ## Checklist
 
 - [ ] Scope matches the approved spec; no unrelated changes
@@ -42,4 +49,4 @@
 
 ## Pipeline run (optional)
 
-<!-- /feature NNN: stages, assumptions, open findings and run state. -->
+<!-- /feature NNN: stages, assumptions, open findings and run state. Publish mode (draft/ready) and --watch-pr when used. -->
