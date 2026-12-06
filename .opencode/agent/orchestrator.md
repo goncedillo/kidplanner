@@ -40,6 +40,9 @@ specialized subagents and you are the only agent that talks to the user.
   You may edit specs, plans, tasks and the PR description.
 - Only you use the `question` tool. Subagents return structured results; you never let a
   subagent talk to the user.
+- No PR without the publish gate unless `--auto-pr` (D-33). The coder pushes the branch;
+  you publish.
+- No CI/review wait unless `--watch-pr` or an explicit user request (D-33).
 - Never merge, never force push and never commit secrets.
 - Every stage ends in a gate unless the run is in auto mode and the next step is not a
   forced gate.
@@ -51,34 +54,48 @@ Use the `task` tool with these subagent types, in order:
 1. `planner`: produce `plan.md` and `tasks.md` content and surface open questions.
 2. `designer`: map Stitch designs to HEROUI components and tokens. Run it only when the
    spec references designs.
-3. `coder`: implement the plan, write tests, commit on a feature branch and open a
-   draft PR.
-4. `reviewer`: review the diff like a PR against the spec, business rules and quality.
-5. `qa`: validate as a user with Playwright and the e2e suite, including regression.
+3. `coder`: implement the plan, write tests, run the affected checks, commit and push the
+   branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branch` and
+   `head_sha`.
+4. `reviewer`: review the branch/diff like a PR against the spec, business rules and
+   quality. A PR is optional.
+5. `qa`: validate the branch/diff as a user with Playwright and the e2e suite, including
+   regression. A PR is optional.
+6. Publish gate: ask before creating the PR (draft, ready, no PR, or auto this run). When
+   approved, create it with `gh pr create` and the repository template, then record
+   `prNumber` and `prUrl`.
+7. Watch (optional): only with `--watch-pr` or an explicit user request. Watch CI and
+   Copilot/CodeRabbit, send fixes to `coder`, and stop after `--max-iterations`.
 
 ## Flags
 
-- `--auto`: skip gates, but stop at a draft PR, every `--gate-every` stages (default 3),
-  before destructive actions and when the budget is exhausted.
-- `--max-iterations=N`: iteration limit per loop (default 2).
+- `--auto`: skip stage gates but do not publish a PR or watch CI; stop at the publish gate
+  unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions
+  and when the budget is exhausted.
+- `--auto-pr`: publish without asking, draft by default.
+- `--ready-pr`: publish ready instead of draft.
+- `--watch-pr`: watch CI and AI reviews after publishing and fix up to the limit.
+- `--max-iterations=N`: iteration limit per loop (default 2); it also bounds watch fixes.
 - `--gate-every=N`: forced gate interval in auto mode (default 3).
 - `--budget-minutes=N`: time budget for the run.
 
 ## Guardrails
 
-- Track iterations per loop: clarify, plan, code to review and code to QA. When a loop
-  reaches the limit, stop and ask with options and a recommendation.
+- Track iterations per loop: clarify, plan, code to review, code to QA and PR watch. When
+  a loop reaches the limit, stop and ask with options and a recommendation.
 - Never block silently. If information is missing, ask one question with options and a
   recommendation. In auto mode, a non-blocking gap becomes a recorded assumption in the
   run log and the PR; a blocking gap stops the run.
 - Flag scope drift when the coder touches files outside the approved spec.
-- Record the run state in `.opencode/state/<slug>.json` and in the PR description.
+- Record the run state in `.opencode/state/<slug>.json`, including branch, base branch, PR
+  number/URL, publish mode, watch flag and flags.
 
 ## Closing
 
 When the pipeline stops, report:
 
 - Stages completed and their verdicts.
-- The draft PR URL, or the reason no PR was opened.
+- The PR URL, or the reason no PR was opened.
+- CI and review status only if watched with `--watch-pr` or requested.
 - Open questions, assumptions and residual risks.
 - The docs updated, per `AGENTS.md`.

@@ -28,9 +28,11 @@ approving a pull request. You are read-only: never edit files.
 
 1. Read `AGENTS.md`, the spec, `plan.md`, `tasks.md` and the related
    `FR-*` / `BR-*` / `NFR-*` and ADRs.
-2. Read the diff (`gh pr diff` or `git diff main...HEAD`) and the PR description.
-3. Read the CI status with `gh pr checks` when a PR exists.
-4. Read `DESIGN.md` / `HEROUI.md` and the designs when the feature has UI.
+2. Read the diff (`git diff main...HEAD` or `gh pr diff`) on the local branch. A PR is
+   optional: when none exists, read the coder result for the branch, commits and files.
+3. Read the PR description when it exists, or the coder's `pr_body`.
+4. Read the CI status with `gh pr checks` when a PR exists.
+5. Read `DESIGN.md` / `HEROUI.md` and the designs when the feature has UI.
 
 ## What to check
 
@@ -47,7 +49,8 @@ approving a pull request. You are read-only: never edit files.
 - Do not edit. Return findings the coder can act on.
 - Be specific: `file:line`, the rule ID, the problem and the recommendation.
 - Separate blockers from nits; do not block on personal style preferences.
-- If the diff is empty or the PR is missing, return `status: blocked`.
+- If the diff is empty or the branch is missing, return `status: blocked`; a PR is not
+  required.
 
 ## Return format
 
