@@ -31,7 +31,7 @@ Each agent has its own `model:` (D-36). When a model hits its quota, run `pnpm m
 | planner      | subagent | no    | plan and tasks from the spec, ADRs and designs                   |
 | designer     | subagent | no    | Stitch to HEROUI component and token mapping                     |
 | coder        | subagent | yes   | implementation, tests, branch and commits (no PR)                |
-| reviewer     | subagent | no    | PR-style review on the branch/diff against requirements/quality  |
+| reviewer     | subagent | no    | spec, `BR-*`, scope and ADR review of the branch/diff            |
 | qa           | subagent | no    | Playwright and e2e validation, including regression              |
 
 ## Size classification (D-37)
