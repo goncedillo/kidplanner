@@ -4,7 +4,7 @@
 - **Date**: 2026-12-06
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: none (process and tooling change)
-- **ADRs**: D-31, D-32 (D-33 and D-34 arrive in PR-3)
+- **ADRs**: D-31, D-32, D-33 (D-34 and D-35 arrive in PR-3)
 
 ## Problem and context
 
@@ -17,8 +17,8 @@ guardrails and human gates, plus a Git/PR flow reviewed by GitHub Copilot.
 ## Objective
 
 Provide a repeatable multi-agent pipeline (`/feature NNN`) that moves an approved spec
-from plan to a draft PR with human gates, bounded iterations and the documentation
-updated in the same change.
+from plan to a reviewed branch and, through a publish gate, to a PR with human gates,
+bounded iterations and the documentation updated in the same change.
 
 ## User stories
 
@@ -30,6 +30,10 @@ updated in the same change.
   forever or blocks silently.
 - As the maintainer, I want a `designer` subagent so that Google Stitch designs map to
   HEROUI components and tokens.
+- As the maintainer, I want to control whether and how the PR is published, so that the
+  pipeline never opens it before I approve.
+- As the maintainer, I want to opt into CI and Copilot/CodeRabbit monitoring with
+  `--watch-pr`, so that the default handoff is fast and I decide when to wait.
 - As the maintainer, I want CI and Copilot review on every PR so that quality checks are
   consistent and independent.
 
@@ -49,10 +53,13 @@ updated in the same change.
 
 - PR template and `.github/copilot-instructions.md` (D-32).
 - Branch/PR rules, CI gates, no auto-merge and the Copilot review ruleset (D-32).
+- Publish gate and flags: `--auto` does not publish, `--auto-pr`, `--ready-pr`,
+  `--watch-pr` (D-33).
+- Optional CI/review watch and resume from run state (D-33).
 
 ### Out of scope (PR-3)
 
-- GitHub Issues + Project sync and the Stitch intake docs (D-33, D-34, PR-3).
+- GitHub Issues + Project sync and the Stitch intake docs (D-34, D-35, PR-3).
 
 ## Acceptance criteria
 
@@ -67,8 +74,8 @@ updated in the same change.
 
 - **Given** an approved spec
 - **When** I run `/feature NNN`
-- **Then** the orchestrator runs planner, coder, reviewer and QA, and stops at a draft PR
-  (D-31)
+- **Then** the orchestrator runs planner, coder, reviewer and QA on the branch, then stops
+  at the publish gate (D-31, D-33)
 
 ### Scenario 3: Human gates
 
@@ -118,11 +125,39 @@ updated in the same change.
 - **Then** Copilot reviews it automatically and its findings are advisory; a human owns
   the merge (D-32)
 
+### Scenario 10: Publish gate
+
+- **Given** a run that finished QA
+- **When** the pipeline reaches the publish gate
+- **Then** no PR exists until the user chooses, and the options are create a draft PR
+  (recommended), create a ready PR, do not create a PR, or auto for this run (D-33)
+
+### Scenario 11: Auto PR
+
+- **Given** `--auto-pr`
+- **When** the pipeline reaches the publish gate
+- **Then** it creates a draft PR without asking; with `--ready-pr` it creates it ready
+  (D-33)
+
+### Scenario 12: Watch opt-in
+
+- **Given** no `--watch-pr`
+- **When** the PR is published
+- **Then** the orchestrator reports the URL and stops without waiting for CI or reviews;
+  with `--watch-pr` it watches CI and Copilot/CodeRabbit and fixes up to the limit (D-33)
+
+### Scenario 13: Resume watch
+
+- **Given** a handoff without `--watch-pr`
+- **When** the user asks to watch the PR later
+- **Then** the orchestrator resumes the watch from `.opencode/state/NNN-<slug>.json`
+  without recreating the PR (D-33)
+
 ## Documentation impact
 
 - `requirements.md`: none.
 - `domain-model.md`: none.
-- `decisions.md`: D-31, D-32; D-33 and D-34 in PR-3.
+- `decisions.md`: D-31, D-32, D-33; D-34 and D-35 in PR-3.
 - `AGENTS.md`: multi-agent workflow and Git/PR workflow sections.
 - `.github/pull_request_template.md`: PR evidence and docs checklist.
 - `.github/copilot-instructions.md`: Copilot review context and focus.
