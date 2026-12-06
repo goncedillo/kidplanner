@@ -20,7 +20,7 @@ Ordered checklist. Each task references what it implements.
 
 - [x] T08 Add the PR template and `copilot-instructions.md` (D-32)
 - [x] T09 Document branch/PR rules, CI gates and no auto-merge (D-32)
-- [x] T10 Enable Copilot review in the branch ruleset (D-32)
+- [x] T10 Add Copilot review to the branch ruleset (D-32)
 - [x] T10a Update the spec, plan, tasks and specs index for D-32 (D-32)
 
 ## PR-3: Board and Stitch intake (D-33, D-34, pending)
@@ -38,3 +38,6 @@ Ordered checklist. Each task references what it implements.
 - [x] `pnpm exec prettier --check` passes on the touched files
 - [x] Docs updated and listed in the PR
 - [x] The `PRs` ruleset applies to `main` with Copilot review and the CI check (D-32)
+- [ ] Copilot actually reviews a ready PR (not verified: the request was accepted but no
+      review started; check Copilot code review access and AI credits for the personal
+      account)

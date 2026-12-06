@@ -113,7 +113,7 @@ updated in the same change.
 
 ### Scenario 9: Copilot review
 
-- **Given** a ready pull request to `main`
+- **Given** a ready pull request to `main` and an account with Copilot code review access
 - **When** it is opened or receives a push
 - **Then** Copilot reviews it automatically and its findings are advisory; a human owns
   the merge (D-32)
