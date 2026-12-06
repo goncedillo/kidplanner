@@ -15,42 +15,43 @@ Rules:
 
 ## Index
 
-| ID                                                         | Title                                        | Status   |
-| ---------------------------------------------------------- | -------------------------------------------- | -------- |
-| [D-01](#d-01-monorepo-with-nx-and-pnpm)                    | Monorepo with Nx and pnpm                    | accepted |
-| [D-02](#d-02-frontend-stack)                               | Frontend stack                               | accepted |
-| [D-03](#d-03-backend-stack-and-persistence-boundary)       | Backend stack and persistence boundary       | accepted |
-| [D-04](#d-04-ui-language)                                  | UI language                                  | accepted |
-| [D-05](#d-05-testing-strategy)                             | Testing strategy                             | accepted |
-| [D-06](#d-06-ci-with-github-actions-and-nx-affected)       | CI with GitHub Actions and `nx affected`     | accepted |
-| [D-07](#d-07-database)                                     | Database                                     | accepted |
-| [D-08](#d-08-hosting-for-api)                              | Hosting for the API                          | accepted |
-| [D-09](#d-09-admin-authentication)                         | Admin authentication                         | accepted |
-| [D-10](#d-10-child-authentication)                         | Child authentication                         | accepted |
-| [D-11](#d-11-notifications)                                | Notifications                                | accepted |
-| [D-12](#d-12-image-and-file-storage)                       | Image and file storage                       | accepted |
-| [D-13](#d-13-linting)                                      | Linting                                      | accepted |
-| [D-14](#d-14-typescript-module-resolution)                 | TypeScript module resolution                 | accepted |
-| [D-15](#d-15-jest-config-format)                           | Jest config format                           | accepted |
-| [D-16](#d-16-e2e-browser-projects)                         | E2E browser projects                         | accepted |
-| [D-17](#d-17-pwa-icons)                                    | PWA icons                                    | proposed |
-| [D-18](#d-18-data-access-without-orm)                      | Data access without ORM                      | accepted |
-| [D-19](#d-19-database-backups)                             | Database backups                             | accepted |
-| [D-20](#d-20-portability-rules)                            | Portability rules                            | accepted |
-| [D-21](#d-21-frontend-hosting)                             | Frontend hosting                             | accepted |
-| [D-22](#d-22-dns-and-tls)                                  | DNS and TLS                                  | accepted |
-| [D-23](#d-23-api-url-without-custom-domain)                | API URL without custom domain                | accepted |
-| [D-24](#d-24-infrastructure-as-code)                       | Infrastructure as code                       | accepted |
-| [D-25](#d-25-boundary-between-infrastructure-and-releases) | Boundary between infrastructure and releases | accepted |
-| [D-26](#d-26-ci-authentication-without-long-lived-keys)    | CI authentication without long-lived keys    | accepted |
-| [D-27](#d-27-opentofu-instead-of-terraform)                | OpenTofu instead of Terraform                | accepted |
-| [D-28](#d-28-neon-terraform-provider)                      | Neon Terraform provider                      | accepted |
-| [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
-| [D-30](#d-30-spec-driven-development-workflow)             | Spec-driven development workflow             | accepted |
-| [D-31](#d-31-multi-agent-development-workflow)             | Multi-agent development workflow             | accepted |
-| [D-32](#d-32-git-prs-and-copilot-review)                   | Git, PRs and Copilot review                  | accepted |
-| [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)    | PR publish gate and opt-in CI/review watch   | accepted |
-| [D-36](#d-36-per-agent-models-and-switchable-profiles)     | Per-agent models and switchable profiles     | proposed |
+| ID                                                                     | Title                                                     | Status   |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- | -------- |
+| [D-01](#d-01-monorepo-with-nx-and-pnpm)                                | Monorepo with Nx and pnpm                                 | accepted |
+| [D-02](#d-02-frontend-stack)                                           | Frontend stack                                            | accepted |
+| [D-03](#d-03-backend-stack-and-persistence-boundary)                   | Backend stack and persistence boundary                    | accepted |
+| [D-04](#d-04-ui-language)                                              | UI language                                               | accepted |
+| [D-05](#d-05-testing-strategy)                                         | Testing strategy                                          | accepted |
+| [D-06](#d-06-ci-with-github-actions-and-nx-affected)                   | CI with GitHub Actions and `nx affected`                  | accepted |
+| [D-07](#d-07-database)                                                 | Database                                                  | accepted |
+| [D-08](#d-08-hosting-for-api)                                          | Hosting for the API                                       | accepted |
+| [D-09](#d-09-admin-authentication)                                     | Admin authentication                                      | accepted |
+| [D-10](#d-10-child-authentication)                                     | Child authentication                                      | accepted |
+| [D-11](#d-11-notifications)                                            | Notifications                                             | accepted |
+| [D-12](#d-12-image-and-file-storage)                                   | Image and file storage                                    | accepted |
+| [D-13](#d-13-linting)                                                  | Linting                                                   | accepted |
+| [D-14](#d-14-typescript-module-resolution)                             | TypeScript module resolution                              | accepted |
+| [D-15](#d-15-jest-config-format)                                       | Jest config format                                        | accepted |
+| [D-16](#d-16-e2e-browser-projects)                                     | E2E browser projects                                      | accepted |
+| [D-17](#d-17-pwa-icons)                                                | PWA icons                                                 | proposed |
+| [D-18](#d-18-data-access-without-orm)                                  | Data access without ORM                                   | accepted |
+| [D-19](#d-19-database-backups)                                         | Database backups                                          | accepted |
+| [D-20](#d-20-portability-rules)                                        | Portability rules                                         | accepted |
+| [D-21](#d-21-frontend-hosting)                                         | Frontend hosting                                          | accepted |
+| [D-22](#d-22-dns-and-tls)                                              | DNS and TLS                                               | accepted |
+| [D-23](#d-23-api-url-without-custom-domain)                            | API URL without custom domain                             | accepted |
+| [D-24](#d-24-infrastructure-as-code)                                   | Infrastructure as code                                    | accepted |
+| [D-25](#d-25-boundary-between-infrastructure-and-releases)             | Boundary between infrastructure and releases              | accepted |
+| [D-26](#d-26-ci-authentication-without-long-lived-keys)                | CI authentication without long-lived keys                 | accepted |
+| [D-27](#d-27-opentofu-instead-of-terraform)                            | OpenTofu instead of Terraform                             | accepted |
+| [D-28](#d-28-neon-terraform-provider)                                  | Neon Terraform provider                                   | accepted |
+| [D-29](#d-29-transactional-email-provider)                             | Transactional email provider                              | accepted |
+| [D-30](#d-30-spec-driven-development-workflow)                         | Spec-driven development workflow                          | accepted |
+| [D-31](#d-31-multi-agent-development-workflow)                         | Multi-agent development workflow                          | accepted |
+| [D-32](#d-32-git-prs-and-copilot-review)                               | Git, PRs and Copilot review                               | accepted |
+| [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                | PR publish gate and opt-in CI/review watch                | accepted |
+| [D-36](#d-36-per-agent-models-and-switchable-profiles)                 | Per-agent models and switchable profiles                  | proposed |
+| [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed |
 
 ---
 
@@ -522,3 +523,25 @@ Rules:
   - Prices are reference values; Copilot may bill premium requests with multipliers, so the relative order is reliable but real cost may differ.
   - Free models can change or disappear; `models:status` and ID validation make breakage visible.
   - The free-model quality is unmeasured; review the assignment after the first runs (per-stage timings arrive with D-37).
+
+## D-37: Pipeline efficiency: sized runs and read-only permissions
+
+- **Status**: proposed
+- **Context**: a docs-only change paid for the full pipeline (planner, coder, reviewer, QA, a gate per stage) and runs took 8 minutes for the coder and 5 for the reviewer, plus waits for CodeRabbit. Agents also paused on harmless read commands (`ls`, `grep`, `cat`).
+- **Decision**:
+  - Classify each run as `docs`, `small` or `feature` and run only the stages that size needs; show the classification in one gate and let the user raise it. When in doubt use the higher level. `docs` runs use an orchestrator checklist (IDs, ADR numbering and index, statuses, Prettier) instead of reviewer and QA.
+  - The reviewer checks spec, `BR-*`, scope and ADRs; code quality is left to CI and CodeRabbit. Reviewer and QA run in parallel in `feature`. The same-commit rule from D-33 stays: any new coder commit is reviewed and tested again.
+  - Default gates only after the plan (`feature`) and at the publish gate, plus on `request-changes` or a blocking question.
+  - The orchestrator passes a short briefing to each subagent; the planner reuses an existing `tasks.md`.
+  - All agents may run read-only commands without asking (`ls`, `cat`, `grep`, `rg`, `find`, read-only `git`/`gh`, `pnpm nx show`, `opencode models`). Safeguards ask again for redirections (`>`, `>>`), `.env`/`.pem`/`id_rsa` paths and `find -exec`/`-delete`; hard denies stay last. A test (`pnpm test:scripts`) keeps the block identical across agents.
+  - Coder: `steps` 80 to 50 with a `partial` status, and only the affected checks.
+  - Per-stage metrics (`startedAt`, `endedAt`, `model`, `iterations`) in the run state, with a timing summary at close.
+- **Alternatives**:
+  - Keep one pipeline for everything: simplest, but the cost per small change stays high.
+  - Drop the internal reviewer: faster, but loses spec and business-rule checks that external reviewers cannot do.
+  - Share the permission block through inheritance: opencode has none, so it is duplicated and tested.
+- **Consequences**:
+  - Misclassifying a change skips controls; the gate and the "higher level on doubt" rule mitigate it.
+  - Parallel stages spend quota at the same time; per-agent models (D-36) spread it.
+  - Permission patterns use last-match-wins; verify with a real run after restarting opencode.
+  - Refines D-31 and D-33; supersedes none.

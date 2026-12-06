@@ -41,9 +41,10 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
 
 - Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests, branch and commits), `reviewer` (PR-style review on the branch/diff, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
+- Sized runs (D-37): `docs`, `small` or `feature` decide which stages run; read-only commands never ask for permission.
 - Pipeline: planner → (designer) → coder → reviewer → qa → publish gate → optional watch. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
 - The coder owns the branch, the commits and the tests, not the PR. The orchestrator publishes the PR after the publish gate.
-- Gates: after each stage the orchestrator shows the result and asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates, does not publish a PR and does not watch CI; it stops at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
+- Gates (D-37): by default after the plan (`feature`) and at the publish gate, plus on `request-changes` or a blocking question; each gate asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates, does not publish a PR and does not watch CI; it stops at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
 - Publication: the default is to ask before opening a PR. `--auto-pr` publishes automatically (draft by default), `--ready-pr` creates it ready, and `--watch-pr` opts into CI and AI review monitoring. The orchestrator creates the PR with the repository template.
 - Handoff: do not wait for CI or reviews by default; the human owns the PR after handoff. The user can ask to resume the watch later from the run state.
 - Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it (it also bounds watch fixes); `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions, blocking gaps stop the run. Never merge, never force push, never commit secrets.

@@ -42,6 +42,7 @@ Do not invent requirements or IDs. If the diff contradicts a spec, a business ru
 - Each opencode agent sets its own `model:` (D-36); switch all of them with `pnpm models:free` or `pnpm models:copilot` (map in `scripts/switch-models.mjs`).
 - Stacked PRs: merge the parent with a merge commit; if the parent was squashed, merge `main` into the child before retargeting and merging (do not rebase a pushed child).
 - After retargeting a PR to `main`, push a commit or request Copilot review again; a retarget alone does not trigger Copilot.
+- The pipeline sizes each run as `docs`, `small` or `feature` (D-37) and agents run read-only commands without asking.
 - CodeRabbit is scoped by `.coderabbit.yaml` to application code; docs, `.opencode/` and `.github/` are reviewed by the internal reviewer and CI.
 - A trivial fix may skip a spec per D-30; the spec line may read `not applicable: trivial fix (D-30)`.
 

@@ -31,8 +31,22 @@ Each agent has its own `model:` (D-36). When a model hits its quota, run `pnpm m
 | planner      | subagent | no    | plan and tasks from the spec, ADRs and designs                   |
 | designer     | subagent | no    | Stitch to HEROUI component and token mapping                     |
 | coder        | subagent | yes   | implementation, tests, branch and commits (no PR)                |
-| reviewer     | subagent | no    | PR-style review on the branch/diff against requirements/quality  |
+| reviewer     | subagent | no    | spec, `BR-*`, scope and ADR review of the branch/diff            |
 | qa           | subagent | no    | Playwright and e2e validation, including regression              |
+
+## Size classification (D-37)
+
+At preflight classify the change and show it in one gate; the user may raise it. When in
+doubt, use the higher level.
+
+| Size      | When                                                           | Stages                                                                |
+| --------- | -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `docs`    | only docs, prompts or config, no code                          | coder, docs coherence checklist (orchestrator), publish gate          |
+| `small`   | up to about 3 files, no business logic                         | coder, reviewer, publish gate (QA only if it touches UI)              |
+| `feature` | anything else: business rules, new behaviour, UI flows, schema | planner, (designer), coder, reviewer and qa in parallel, publish gate |
+
+Docs coherence checklist (done by the orchestrator in `docs`): referenced IDs exist, ADR
+numbers are unique and the index is updated, statuses are consistent, Prettier passes.
 
 ## Command and flags
 
@@ -62,10 +76,15 @@ Each agent has its own `model:` (D-36). When a model hits its quota, run `pnpm m
    recommendation.
 5. Create or reset `.opencode/state/NNN-<slug>.json`.
 
+### Briefing
+
+Give each subagent a short briefing instead of letting it re-read everything: spec id,
+size, relevant IDs, a three-line spec summary, affected files and the base branch.
+
 ### 1. Planner
 
 Spawn `planner` with the spec id, the design references and the open questions. The
-planner returns `plan_md`, `tasks_md`, proposed ADRs, design notes, open questions and
+planner reuses an existing `tasks.md` instead of regenerating it, and returns `plan_md`, `tasks_md`, proposed ADRs, design notes, open questions and
 risks.
 
 The orchestrator persists `plan.md` and `tasks.md`. Proposed ADRs are added to
@@ -84,15 +103,17 @@ implements, writes tests, ticks `tasks.md`, runs the affected checks, commits an
 the branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branch` and
 `head_sha`. Then the gate.
 
-### 4. Reviewer
+### 4. Reviewer (parallel with QA in `feature`)
 
-Spawn `reviewer` with the spec id, the branch or diff and the coder's `base_branch`. A PR
+The reviewer focuses on spec, `BR-*`, scope and ADRs; code style and quality are left to
+CI and CodeRabbit. In `feature`, spawn `reviewer` and `qa` in parallel (both are
+read-only). In `small`, allow one correction round. Spawn `reviewer` with the spec id, the branch or diff and the coder's `base_branch`. A PR
 is optional; the reviewer works on the local branch/diff against `base_branch` (not
 always `main`, for stacked branches) and reads the coder result when no PR exists. If the
 verdict is `request-changes`, send the findings to `coder`, then re-review. Count the
 `code_review` iterations. When the limit is reached, stop and ask. Then the gate.
 
-### 5. QA
+### 5. QA (parallel with the reviewer)
 
 Spawn `qa` with the spec id, the branch/diff and the acceptance criteria. A PR is
 optional; QA validates the branch locally. If the verdict is `fail`, send the failures to
@@ -135,7 +156,9 @@ wait for comments. Never merge and never force push.
 
 ## Gate protocol
 
-In gated mode, after every stage:
+Default gates (D-37): after the plan (`feature` only) and the publish gate. Add a gate
+when a reviewer returns `request-changes`, a blocking question appears, or the user asks
+for gates after every stage (`--gate-every`). In gated mode, when a stage gate applies:
 
 1. Show the result in three to six bullets: verdict, changes, risks and assumptions, next
    stage.
@@ -174,6 +197,12 @@ Stop and ask when:
 - Keep the run state in `.opencode/state/NNN-<slug>.json` and mirror it in the PR body.
 - Do not wait for CI or reviews unless `--watch-pr` or the user asks.
 
+## Metrics (D-37)
+
+Each entry in `stages` records `startedAt`, `endedAt`, `model` and `iterations`. At close,
+report the elapsed time per stage and the slowest stage so models, steps and sizes can be
+tuned with data.
+
 ## Run state
 
 ```json
@@ -199,7 +228,17 @@ Stop and ask when:
     "code_qa": 0,
     "pr_watch": 0
   },
-  "stages": [{ "name": "planner", "status": "ready", "at": "ISO-8601" }],
+  "size": "feature",
+  "stages": [
+    {
+      "name": "planner",
+      "status": "ready",
+      "startedAt": "ISO-8601",
+      "endedAt": "ISO-8601",
+      "model": "provider/model",
+      "iterations": 0
+    }
+  ],
   "publishMode": "draft",
   "watchEnabled": false,
   "prNumber": null,

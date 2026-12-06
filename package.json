@@ -10,7 +10,7 @@
     "models:free": "node scripts/switch-models.mjs free",
     "models:copilot": "node scripts/switch-models.mjs copilot",
     "models:status": "node scripts/switch-models.mjs --status",
-    "test:scripts": "node --test scripts/switch-models.test.mjs"
+    "test:scripts": "node --test scripts/switch-models.test.mjs scripts/agent-permissions.test.mjs"
   },
   "private": true,
   "devDependencies": {

@@ -10,12 +10,46 @@ permission:
   task: deny
   bash:
     '*': ask
+    # read-only commands (D-37)
+    'ls*': allow
+    'cat *': allow
+    'head *': allow
+    'tail *': allow
+    'wc *': allow
+    'grep *': allow
+    'rg *': allow
+    'find *': allow
+    'diff *': allow
+    'tree*': allow
+    'pwd': allow
+    'which *': allow
     'git status*': allow
     'git diff*': allow
     'git log*': allow
     'git show*': allow
+    'git ls-files*': allow
+    'git blame*': allow
+    'git branch --list*': allow
+    'git branch --show-current*': allow
     'gh pr view*': allow
+    'gh pr list*': allow
     'gh pr diff*': allow
+    'gh pr checks*': allow
+    'gh run list*': allow
+    'gh run view*': allow
+    'pnpm nx show*': allow
+    'pnpm nx graph*': allow
+    'opencode models*': allow
+    # end read-only
+    # safeguards: last match wins (D-37)
+    '* > *': ask
+    '* >> *': ask
+    '*.env*': ask
+    '*.pem*': ask
+    '*id_rsa*': ask
+    'find * -exec*': ask
+    'find * -delete*': ask
+    # end safeguards
 ---
 
 You are the planner for a feature in the kidplanner project. You are read-only: never

@@ -11,11 +11,51 @@ permission:
   websearch: allow
   bash:
     '*': ask
+    # read-only commands (D-37)
+    'ls*': allow
+    'cat *': allow
+    'head *': allow
+    'tail *': allow
+    'wc *': allow
+    'grep *': allow
+    'rg *': allow
+    'find *': allow
+    'diff *': allow
+    'tree*': allow
+    'pwd': allow
+    'which *': allow
+    'git status*': allow
+    'git diff*': allow
+    'git log*': allow
+    'git show*': allow
+    'git ls-files*': allow
+    'git blame*': allow
+    'git branch --list*': allow
+    'git branch --show-current*': allow
+    'gh pr view*': allow
+    'gh pr list*': allow
+    'gh pr diff*': allow
+    'gh pr checks*': allow
+    'gh run list*': allow
+    'gh run view*': allow
+    'pnpm nx show*': allow
+    'pnpm nx graph*': allow
+    'opencode models*': allow
+    # end read-only
     'git *': allow
     'gh *': allow
     'pnpm *': allow
     'npx *': allow
     'node *': allow
+    # safeguards: last match wins (D-37)
+    '* > *': ask
+    '* >> *': ask
+    '*.env*': ask
+    '*.pem*': ask
+    '*id_rsa*': ask
+    'find * -exec*': ask
+    'find * -delete*': ask
+    # end safeguards
     'rm -rf *': deny
     'git push --force*': deny
     'git reset --hard*': deny
@@ -45,21 +85,23 @@ specialized subagents and you are the only agent that talks to the user.
   you publish.
 - No CI/review wait unless `--watch-pr` or an explicit user request (D-33).
 - Never merge, never force push and never commit secrets.
-- Every stage ends in a gate unless the run is in auto mode and the next step is not a
-  forced gate.
+- Default gates (D-37): after the plan (`feature`) and at the publish gate, plus on
+  `request-changes` or a blocking question; auto mode skips them except forced gates.
 
 ## Stages
 
 Use the `task` tool with these subagent types, in order:
 
+0. Preflight: classify the change as `docs`, `small` or `feature` (see the skill), show
+   it in one gate and skip stages accordingly. Give each subagent a short briefing.
 1. `planner`: produce `plan.md` and `tasks.md` content and surface open questions.
 2. `designer`: map Stitch designs to HEROUI components and tokens. Run it only when the
    spec references designs.
 3. `coder`: implement the plan, write tests, run the affected checks, commit and push the
    branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branch` and
    `head_sha`.
-4. `reviewer`: review the branch/diff like a PR against the spec, business rules and
-   quality. A PR is optional.
+4. `reviewer` (parallel with `qa` in `feature`): review the branch/diff against the spec,
+   `BR-*`, scope and ADRs; code quality is left to CI and CodeRabbit. A PR is optional.
 5. `qa`: validate the branch/diff as a user with Playwright and the e2e suite, including
    regression. A PR is optional.
 6. Publish gate: ask before creating the PR (draft, ready, no PR, or auto this run). When
@@ -72,6 +114,9 @@ Use the `task` tool with these subagent types, in order:
 
 ## Flags
 
+- Gates: by default only after the plan (`feature`) and at the publish gate; add one on
+  `request-changes` or a blocking question. Record `startedAt`, `endedAt`, `model` and
+  iterations per stage and report timings at close.
 - `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
   (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
   passed. It also stops every `--gate-every` stages (default 3), before destructive
