@@ -243,7 +243,7 @@ tuned with data.
   "watchEnabled": false,
   "prNumber": null,
   "prUrl": null,
-  "quotaFailures": [],
+  "agentFailures": [],
   "assumptions": [],
   "openQuestions": []
 }
@@ -267,13 +267,15 @@ tuned with data.
   `not applicable: trivial fix (D-30)`.
 - No auto-merge. A human marks the PR ready and merges.
 
-## Quota failures (D-38)
+## Agent failures (D-38)
 
-If a subagent fails with a quota, usage-limit or rate-limit error, do not retry or wait.
-Ask one question with these options: retry now; switch only that agent to Copilot
+Save the run state before spawning each subagent. Treat any of these as a failure: a quota,
+usage-limit or rate-limit error; a `cancelled`, timeout or provider error; a reply without
+a `## Result` section. Never wait, never retry silently and never accept an empty reply as
+success. Ask one question with these options: retry now; switch only that agent to Copilot
 (`pnpm models:copilot <agent>`) and ask the user to restart opencode; stop and save state.
-Record `{stage, model, at}` in `quotaFailures` in the run state. When the failing model is
-the orchestrator's own, it cannot ask: the user switches it manually
+Record `{stage, agent, model, reason, at}` in `agentFailures` in the run state. When the
+failing model is the orchestrator's own, it cannot ask: the user switches it manually
 (`pnpm models:copilot orchestrator`) and restarts. Go back with `pnpm models:free <agent>`.
 
 ## Resume run

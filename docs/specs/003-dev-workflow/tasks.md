@@ -39,6 +39,7 @@ Ordered checklist. Each task references what it implements.
 - [x] T10h Read-only permissions with safeguards in all agents, plus the consistency test (D-37)
 - [x] T10i Coder `steps` 50 with `partial`, per-stage metrics (D-37)
 - [x] T10k Quota-failure rule, per-agent model switch and Copilot orchestrator (D-38)
+- [x] T10l Treat cancelled/timeout/empty results as agent failures and save state before each subagent (D-38)
 - [ ] T10j Restart opencode and time a real `docs` run against the metrics
 
 ## Verification

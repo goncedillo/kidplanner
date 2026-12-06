@@ -15,6 +15,6 @@ Run the feature pipeline for spec `$ARGUMENTS`.
    and does not watch unless `--watch-pr` is passed. `--auto-pr` publishes without asking (draft by default),
    `--ready-pr` publishes ready, and `--watch-pr` watches CI and AI reviews after
    publishing.
-5. On a quota or rate-limit failure of a subagent, follow the skill's quota rule (ask, do
-   not wait). Resume from `.opencode/state/` after a restart.
+5. On a quota, rate-limit, cancelled, timeout or empty-result failure of a subagent,
+   follow the skill's agent-failure rule (ask, do not wait). Resume from `.opencode/state/` after a restart.
 6. If there is no spec id, ask for it with options and a recommendation.
