@@ -243,6 +243,7 @@ tuned with data.
   "watchEnabled": false,
   "prNumber": null,
   "prUrl": null,
+  "quotaFailures": [],
   "assumptions": [],
   "openQuestions": []
 }
@@ -265,6 +266,20 @@ tuned with data.
 - Trivial fixes may skip a spec per D-30; the template spec line may read
   `not applicable: trivial fix (D-30)`.
 - No auto-merge. A human marks the PR ready and merges.
+
+## Quota failures (D-38)
+
+If a subagent fails with a quota, usage-limit or rate-limit error, do not retry or wait.
+Ask one question with these options: retry now; switch only that agent to Copilot
+(`pnpm models:copilot <agent>`) and ask the user to restart opencode; stop and save state.
+Record `{stage, model, at}` in `quotaFailures` in the run state. When the failing model is
+the orchestrator's own, it cannot ask: the user switches it manually
+(`pnpm models:copilot orchestrator`) and restarts. Go back with `pnpm models:free <agent>`.
+
+## Resume run
+
+After a restart or a stop, read `.opencode/state/NNN-<slug>.json`, return to the recorded
+stage and continue; do not rerun finished stages or recreate the PR.
 
 ## Resume watch
 
