@@ -123,4 +123,5 @@ Tooling only; no application code changes.
 PR-1 (D-31) and PR-2 (D-32, D-33) are stacked: merge PR-1, then merge the parent into the
 child with a merge commit (or merge `main` into the child if the parent was squashed; do not rebase a pushed child), retarget PR-2
 to `main`, push a commit or request Copilot review again, restart opencode and smoke test
-`/feature`. Then deliver PR-3 (board + Stitch intake, D-34 and D-35).
+`/feature`. The board and Stitch intake scope is tracked separately in
+[Spec 004](../004-board-stitch-intake/spec.md) (D-34 and D-35).

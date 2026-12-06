@@ -1,10 +1,10 @@
 # Spec 003: Multi-agent development workflow
 
-- **Status**: in-progress
+- **Status**: done
 - **Date**: 2026-12-06
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: none (process and tooling change)
-- **ADRs**: D-31, D-32, D-33 (D-34 and D-35 arrive in PR-3)
+- **ADRs**: D-31, D-32, D-33
 
 ## Problem and context
 
@@ -57,9 +57,10 @@ bounded iterations and the documentation updated in the same change.
   `--watch-pr` (D-33).
 - Optional CI/review watch and resume from run state (D-33).
 
-### Out of scope (PR-3)
+### Out of scope
 
-- GitHub Issues + Project sync and the Stitch intake docs (D-34, D-35, PR-3).
+- GitHub Issues + Project sync and the Stitch intake docs are tracked in
+  [Spec 004](../004-board-stitch-intake/spec.md) (D-34, D-35).
 
 ## Acceptance criteria
 
@@ -157,7 +158,8 @@ bounded iterations and the documentation updated in the same change.
 
 - `requirements.md`: none.
 - `domain-model.md`: none.
-- `decisions.md`: D-31, D-32, D-33; D-34 and D-35 in PR-3.
+- `decisions.md`: D-31, D-32, D-33. D-34 and D-35 are referenced by
+  [Spec 004](../004-board-stitch-intake/spec.md).
 - `AGENTS.md`: multi-agent workflow and Git/PR workflow sections.
 - `.github/pull_request_template.md`: PR evidence and docs checklist.
 - `.github/copilot-instructions.md`: Copilot review context and focus.
