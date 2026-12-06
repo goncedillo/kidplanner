@@ -61,10 +61,11 @@ Feature work lands through small PRs (D-32, D-33). The process and tasks live in
 - Do not wait for CI or reviews unless `--watch-pr` or the user asks. By default the PR is a handoff artifact and the human owns CI, review and merge.
 - CI (`.github/workflows/ci.yml`) must pass before a human marks the PR ready and merges: format, affected lint/typecheck/test/build and affected e2e.
 - The `PRs` ruleset requires a pull request, the CI check and resolved review threads, requests Copilot review, and blocks branch deletion and non-fast-forward pushes. Human approvals are `0` while the repository has a single maintainer.
+- CodeRabbit is scoped by `.coderabbit.yaml` (application code only, no draft or per-push reviews; ask for a pass with `@coderabbitai review`).
 - Copilot review is advisory; the `reviewer` agent and the human merge decision are still required.
 - Never merge and never force push from an agent; a human merges after review.
 - Copilot reads `.github/copilot-instructions.md`; keep it in sync with `AGENTS.md` and the docs.
-- Stacked PRs: branch from the parent while it is open. When the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child or rebase the child onto `main` before retargeting and merging.
+- Stacked PRs: branch from the parent while it is open. When the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child before retargeting and merging; do not rebase a child that is already pushed.
 - Trivial fix exception: a trivial fix may skip a spec per D-30; in the PR template use the spec line `not applicable: trivial fix (D-30)`.
 - Retargeting a PR to `main` does not trigger Copilot by itself; after retargeting, push a commit or request Copilot review again.
 

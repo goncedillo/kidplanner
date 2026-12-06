@@ -11,8 +11,8 @@ Run the feature pipeline for spec `$ARGUMENTS`.
 2. Load the `feature-pipeline` skill, read `.agents/skills/sdd-workflow/SKILL.md` and
    follow the pipeline exactly.
 3. Run preflight, then the stages in order, applying the gates and guardrails.
-4. Stop at the publish gate. `--auto` does not publish or watch: it stops at the publish
-   gate unless `--auto-pr`. `--auto-pr` publishes without asking (draft by default),
+4. Stop at the publish gate. `--auto` does not publish unless `--auto-pr` is passed (it stops at the publish gate)
+   and does not watch unless `--watch-pr` is passed. `--auto-pr` publishes without asking (draft by default),
    `--ready-pr` publishes ready, and `--watch-pr` watches CI and AI reviews after
    publishing.
 5. If there is no spec id, ask for it with options and a recommendation.

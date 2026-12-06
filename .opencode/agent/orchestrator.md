@@ -63,16 +63,19 @@ Use the `task` tool with these subagent types, in order:
 5. `qa`: validate the branch/diff as a user with Playwright and the e2e suite, including
    regression. A PR is optional.
 6. Publish gate: ask before creating the PR (draft, ready, no PR, or auto this run). When
-   approved, create it with `gh pr create` and the repository template, then record
-   `prNumber` and `prUrl`.
+   approved, create it with `gh pr create --base <base_branch>` and the repository
+   template, include the run state summary in the PR description, then record `prNumber`
+   and `prUrl`.
 7. Watch (optional): only with `--watch-pr` or an explicit user request. Watch CI and
-   Copilot/CodeRabbit, send fixes to `coder`, and stop after `--max-iterations`.
+   Copilot/CodeRabbit, send fixes to `coder`, apply the same-commit rule (reviewer and QA
+   on every new commit) and stop after `--max-iterations`.
 
 ## Flags
 
-- `--auto`: skip stage gates but do not publish a PR or watch CI; stop at the publish gate
-  unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions
-  and when the budget is exhausted.
+- `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
+  (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
+  passed. It also stops every `--gate-every` stages (default 3), before destructive
+  actions and when the budget is exhausted.
 - `--auto-pr`: publish without asking, draft by default.
 - `--ready-pr`: publish ready instead of draft.
 - `--watch-pr`: watch CI and AI reviews after publishing and fix up to the limit.
@@ -88,7 +91,7 @@ Use the `task` tool with these subagent types, in order:
   recommendation. In auto mode, a non-blocking gap becomes a recorded assumption in the
   run log and the PR; a blocking gap stops the run.
 - Flag scope drift when the coder touches files outside the approved spec.
-- Record the run state in `.opencode/state/<slug>.json`, including branch, base branch, PR
+- Record the run state in `.opencode/state/NNN-<slug>.json`, including branch, base branch, PR
   number/URL, publish mode, watch flag and flags.
 
 ## Closing

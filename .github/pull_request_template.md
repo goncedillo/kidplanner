@@ -32,8 +32,8 @@
 <!-- Known risks, follow-ups and how to revert. -->
 
 Stacked PR note: if this PR is stacked on a parent, merge the parent with a merge commit
-so the child keeps a reachable base. If the parent was squashed, rebase the child or merge
-`main` into the child before retargeting and merging.
+so the child keeps a reachable base. If the parent was squashed, merge `main` into the
+child before retargeting and merging; do not rebase a child that is already pushed.
 
 Retarget/Copilot note: after retargeting this PR to `main`, push a commit or request
 Copilot review again; a retarget alone does not trigger Copilot.

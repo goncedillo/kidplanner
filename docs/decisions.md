@@ -428,7 +428,7 @@ Rules:
 
 ## D-31: Multi-agent development workflow
 
-- **Status**: accepted
+- **Status**: accepted (the PR ending is superseded by D-33; the rest stands)
 - **Context**: the SDD workflow (D-30) defines what to build, but execution still depends on a single agent that plans, codes, reviews and tests in one context. That hides handoffs, allows unbounded review loops and makes quality depend on the agent's mood. We also want explicit human control points and an optional autonomous mode.
 - **Decision**: orchestrate feature work with an `orchestrator` primary agent and five subagents (`planner`, `coder`, `reviewer`, `qa`, `designer`) invoked through the `task` tool. The `/feature NNN` command starts the pipeline `planner → (designer) → coder → reviewer → qa → draft PR`; only the orchestrator talks to the user, through `question`, and each stage ends in a gate (`advance`, `auto the rest`, `repeat with changes`, `stop`). Guardrails: `--max-iterations` defaults to 2 per loop; `--auto` never goes past a draft PR and forces a gate every `--gate-every` stages (default 3) and before destructive actions; `--budget-minutes` stops the run when exhausted; non-blocking missing answers are recorded as assumptions in auto, blocking ones stop the run. Read-only roles (`planner`, `reviewer`, `qa`, `designer`) have `edit: deny`; only `coder` and the orchestrator edit. The detailed protocol lives in the `feature-pipeline` skill; permissions and the Playwright MCP live in `opencode.json`.
 - **Alternatives**:
@@ -447,10 +447,12 @@ Rules:
 - **Context**: D-31 defines a multi-agent pipeline that ends at a draft PR. Without a shared Git/PR convention, evidence and docs vary per change, and review depends on the author. We want an independent first pass and hard gates that still let a solo maintainer merge.
 - **Decision**:
   - One branch per feature or slice, named `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`, from `main`. When a parent PR is open, branch from it and retarget to `main` after the parent merges.
+  - Trivial fixes: D-30 lets a trivial fix skip a spec, so the PR template spec line may read `not applicable: trivial fix (D-30)`. This is the rule, not an exception to be argued per PR.
   - Conventional English commit messages; small focused commits; no secrets. Agents may push branches and open draft PRs, never merge and never force push.
   - Every PR uses `.github/pull_request_template.md`: spec link, ADRs, related IDs, changes, tests and evidence, docs updated, risks and rollback. The feature pipeline writes its run state in the PR description.
   - CI from `.github/workflows/ci.yml` is the gate: format, affected lint/typecheck/test/build and affected e2e must pass before merge.
   - Repository ruleset `PRs` targets `~DEFAULT_BRANCH` and enforces: pull request required, no branch deletion, no non-fast-forward, the check `Lint, test, build y e2e (affected)` required, resolved review threads and `copilot_code_review` on every push. Draft PRs are not reviewed by Copilot.
+  - CodeRabbit is the external reviewer while there is no personal Copilot account. `.coderabbit.yaml` scopes it to application code (docs, `.opencode/`, `.github/` and `AGENTS.md` are excluded and covered by the internal `reviewer` and CI), uses the `chill` profile, skips drafts and does not re-review on every push; request a new pass with `@coderabbitai review`. It is advisory; watch never waits for it unless asked.
   - Copilot review is advisory: findings are triaged like human comments and never replace the human merge decision. The `reviewer` agent and Copilot are complementary.
   - `.github/copilot-instructions.md` gives Copilot the project context, sources of truth, conventions and review focus.
   - The repository has a solo maintainer, so required human approvals are `0`; the human merge action is the gate. If a second maintainer joins, raise the required approvals to one.
@@ -484,11 +486,10 @@ Rules:
   - The PR becomes a handoff artifact created on demand; CI and reviews are human-owned by default and only watched with `--watch-pr` or an explicit request.
   - Run state stores the branch, base branch, PR number/URL, publish mode, watch flag and per-loop iterations.
   - Reviewer and QA prompts must not require a PR.
-  - This refines D-31 and D-32; it does not supersede them.
+  - This refines D-32 and partially supersedes D-31: the pipeline no longer ends at a draft PR opened by the coder, it ends at a publish gate owned by the orchestrator. The rest of D-31 stands.
   - D-31 planned the board and Stitch decisions as D-33 and D-34; because D-33 is now this ADR, those become D-34 and D-35.
 - **Notes from the PR-2 CodeRabbit review** (clarifications, not new decisions):
-  - **Stacked PRs and squash merges**: when the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child or rebase the child onto `main` before retargeting and merging.
-  - **Trivial fixes and the spec field**: a trivial fix may skip a spec per D-30 even though the PR template asks for one; use `not applicable: trivial fix (D-30)` in the spec line.
+  - **Stacked PRs and squash merges**: when the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child before retargeting and merging; do not rebase a child that is already pushed.
   - **Retargeting does not trigger Copilot**: moving a PR's base to `main` does not by itself start Copilot review. After retargeting, push a commit or request Copilot review again.
 
 ## D-36: Per-agent models and switchable profiles
