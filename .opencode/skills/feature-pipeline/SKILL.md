@@ -35,9 +35,9 @@ The rules live in `AGENTS.md` and D-31; this skill is the step-by-step procedure
 
 `/feature NNN [--auto] [--auto-pr] [--ready-pr] [--watch-pr] [--max-iterations=N] [--gate-every=N] [--budget-minutes=N]`
 
-- `--auto`: skip stage gates, but do not publish a PR and do not watch CI. It stops at the
-  publish gate unless `--auto-pr`, every `--gate-every` stages, before destructive actions
-  and when the budget is exhausted.
+- `--auto`: skip stage gates, but do not publish a PR and do not watch CI unless
+  `--watch-pr` is also passed. It stops at the publish gate unless `--auto-pr`, every
+  `--gate-every` stages, before destructive actions and when the budget is exhausted.
 - `--auto-pr`: publish the PR without asking, draft by default.
 - `--ready-pr`: publish the PR ready instead of draft.
 - `--watch-pr`: after publishing, watch CI and Copilot/CodeRabbit comments and send fixes
@@ -82,8 +82,9 @@ the branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branc
 
 ### 4. Reviewer
 
-Spawn `reviewer` with the spec id and the branch or diff. A PR is optional; the reviewer
-works on the local branch/diff and reads the coder result when no PR exists. If the
+Spawn `reviewer` with the spec id, the branch or diff and the coder's `base_branch`. A PR
+is optional; the reviewer works on the local branch/diff against `base_branch` (not
+always `main`, for stacked branches) and reads the coder result when no PR exists. If the
 verdict is `request-changes`, send the findings to `coder`, then re-review. Count the
 `code_review` iterations. When the limit is reached, stop and ask. Then the gate.
 
@@ -91,8 +92,12 @@ verdict is `request-changes`, send the findings to `coder`, then re-review. Coun
 
 Spawn `qa` with the spec id, the branch/diff and the acceptance criteria. A PR is
 optional; QA validates the branch locally. If the verdict is `fail`, send the failures to
-`coder`, then re-run QA. Count the `code_qa` iterations. When the limit is reached, stop
-and ask. Then the gate.
+`coder`, then re-run reviewer and QA. Count the `code_qa` iterations. When the limit is
+reached, stop and ask. Then the gate.
+
+Same-commit rule: any new coder commit (review fix, QA fix or watch fix) must be approved
+by `reviewer` and pass `qa` on that same commit before the run moves on, within the
+iteration limits.
 
 ### 6. Publish gate
 
@@ -105,7 +110,9 @@ After QA, ask before publishing. Offer four options:
 
 When the user approves a PR, the orchestrator creates it with `gh pr create` using the
 repository template `.github/pull_request_template.md` and the coder's `pr_body` (spec
-link, IDs, commands run and results, assumptions, risks and docs updated). Draft by
+link, IDs, commands run and results, assumptions, risks and docs updated), passing
+`--base <base_branch>` so stacked branches target their parent. The run state summary is
+written in the PR description. Draft by
 default; ready only if the user chose ready. Record `prNumber` and `prUrl` in run state.
 `--auto-pr` skips the question and publishes a draft; `--ready-pr` makes it ready. This is
 a forced gate in auto unless `--auto-pr` was passed. The default handoff reports the PR
@@ -115,9 +122,10 @@ URL and stops; it does not wait for CI or reviews.
 
 Run only with `--watch-pr` or an explicit user request after handoff. Watch CI and the
 Copilot/CodeRabbit comments on the PR. On failures, send focused fixes to `coder`, push to
-the same branch, then run `reviewer` and `qa` again on the new commits before re-checking
-CI and comments, so no pushed change skips review or QA. Count the `pr_watch` iterations,
-maximum `--max-iterations`. When the limit is reached, stop and report. Never merge and never force push.
+the same branch, then apply the same-commit rule (reviewer and QA on the new commit)
+before re-checking CI and comments. Count the `pr_watch` iterations, maximum
+`--max-iterations`. When the limit is reached, stop and report. Never merge and never
+force push.
 
 ## Gate protocol
 

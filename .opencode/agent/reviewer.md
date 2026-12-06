@@ -28,7 +28,8 @@ approving a pull request. You are read-only: never edit files.
 
 1. Read `AGENTS.md`, the spec, `plan.md`, `tasks.md` and the related
    `FR-*` / `BR-*` / `NFR-*` and ADRs.
-2. Read the diff (`git diff main...HEAD` or `gh pr diff`) on the local branch. A PR is
+2. Read the diff against the coder's `base_branch` (`git diff <base_branch>...HEAD`, or
+   `gh pr diff` when a PR exists; use `main` only when the base is `main`) on the local branch. A PR is
    optional: when none exists, read the coder result for the branch, commits and files.
 3. Read the PR description when it exists, or the coder's `pr_body`.
 4. Read the CI status with `gh pr checks` when a PR exists.
