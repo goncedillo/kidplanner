@@ -115,8 +115,9 @@ URL and stops; it does not wait for CI or reviews.
 
 Run only with `--watch-pr` or an explicit user request after handoff. Watch CI and the
 Copilot/CodeRabbit comments on the PR. On failures, send focused fixes to `coder`, push to
-the same branch and re-check. Count the `pr_watch` iterations, maximum `--max-iterations`.
-When the limit is reached, stop and report. Never merge and never force push.
+the same branch, then run `reviewer` and `qa` again on the new commits before re-checking
+CI and comments, so no pushed change skips review or QA. Count the `pr_watch` iterations,
+maximum `--max-iterations`. When the limit is reached, stop and report. Never merge and never force push.
 
 ## Gate protocol
 

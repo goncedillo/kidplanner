@@ -56,7 +56,7 @@ Feature work lands through small PRs (D-32, D-33). The process and tasks live in
 
 - Branch from `main` as `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`.
 - Use conventional English commit messages; keep commits focused and never commit secrets.
-- The orchestrator opens the PR after the publish gate unless `--auto-pr` was passed. Draft by default; use `--ready-pr` for a ready PR. Use `.github/pull_request_template.md` and link the spec and IDs.
+- The orchestrator opens the PR after the publish gate unless `--auto-pr` was passed. Draft by default; use `--ready-pr` for a ready PR (CI only runs after the PR exists, so the human still waits for green CI before merging; the safe path is a draft marked ready after CI passes). Use `.github/pull_request_template.md` and link the spec and IDs.
 - Do not wait for CI or reviews unless `--watch-pr` or the user asks. By default the PR is a handoff artifact and the human owns CI, review and merge.
 - CI (`.github/workflows/ci.yml`) must pass before a human marks the PR ready and merges: format, affected lint/typecheck/test/build and affected e2e.
 - The `PRs` ruleset requires a pull request, the CI check and resolved review threads, requests Copilot review, and blocks branch deletion and non-fast-forward pushes. Human approvals are `0` while the repository has a single maintainer.
