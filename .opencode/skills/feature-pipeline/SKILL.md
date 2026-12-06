@@ -35,9 +35,10 @@ The rules live in `AGENTS.md` and D-31; this skill is the step-by-step procedure
 
 `/feature NNN [--auto] [--auto-pr] [--ready-pr] [--watch-pr] [--max-iterations=N] [--gate-every=N] [--budget-minutes=N]`
 
-- `--auto`: skip stage gates, but do not publish a PR and do not watch CI unless
-  `--watch-pr` is also passed. It stops at the publish gate unless `--auto-pr`, every
-  `--gate-every` stages, before destructive actions and when the budget is exhausted.
+- `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
+  (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
+  passed. It also stops every `--gate-every` stages, before destructive actions and when
+  the budget is exhausted.
 - `--auto-pr`: publish the PR without asking, draft by default.
 - `--ready-pr`: publish the PR ready instead of draft.
 - `--watch-pr`: after publishing, watch CI and Copilot/CodeRabbit comments and send fixes
@@ -124,8 +125,10 @@ Run only with `--watch-pr` or an explicit user request after handoff. Watch CI a
 Copilot/CodeRabbit comments on the PR. On failures, send focused fixes to `coder`, push to
 the same branch, then apply the same-commit rule (reviewer and QA on the new commit)
 before re-checking CI and comments. Count the `pr_watch` iterations, maximum
-`--max-iterations`. When the limit is reached, stop and report. Never merge and never
-force push.
+`--max-iterations`. Stop and report when any of these happens: CI is green and no
+unresolved review threads remain; the limit is reached; or a draft PR gets no AI review
+(Copilot and CodeRabbit do not review drafts), in which case report CI only and do not
+wait for comments. Never merge and never force push.
 
 ## Gate protocol
 

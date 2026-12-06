@@ -41,6 +41,7 @@ Do not invent requirements or IDs. If the diff contradicts a spec, a business ru
 - PR publication is gated (D-33): the pipeline pushes the branch and asks before opening a PR. Draft by default; `--auto-pr` publishes without asking, `--ready-pr` publishes ready (CI only runs after the PR exists, so a draft marked ready after green CI is the safe path). CI and reviews are human-owned unless `--watch-pr` is used.
 - Stacked PRs: merge the parent with a merge commit; if the parent was squashed, merge `main` into the child before retargeting and merging (do not rebase a pushed child).
 - After retargeting a PR to `main`, push a commit or request Copilot review again; a retarget alone does not trigger Copilot.
+- CodeRabbit is scoped by `.coderabbit.yaml` to application code; docs, `.opencode/` and `.github/` are reviewed by the internal reviewer and CI.
 - A trivial fix may skip a spec per D-30; the spec line may read `not applicable: trivial fix (D-30)`.
 
 ## Review style

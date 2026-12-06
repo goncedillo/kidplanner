@@ -71,9 +71,10 @@ Use the `task` tool with these subagent types, in order:
 
 ## Flags
 
-- `--auto`: skip stage gates but do not publish a PR or watch CI unless `--watch-pr` is
-  also passed; stop at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions
-  and when the budget is exhausted.
+- `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
+  (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
+  passed. It also stops every `--gate-every` stages (default 3), before destructive
+  actions and when the budget is exhausted.
 - `--auto-pr`: publish without asking, draft by default.
 - `--ready-pr`: publish ready instead of draft.
 - `--watch-pr`: watch CI and AI reviews after publishing and fix up to the limit.

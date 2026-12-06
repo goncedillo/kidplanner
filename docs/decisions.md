@@ -451,6 +451,7 @@ Rules:
   - Every PR uses `.github/pull_request_template.md`: spec link, ADRs, related IDs, changes, tests and evidence, docs updated, risks and rollback. The feature pipeline writes its run state in the PR description.
   - CI from `.github/workflows/ci.yml` is the gate: format, affected lint/typecheck/test/build and affected e2e must pass before merge.
   - Repository ruleset `PRs` targets `~DEFAULT_BRANCH` and enforces: pull request required, no branch deletion, no non-fast-forward, the check `Lint, test, build y e2e (affected)` required, resolved review threads and `copilot_code_review` on every push. Draft PRs are not reviewed by Copilot.
+  - CodeRabbit is the external reviewer while there is no personal Copilot account. `.coderabbit.yaml` scopes it to application code (docs, `.opencode/`, `.github/` and `AGENTS.md` are excluded and covered by the internal `reviewer` and CI), uses the `chill` profile, skips drafts and does not re-review on every push; request a new pass with `@coderabbitai review`. It is advisory; watch never waits for it unless asked.
   - Copilot review is advisory: findings are triaged like human comments and never replace the human merge decision. The `reviewer` agent and Copilot are complementary.
   - `.github/copilot-instructions.md` gives Copilot the project context, sources of truth, conventions and review focus.
   - The repository has a solo maintainer, so required human approvals are `0`; the human merge action is the gate. If a second maintainer joins, raise the required approvals to one.
