@@ -48,6 +48,8 @@ Rules:
 | [D-29](#d-29-transactional-email-provider)                 | Transactional email provider                 | accepted |
 | [D-30](#d-30-spec-driven-development-workflow)             | Spec-driven development workflow             | accepted |
 | [D-31](#d-31-multi-agent-development-workflow)             | Multi-agent development workflow             | accepted |
+| [D-32](#d-32-git-prs-and-copilot-review)                   | Git, PRs and Copilot review                  | accepted |
+| [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)    | PR publish gate and opt-in CI/review watch   | accepted |
 
 ---
 
@@ -425,7 +427,7 @@ Rules:
 
 ## D-31: Multi-agent development workflow
 
-- **Status**: accepted
+- **Status**: accepted (the PR ending is superseded by D-33; the rest stands)
 - **Context**: the SDD workflow (D-30) defines what to build, but execution still depends on a single agent that plans, codes, reviews and tests in one context. That hides handoffs, allows unbounded review loops and makes quality depend on the agent's mood. We also want explicit human control points and an optional autonomous mode.
 - **Decision**: orchestrate feature work with an `orchestrator` primary agent and five subagents (`planner`, `coder`, `reviewer`, `qa`, `designer`) invoked through the `task` tool. The `/feature NNN` command starts the pipeline `planner → (designer) → coder → reviewer → qa → draft PR`; only the orchestrator talks to the user, through `question`, and each stage ends in a gate (`advance`, `auto the rest`, `repeat with changes`, `stop`). Guardrails: `--max-iterations` defaults to 2 per loop; `--auto` never goes past a draft PR and forces a gate every `--gate-every` stages (default 3) and before destructive actions; `--budget-minutes` stops the run when exhausted; non-blocking missing answers are recorded as assumptions in auto, blocking ones stop the run. Read-only roles (`planner`, `reviewer`, `qa`, `designer`) have `edit: deny`; only `coder` and the orchestrator edit. The detailed protocol lives in the `feature-pipeline` skill; permissions and the Playwright MCP live in `opencode.json`.
 - **Alternatives**:
@@ -436,4 +438,55 @@ Rules:
   - Every feature run has explicit handoffs, iteration limits and a visible run log.
   - The team must restart opencode after changing agents or config; running sessions keep the old config.
   - Model cost grows with subagents; the budget and iteration limits bound it.
-  - PR-2 adds the Git/PR and Copilot review rules (D-32); PR-3 adds the board and the Stitch intake (D-33, D-34).
+  - PR-2 adds the Git/PR and Copilot review rules (D-32) and the PR publish gate (D-33); PR-3 adds the board and the Stitch intake (D-34, D-35). (Updated by D-33.)
+
+## D-32: Git, PRs and Copilot review
+
+- **Status**: accepted
+- **Context**: D-31 defines a multi-agent pipeline that ends at a draft PR. Without a shared Git/PR convention, evidence and docs vary per change, and review depends on the author. We want an independent first pass and hard gates that still let a solo maintainer merge.
+- **Decision**:
+  - One branch per feature or slice, named `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`, from `main`. When a parent PR is open, branch from it and retarget to `main` after the parent merges.
+  - Trivial fixes: D-30 lets a trivial fix skip a spec, so the PR template spec line may read `not applicable: trivial fix (D-30)`. This is the rule, not an exception to be argued per PR.
+  - Conventional English commit messages; small focused commits; no secrets. Agents may push branches and open draft PRs, never merge and never force push.
+  - Every PR uses `.github/pull_request_template.md`: spec link, ADRs, related IDs, changes, tests and evidence, docs updated, risks and rollback. The feature pipeline writes its run state in the PR description.
+  - CI from `.github/workflows/ci.yml` is the gate: format, affected lint/typecheck/test/build and affected e2e must pass before merge.
+  - Repository ruleset `PRs` targets `~DEFAULT_BRANCH` and enforces: pull request required, no branch deletion, no non-fast-forward, the check `Lint, test, build y e2e (affected)` required, resolved review threads and `copilot_code_review` on every push. Draft PRs are not reviewed by Copilot.
+  - CodeRabbit is the external reviewer while there is no personal Copilot account. `.coderabbit.yaml` scopes it to application code (docs, `.opencode/`, `.github/` and `AGENTS.md` are excluded and covered by the internal `reviewer` and CI), uses the `chill` profile, skips drafts and does not re-review on every push; request a new pass with `@coderabbitai review`. It is advisory; watch never waits for it unless asked.
+  - Copilot review is advisory: findings are triaged like human comments and never replace the human merge decision. The `reviewer` agent and Copilot are complementary.
+  - `.github/copilot-instructions.md` gives Copilot the project context, sources of truth, conventions and review focus.
+  - The repository has a solo maintainer, so required human approvals are `0`; the human merge action is the gate. If a second maintainer joins, raise the required approvals to one.
+- **Alternatives**:
+  - Humans-only review: slower and inconsistent.
+  - Third-party review bots: extra cost and integration; Copilot is already available.
+  - Auto-merge: rejected; the human merge is the control point.
+  - Classic branch protection: replaced by rulesets, which support Copilot review and clearer conditions.
+- **Consequences**:
+  - PRs have consistent evidence and docs; CI and Copilot catch issues earlier.
+  - Solo work stays mergeable; the maintainer still reviews and merges manually.
+  - Copilot review needs Copilot access and AI credits; if unavailable, that rule is inert and the remaining gates still apply.
+  - Branch names and the PR template are part of the workflow; the pipeline and contributors must follow them.
+
+## D-33: PR publish gate and opt-in CI/review watch
+
+- **Status**: accepted
+- **Context**: D-31 ends the pipeline at a draft PR and D-32 makes Copilot review advisory, but the pipeline still created the PR before the user approved and waited for CI and reviews by default. That removes control over publication and slows the handoff: a human may not be ready to publish, and the run may not want to sit waiting on CI and AI reviewers.
+- **Decision**:
+  - Separate implementation from publication. The coder implements, writes tests, runs the affected checks, commits and pushes the branch, but does not open a PR. It returns `pr_title`, `pr_body`, `base_branch` and `head_sha` so the orchestrator can publish later.
+  - The reviewer and QA work on the local branch and diff. A PR is optional and they must not block just because none exists.
+  - After QA the orchestrator runs a publish gate with four options: create a draft PR (recommended), create a ready PR, do not create a PR, or auto for the rest of this run (draft). It creates the PR with `gh pr create` using `.github/pull_request_template.md` and the coder's `pr_body`, then records `prNumber` and `prUrl` in run state. It marks the PR ready only when the user chose ready.
+  - The default handoff reports the PR URL and stops; it does not wait for CI or AI reviews. `--watch-pr` opts into watching CI and Copilot/CodeRabbit comments and sending focused fixes to the coder on the same branch, up to `--max-iterations` (default 2), never merging and never force pushing. The user can ask to resume the watch later; the orchestrator resumes from `.opencode/state/<slug>.json` without recreating the PR.
+  - Flags: `--auto` skips stage gates but does not publish a PR or watch CI (it stops at the publish gate unless `--auto-pr`); `--auto-pr` publishes without asking, draft by default; `--ready-pr` publishes ready instead of draft; `--watch-pr` watches CI and AI reviews after publishing. The existing `--max-iterations`, `--gate-every` and `--budget-minutes` remain, and `--max-iterations` also bounds the watch fixes.
+  - The orchestrator owns publication. Agents never merge and never force push.
+- **Alternatives**:
+  - Keep creating the PR from the coder as in D-31: fewer steps, but it removes the publish decision from the user and forces a handoff that may be premature.
+  - Always wait for CI and reviews: safer but slow and costly; most changes only need a reviewable branch and a PR handed to the human.
+  - Never open a PR from the pipeline: the branch is still useful, but the PR template, evidence and run summary would be lost.
+- **Consequences**:
+  - The PR becomes a handoff artifact created on demand; CI and reviews are human-owned by default and only watched with `--watch-pr` or an explicit request.
+  - Run state stores the branch, base branch, PR number/URL, publish mode, watch flag and per-loop iterations.
+  - Reviewer and QA prompts must not require a PR.
+  - This refines D-32 and partially supersedes D-31: the pipeline no longer ends at a draft PR opened by the coder, it ends at a publish gate owned by the orchestrator. The rest of D-31 stands.
+  - D-31 planned the board and Stitch decisions as D-33 and D-34; because D-33 is now this ADR, those become D-34 and D-35.
+- **Notes from the PR-2 CodeRabbit review** (clarifications, not new decisions):
+  - **Stacked PRs and squash merges**: when the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child before retargeting and merging; do not rebase a child that is already pushed.
+  - **Retargeting does not trigger Copilot**: moving a PR's base to `main` does not by itself start Copilot review. After retargeting, push a commit or request Copilot review again.

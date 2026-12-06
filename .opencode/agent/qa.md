@@ -25,7 +25,8 @@ application code or tests. If tests are missing, report it; the coder writes the
 
 ## Before testing
 
-1. Read `AGENTS.md`, the spec and its acceptance criteria, and the target PR.
+1. Read `AGENTS.md`, the spec and its acceptance criteria, and the target branch/diff. A
+   PR is optional; when none exists, read the coder result for the branch and commits.
 2. Identify the critical journeys for the feature and the related `BR-*`.
 3. Check that the app or the e2e target can run; if it cannot, return `status: blocked`
    with the reason.
@@ -46,6 +47,7 @@ application code or tests. If tests are missing, report it; the coder writes the
 - Do not fix code. Report failures with steps to reproduce.
 - Do not invent requirements; test what the spec says.
 - Distinguish a real bug from a flaky test; retry once before reporting flakiness.
+- Do not block just because no PR exists; validate the branch locally.
 
 ## Return format
 

@@ -40,12 +40,33 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 
 Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
 
-- Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests and branch/PR), `reviewer` (PR-style review, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
-- Pipeline: planner → (designer) → coder → reviewer → qa → draft PR. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
-- Gates: after each stage the orchestrator shows the result and asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates but stops at a draft PR, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
-- Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it; `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions in auto, blocking gaps stop the run. Never merge, never force push, never commit secrets.
+- Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests, branch and commits), `reviewer` (PR-style review on the branch/diff, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
+- Pipeline: planner → (designer) → coder → reviewer → qa → publish gate → optional watch. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
+- The coder owns the branch, the commits and the tests, not the PR. The orchestrator publishes the PR after the publish gate.
+- Gates: after each stage the orchestrator shows the result and asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates, does not publish a PR and does not watch CI; it stops at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
+- Publication: the default is to ask before opening a PR. `--auto-pr` publishes automatically (draft by default), `--ready-pr` creates it ready, and `--watch-pr` opts into CI and AI review monitoring. The orchestrator creates the PR with the repository template.
+- Handoff: do not wait for CI or reviews by default; the human owns the PR after handoff. The user can ask to resume the watch later from the run state.
+- Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it (it also bounds watch fixes); `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions, blocking gaps stop the run. Never merge, never force push, never commit secrets.
 - Run state lives in `.opencode/state/` (gitignored) and in the PR description. The detailed protocol is the `feature-pipeline` skill.
 - Changing agents or `opencode.json` requires restarting opencode.
+
+## Git and PR workflow
+
+Feature work lands through small PRs (D-32, D-33). The process and tasks live in `docs/specs/003-dev-workflow/`.
+
+- Branch from `main` as `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`.
+- Use conventional English commit messages; keep commits focused and never commit secrets.
+- The orchestrator opens the PR after the publish gate unless `--auto-pr` was passed. Draft by default; use `--ready-pr` for a ready PR (CI only runs after the PR exists, so the human still waits for green CI before merging; the safe path is a draft marked ready after CI passes). Use `.github/pull_request_template.md` and link the spec and IDs.
+- Do not wait for CI or reviews unless `--watch-pr` or the user asks. By default the PR is a handoff artifact and the human owns CI, review and merge.
+- CI (`.github/workflows/ci.yml`) must pass before a human marks the PR ready and merges: format, affected lint/typecheck/test/build and affected e2e.
+- The `PRs` ruleset requires a pull request, the CI check and resolved review threads, requests Copilot review, and blocks branch deletion and non-fast-forward pushes. Human approvals are `0` while the repository has a single maintainer.
+- CodeRabbit is scoped by `.coderabbit.yaml` (application code only, no draft or per-push reviews; ask for a pass with `@coderabbitai review`).
+- Copilot review is advisory; the `reviewer` agent and the human merge decision are still required.
+- Never merge and never force push from an agent; a human merges after review.
+- Copilot reads `.github/copilot-instructions.md`; keep it in sync with `AGENTS.md` and the docs.
+- Stacked PRs: branch from the parent while it is open. When the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child before retargeting and merging; do not rebase a child that is already pushed.
+- Trivial fix exception: a trivial fix may skip a spec per D-30; in the PR template use the spec line `not applicable: trivial fix (D-30)`.
+- Retargeting a PR to `main` does not trigger Copilot by itself; after retargeting, push a commit or request Copilot review again.
 
 ## Open questions workflow
 

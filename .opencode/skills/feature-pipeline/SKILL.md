@@ -14,27 +14,36 @@ The rules live in `AGENTS.md` and D-31; this skill is the step-by-step procedure
 - Subagents return a structured `## Result` section; they never prompt the user.
 - Every feature has a spec in `docs/specs/NNN-<slug>/` (D-30) and references
   `FR-*` / `BR-*` / `NFR-*` / `Q-*`; never invent IDs.
+- No PR without the publish gate unless `--auto-pr` (D-33). The coder pushes the branch;
+  the orchestrator publishes.
+- No CI/review wait unless `--watch-pr` or an explicit user request (D-33).
 - Never merge, never force push, never commit secrets.
 - Read-only agents (`planner`, `reviewer`, `qa`, `designer`) never edit files.
 
 ## Roles
 
-| Agent        | Mode     | Edits | Responsibility                                      |
-| ------------ | -------- | ----- | --------------------------------------------------- |
-| orchestrator | primary  | docs  | gates, iterations, budget, run state and PR body    |
-| planner      | subagent | no    | plan and tasks from the spec, ADRs and designs      |
-| designer     | subagent | no    | Stitch to HEROUI component and token mapping        |
-| coder        | subagent | yes   | implementation, tests, branch, commits and draft PR |
-| reviewer     | subagent | no    | PR-style review against requirements and quality    |
-| qa           | subagent | no    | Playwright and e2e validation, including regression |
+| Agent        | Mode     | Edits | Responsibility                                                   |
+| ------------ | -------- | ----- | ---------------------------------------------------------------- |
+| orchestrator | primary  | docs  | gates, publish, optional watch, iterations, budget and run state |
+| planner      | subagent | no    | plan and tasks from the spec, ADRs and designs                   |
+| designer     | subagent | no    | Stitch to HEROUI component and token mapping                     |
+| coder        | subagent | yes   | implementation, tests, branch and commits (no PR)                |
+| reviewer     | subagent | no    | PR-style review on the branch/diff against requirements/quality  |
+| qa           | subagent | no    | Playwright and e2e validation, including regression              |
 
 ## Command and flags
 
-`/feature NNN [--auto] [--max-iterations=N] [--gate-every=N] [--budget-minutes=N]`
+`/feature NNN [--auto] [--auto-pr] [--ready-pr] [--watch-pr] [--max-iterations=N] [--gate-every=N] [--budget-minutes=N]`
 
-- `--auto`: skip gates, but stop at a draft PR, every `--gate-every` stages, before
-  destructive actions and when the budget is exhausted.
-- `--max-iterations`: per-loop limit, default 2.
+- `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
+  (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
+  passed. It also stops every `--gate-every` stages, before destructive actions and when
+  the budget is exhausted.
+- `--auto-pr`: publish the PR without asking, draft by default.
+- `--ready-pr`: publish the PR ready instead of draft.
+- `--watch-pr`: after publishing, watch CI and Copilot/CodeRabbit comments and send fixes
+  to the coder up to `--max-iterations`.
+- `--max-iterations`: per-loop limit, default 2; it also bounds the watch fixes.
 - `--gate-every`: forced gate interval in auto, default 3.
 - `--budget-minutes`: time budget for the run, default 60.
 
@@ -68,27 +77,58 @@ the PR body. Then the gate.
 ### 3. Coder
 
 Spawn `coder` with the plan, the tasks, the design notes and the branch name. The coder
-implements, writes tests, ticks `tasks.md`, commits, pushes and opens a draft PR. Then
-the gate.
+implements, writes tests, ticks `tasks.md`, runs the affected checks, commits and pushes
+the branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branch` and
+`head_sha`. Then the gate.
 
 ### 4. Reviewer
 
-Spawn `reviewer` with the spec id and the PR number or branch. If the verdict is
-`request-changes`, send the findings to `coder`, then re-review. Count the
+Spawn `reviewer` with the spec id, the branch or diff and the coder's `base_branch`. A PR
+is optional; the reviewer works on the local branch/diff against `base_branch` (not
+always `main`, for stacked branches) and reads the coder result when no PR exists. If the
+verdict is `request-changes`, send the findings to `coder`, then re-review. Count the
 `code_review` iterations. When the limit is reached, stop and ask. Then the gate.
 
 ### 5. QA
 
-Spawn `qa` with the spec id, the PR and the acceptance criteria. If the verdict is
-`fail`, send the failures to `coder`, then re-run QA. Count the `code_qa` iterations.
-When the limit is reached, stop and ask. Then the gate.
+Spawn `qa` with the spec id, the branch/diff and the acceptance criteria. A PR is
+optional; QA validates the branch locally. If the verdict is `fail`, send the failures to
+`coder`, then re-run reviewer and QA. Count the `code_qa` iterations. When the limit is
+reached, stop and ask. Then the gate.
 
-### 6. PR and Copilot
+Same-commit rule: any new coder commit (review fix, QA fix or watch fix) must be approved
+by `reviewer` and pass `qa` on that same commit before the run moves on, within the
+iteration limits.
 
-The coder already opened a draft PR. The orchestrator writes the run summary into the PR
-description. From PR-2, wait for CI and the Copilot review, send the comments to `coder`
-and re-check. Count the `copilot` iterations, maximum 2. In auto mode the pipeline stops
-at the draft PR; it never marks it ready or merges.
+### 6. Publish gate
+
+After QA, ask before publishing. Offer four options:
+
+- Create a draft PR (recommended).
+- Create a ready PR.
+- Do not create a PR.
+- Auto for the rest of this run (draft): publish a draft without asking again.
+
+When the user approves a PR, the orchestrator creates it with `gh pr create` using the
+repository template `.github/pull_request_template.md` and the coder's `pr_body` (spec
+link, IDs, commands run and results, assumptions, risks and docs updated), passing
+`--base <base_branch>` so stacked branches target their parent. The run state summary is
+written in the PR description. Draft by
+default; ready only if the user chose ready. Record `prNumber` and `prUrl` in run state.
+`--auto-pr` skips the question and publishes a draft; `--ready-pr` makes it ready. This is
+a forced gate in auto unless `--auto-pr` was passed. The default handoff reports the PR
+URL and stops; it does not wait for CI or reviews.
+
+### 7. Watch (optional)
+
+Run only with `--watch-pr` or an explicit user request after handoff. Watch CI and the
+Copilot/CodeRabbit comments on the PR. On failures, send focused fixes to `coder`, push to
+the same branch, then apply the same-commit rule (reviewer and QA on the new commit)
+before re-checking CI and comments. Count the `pr_watch` iterations, maximum
+`--max-iterations`. Stop and report when any of these happens: CI is green and no
+unresolved review threads remain; the limit is reached; or a draft PR gets no AI review
+(Copilot and CodeRabbit do not review drafts), in which case report CI only and do not
+wait for comments. Never merge and never force push.
 
 ## Gate protocol
 
@@ -102,28 +142,34 @@ In gated mode, after every stage:
    - `Repeat with changes` for the current stage.
    - `Stop` and report.
 
+The publish gate has its own four options: create a draft PR (recommended), create a ready
+PR, do not create a PR, or auto for this run (draft).
+
 In auto mode, skip the question unless it is a forced gate.
 
 ## Forced gates in auto
 
 Stop and ask when:
 
+- The pipeline reaches the publish gate (unless `--auto-pr`).
 - The pipeline reaches `--gate-every` stages.
 - A loop reaches `--max-iterations`.
+- A watch failure persists after the allowed iterations.
 - The budget is exhausted.
 - An action is destructive (force push, data migration, deleting files or resources).
 - A gap is blocking.
-- CI or Copilot still fails after the allowed iterations.
+- CI or Copilot/CodeRabbit still fails after the allowed watch iterations.
 
 ## Guardrails
 
-- Track iterations per loop: `clarify`, `plan`, `code_review`, `code_qa`, `copilot`.
+- Track iterations per loop: `clarify`, `plan`, `code_review`, `code_qa`, `pr_watch`.
 - Never block silently. When information is missing, ask one question with options and a
   recommendation. In auto, a non-blocking gap becomes an assumption in the run state and
   the PR; a blocking gap stops the run.
 - If the coder touches files outside the approved spec, ask the reviewer to flag scope
   drift and surface it at the gate.
 - Keep the run state in `.opencode/state/NNN-<slug>.json` and mirror it in the PR body.
+- Do not wait for CI or reviews unless `--watch-pr` or the user asks.
 
 ## Run state
 
@@ -132,19 +178,31 @@ Stop and ask when:
   "spec": "NNN-<slug>",
   "startedAt": "ISO-8601",
   "mode": "gated",
-  "flags": { "maxIterations": 2, "gateEvery": 3, "budgetMinutes": 60 },
+  "branch": "feat/NNN-<slug>",
+  "baseBranch": "main",
+  "flags": {
+    "maxIterations": 2,
+    "gateEvery": 3,
+    "budgetMinutes": 60,
+    "autoPr": false,
+    "readyPr": false,
+    "watchPr": false
+  },
   "stage": "planner",
   "iterations": {
     "clarify": 0,
     "plan": 0,
     "code_review": 0,
     "code_qa": 0,
-    "copilot": 0
+    "pr_watch": 0
   },
   "stages": [{ "name": "planner", "status": "ready", "at": "ISO-8601" }],
+  "publishMode": "draft",
+  "watchEnabled": false,
+  "prNumber": null,
+  "prUrl": null,
   "assumptions": [],
-  "openQuestions": [],
-  "prUrl": null
+  "openQuestions": []
 }
 ```
 
@@ -152,11 +210,27 @@ Stop and ask when:
 
 - Branches: `feat/NNN-<slug>`, `fix/NNN-<slug>`, `chore/NNN-<slug>`, `docs/<slug>`.
 - Commits: conventional commits (`feat:`, `fix:`, `docs:`, `chore:`).
-- PR: draft first. The body includes the spec link, the IDs, the commands run and their
-  results, the assumptions, the risks and the docs updated.
-- CI must be green before the PR is marked ready. From PR-2, Copilot is requested as a
-  reviewer and its comments are addressed.
+- The PR is opened by the orchestrator after the publish gate, draft by default
+  (`--ready-pr` for ready). The body includes the spec link, the IDs, the commands run and
+  their results, the assumptions, the risks and the docs updated.
+- Do not wait for CI or reviews by default; the human owns the PR after handoff.
+  `--watch-pr` opts into CI and Copilot/CodeRabbit monitoring.
+- Stacked PRs: branch from the parent while it is open. When the parent merges, merge it
+  into the child with a merge commit; if the parent was squashed, merge `main` into the
+  child or rebase before retargeting and merging.
+- Retargeting to `main` does not trigger Copilot by itself; push a commit or request
+  Copilot review again after retargeting.
+- Trivial fixes may skip a spec per D-30; the template spec line may read
+  `not applicable: trivial fix (D-30)`.
 - No auto-merge. A human marks the PR ready and merges.
+
+## Resume watch
+
+If the user asks to watch the PR after handoff:
+
+1. Read `.opencode/state/NNN-<slug>.json`; if it is missing, ask for the branch or PR.
+2. Verify the PR is still open and belongs to the recorded branch.
+3. Run the Watch stage directly; do not recreate the PR and do not rerun the pipeline.
 
 ## Handoff template
 
@@ -171,14 +245,18 @@ The orchestrator passes each subagent a prompt with:
 ## Definition of done
 
 - All tasks in `tasks.md` are checked.
-- The reviewer approves, QA passes, CI is green and Copilot is satisfied (from PR-2).
+- The reviewer approves and QA passes.
+- The PR is conditional: if the publish gate approved a PR, it exists; otherwise the branch
+  is pushed and the PR body is ready for a later publish.
+- CI and reviews are human-owned unless `--watch-pr` was used.
 - The affected docs are updated in the same change.
-- A draft PR exists with the run summary.
 - The spec stays `in-progress` until the PR is merged and verified.
 
 ## Anti-patterns
 
 - A subagent prompting the user instead of returning a result.
+- Opening a PR without the publish gate unless `--auto-pr`.
+- Waiting for CI or reviews without `--watch-pr` or an explicit user request.
 - Skipping gates in gated mode.
 - Looping past `--max-iterations` without asking.
 - The reviewer, QA, planner or designer editing code.

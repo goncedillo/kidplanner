@@ -1,0 +1,19 @@
+# CodeRabbit scoped to application code (D-32). Docs, agent prompts and workflow files are
+# covered by the internal reviewer agent and CI, so they are excluded here to avoid long
+# review loops. Request a new review on demand with `@coderabbitai review`.
+language: en-US
+reviews:
+  profile: chill
+  path_filters:
+    - '!docs/**'
+    - '!.opencode/**'
+    - '!.agents/**'
+    - '!.github/**'
+    - '!AGENTS.md'
+    - '!DESIGN.md'
+    - '!HEROUI.md'
+    - '!**/pnpm-lock.yaml'
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false

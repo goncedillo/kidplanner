@@ -16,23 +16,41 @@ Ordered checklist. Each task references what it implements.
 - [x] T06 Create the `/feature` command and the `feature-pipeline` skill (D-31)
 - [x] T07 Ignore `.opencode/state/` in `.gitignore` (D-31)
 
-## PR-2: Git, PRs and Copilot (D-32, pending)
+## PR-2: Git, PRs and Copilot (D-32, D-33)
 
-- [ ] T08 Add the PR template and `copilot-instructions.md` (D-32)
-- [ ] T09 Document branch/PR rules, CI gates and no auto-merge (D-32)
-- [ ] T10 Enable Copilot review in the branch ruleset (D-32)
+- [x] T08 Add the PR template and `copilot-instructions.md` (D-32)
+- [x] T09 Document branch/PR rules, CI gates and no auto-merge (D-32)
+- [x] T10 Add Copilot review to the branch ruleset (D-32)
+- [x] T10a Update the spec, plan, tasks and specs index for D-32 (D-32)
+- [x] T10b Add D-33 and update the ADR index and numbering (D-33)
+- [x] T10c Add the publish gate, `--auto-pr`, `--ready-pr`, `--watch-pr` and resume to the
+      command, skill and agents (D-33)
+- [x] T10d Update coder, reviewer and QA for push-without-PR and branch/diff review (D-33)
+- [x] T10e Fix the three CodeRabbit findings: stacked/squash, trivial-fix spec,
+      retarget/Copilot (D-32, D-33)
 
-## PR-3: Board and Stitch intake (D-33, D-34, pending)
+## PR-3: Board and Stitch intake (D-34, D-35, pending)
 
-- [ ] T11 Add `/sync-board` and the GitHub Issues + Project mirror (D-33)
+- [ ] T11 Add `/sync-board` and the GitHub Issues + Project mirror (D-34)
 - [ ] T12 Add `docs/designs/README.md` and the Design section in the spec template
-      (D-34)
-- [ ] T13 Expand the `designer` agent for the Stitch intake (D-34)
+      (D-35)
+- [ ] T13 Expand the `designer` agent for the Stitch intake (D-35)
 
 ## Verification
 
 - [x] `opencode.json` parses as JSON
 - [ ] `/feature` smoke test shows gates between stages (after restart)
+- [ ] No PR exists before the publish gate
+- [ ] `--auto-pr` publishes a draft without asking; `--ready-pr` publishes ready
+- [ ] `--watch-pr` watches CI and reviews; `--max-iterations` bounds the fixes
+- [ ] A post-handoff chat request resumes the watch from run state without recreating the
+      PR
+- [ ] The three CodeRabbit threads are resolved (stacked/squash, trivial-fix spec,
+      retarget/Copilot)
 - [ ] Read-only agents cannot edit files (after restart)
 - [x] `pnpm exec prettier --check` passes on the touched files
 - [x] Docs updated and listed in the PR
+- [x] The `PRs` ruleset applies to `main` with Copilot review and the CI check (D-32)
+- [ ] Copilot actually reviews a ready PR (not verified: the request was accepted but no
+      review started; check Copilot code review access and AI credits for the personal
+      account)
