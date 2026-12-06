@@ -39,6 +39,7 @@ Do not invent requirements or IDs. If the diff contradicts a spec, a business ru
 - Reference rule IDs in code or tests when implementing a rule (e.g. `// BR-01`).
 - New technical choices need an ADR in `docs/decisions.md`; changing an accepted ADR means a new ADR that supersedes it.
 - PR publication is gated (D-33): the pipeline pushes the branch and asks before opening a PR. Draft by default; `--auto-pr` publishes without asking, `--ready-pr` publishes ready (CI only runs after the PR exists, so a draft marked ready after green CI is the safe path). CI and reviews are human-owned unless `--watch-pr` is used.
+- Each opencode agent sets its own `model:` (D-36); switch all of them with `pnpm models:free` or `pnpm models:copilot` (map in `scripts/switch-models.mjs`).
 - Stacked PRs: merge the parent with a merge commit; if the parent was squashed, merge `main` into the child before retargeting and merging (do not rebase a pushed child).
 - After retargeting a PR to `main`, push a commit or request Copilot review again; a retarget alone does not trigger Copilot.
 - CodeRabbit is scoped by `.coderabbit.yaml` to application code; docs, `.opencode/` and `.github/` are reviewed by the internal reviewer and CI.

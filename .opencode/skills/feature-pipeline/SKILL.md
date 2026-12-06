@@ -22,6 +22,9 @@ The rules live in `AGENTS.md` and D-31; this skill is the step-by-step procedure
 
 ## Roles
 
+Each agent has its own `model:` (D-36). When a model hits its quota, run `pnpm models:copilot`
+(or `pnpm models:free` to go back) and restart opencode. `pnpm models:status` shows the profile.
+
 | Agent        | Mode     | Edits | Responsibility                                                   |
 | ------------ | -------- | ----- | ---------------------------------------------------------------- |
 | orchestrator | primary  | docs  | gates, publish, optional watch, iterations, budget and run state |

@@ -47,6 +47,7 @@ export default defineConfig(
     files: [
       'apps/api/**/*.ts',
       'apps/web-e2e/**/*.ts',
+      'scripts/**/*.mjs',
       '**/*.config.{js,mjs,cjs,ts,mts}',
       'jest.config.{js,mjs,cjs,ts}',
       'jest.preset.js',
