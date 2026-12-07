@@ -38,6 +38,11 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 - **When** ...
 - **Then** ...
 
+## Design
+
+- Screens: `docs/designs/NNN-<slug>/` (see D-35), or `not applicable: <reason>`.
+- Each screen maps to `FR-*` / `BR-*` IDs in `docs/designs/NNN-<slug>/README.md`.
+
 ## Documentation impact
 
 - `requirements.md`: - / FR-XX

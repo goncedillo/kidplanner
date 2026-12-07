@@ -99,6 +99,11 @@ All scenarios reference FR-G01 unless stated otherwise.
 - **When** the admin requests a protected admin endpoint
 - **Then** the API returns `401` and the SPA redirects to sign-in
 
+## Design
+
+- Screens: `docs/designs/001-admin-auth/` (sign-in, responsive). The screen has a switch between admin and kid sign-in (see FR-K01).
+- Scope here: the admin path only. The kid path stays disabled until spec 009 (`kids-app`) enables it.
+
 ## Documentation impact
 
 - `requirements.md`: no change; FR-G01 and Q-10 already cover the flow.
