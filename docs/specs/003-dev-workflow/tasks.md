@@ -42,7 +42,7 @@ Ordered checklist. Each task references what it implements.
 - [x] T10m Copilot-only agents with `base`/`boost` profiles and the cost map (D-39; supersedes D-36 profiles)
 - [x] T10n Ask before any boost, on quality triggers, with `boosts` in the run state (D-38)
 - [x] T10l Treat cancelled/timeout/empty results as agent failures and save state before each subagent (D-38)
-- [ ] T10j Restart opencode and time a real `docs` run against the metrics
+- [x] T10j Restart opencode and time a real `docs` run against the metrics (measured: see run state .opencode/state/003-dev-workflow.json, stages timings)
 
 ## Verification
 
@@ -65,7 +65,7 @@ Ordered checklist. Each task references what it implements.
 
 ## Follow-up after close
 
-- [ ] T10j Restart opencode and time a real `docs` run against the metrics
+- [x] T10j Restart opencode and time a real `docs` run against the metrics (measured: see run state .opencode/state/003-dev-workflow.json, stages timings)
 - [ ] `/feature` smoke test shows gates between stages (after restart)
 - [ ] No PR exists before the publish gate
 - [ ] `--auto-pr` publishes a draft without asking; `--ready-pr` publishes ready
