@@ -555,6 +555,7 @@ Rules:
 - **Decision**:
   - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, step that agent up to `boost` or down to a cheaper model, or stop and save state) and records `agentFailures` in the run state. Since D-39 there is no free fallback, so the option to switch to a paid model is replaced by the `boost` and cheaper-model options.
   - The same rule applies to any subagent failure: `cancelled`, timeout, provider error or a reply without `## Result` (a `Task cancelled` with no text once went unnoticed). The run state is saved before each subagent.
+  - Quality failures ask before boosting: the coder exhausts `--max-iterations` or `partial` steps, the reviewer requests changes twice on the same problem, or an agent declares the task beyond its capacity. The orchestrator never boosts an agent on its own; each boost is recorded in `boosts`, and an agent already boosted in a run is not offered boost again.
   - `pnpm models:boost <agent>` and `pnpm models:base <agent>` switch one agent (D-39); without an agent they switch all. A restart is needed and the run resumes from `.opencode/state/`.
   - The orchestrator runs on `github-copilot/claude-haiku-5.5` in both profiles, because it coordinates the whole session and cannot ask when its own model fails.
 - **Alternatives**: automatic fallback to Copilot (spends paid quota without consent); keep Big Pickle for the orchestrator (a failure blocks the session).

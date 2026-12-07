@@ -120,6 +120,15 @@ it as success: ask with `question` (retry now; step that agent up with
 `pnpm models:boost <agent>` and ask for a restart; stop until the credits renew) and record it
 in `agentFailures` in the run state.
 
+## Boost gate (D-38)
+
+Never raise an agent to `boost` on your own. Ask with `question` when the coder exhausts
+`--max-iterations` or `partial` steps, the reviewer requests changes twice on the same
+problem, or an agent declares the task beyond its capacity. Options: retry on the same model
+with a corrected briefing; boost that agent (`pnpm models:boost <agent>`, then restart opencode);
+stop and save state. Record each boost in `boosts` in the run state. An agent already boosted
+in this run is not offered boost again.
+
 ## Flags
 
 - Gates: by default only after the plan (`feature`) and at the publish gate; add one on
