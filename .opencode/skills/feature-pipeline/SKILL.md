@@ -279,6 +279,20 @@ credits renew. A credits-exhausted error is a stop, not a retry. Record `{stage,
 reason, at}` in `agentFailures` in the run state. When the failing model is the orchestrator's
 own, it cannot ask: the user switches it manually (`pnpm models:boost orchestrator`) and restarts.
 
+## Boost gate (D-38)
+
+Never raise an agent to `boost` on your own. Ask with `question` when one of these happens:
+
+- The coder exhausts `--max-iterations` without passing tests or the reviewer.
+- The reviewer requests changes twice on the same problem.
+- The coder returns `partial` after exhausting its steps.
+- An agent declares the task beyond its capacity.
+
+Options: retry on the same model with a corrected briefing; boost that agent (`pnpm models:boost
+<agent>`, then restart opencode); stop and save state. Without an answer the run stays stopped.
+Record each boost in the run state (`boosts`: agent, reason, at). An agent already boosted in
+this run is not offered boost again: stop and review the spec.
+
 ## Resume run
 
 After a restart or a stop, read `.opencode/state/NNN-<slug>.json`, return to the recorded

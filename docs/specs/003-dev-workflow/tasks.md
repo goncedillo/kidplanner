@@ -40,6 +40,7 @@ Ordered checklist. Each task references what it implements.
 - [x] T10i Coder `steps` 50 with `partial`, per-stage metrics (D-37)
 - [x] T10k Quota-failure rule, per-agent model switch and Copilot orchestrator (D-38)
 - [x] T10m Copilot-only agents with `base`/`boost` profiles and the cost map (D-39; supersedes D-36 profiles)
+- [x] T10n Ask before any boost, on quality triggers, with `boosts` in the run state (D-38)
 - [x] T10l Treat cancelled/timeout/empty results as agent failures and save state before each subagent (D-38)
 - [ ] T10j Restart opencode and time a real `docs` run against the metrics
 
