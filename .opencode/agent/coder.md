@@ -1,7 +1,7 @@
 ---
 description: Implements the approved plan, writes tests and commits on a feature branch. Does not open PRs.
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: github-copilot/mai-code-2
 color: '#22c55e'
 steps: 50
 permission:

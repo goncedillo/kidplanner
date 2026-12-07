@@ -7,8 +7,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "models:free": "node scripts/switch-models.mjs free",
-    "models:copilot": "node scripts/switch-models.mjs copilot",
+    "models:base": "node scripts/switch-models.mjs base",
+    "models:boost": "node scripts/switch-models.mjs boost",
     "models:status": "node scripts/switch-models.mjs --status",
     "test:scripts": "node --test scripts/switch-models.test.mjs scripts/agent-permissions.test.mjs"
   },

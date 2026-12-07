@@ -1,7 +1,7 @@
 ---
 description: Maps Google Stitch designs to HEROUI components and tokens, and returns a design checklist. Read-only.
 mode: subagent
-model: opencode/hy4-flash-free
+model: github-copilot/mai-code-2-flash
 color: '#ec4899'
 steps: 30
 permission:

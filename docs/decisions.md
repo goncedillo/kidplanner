@@ -15,44 +15,45 @@ Rules:
 
 ## Index
 
-| ID                                                                     | Title                                                     | Status   |
-| ---------------------------------------------------------------------- | --------------------------------------------------------- | -------- |
-| [D-01](#d-01-monorepo-with-nx-and-pnpm)                                | Monorepo with Nx and pnpm                                 | accepted |
-| [D-02](#d-02-frontend-stack)                                           | Frontend stack                                            | accepted |
-| [D-03](#d-03-backend-stack-and-persistence-boundary)                   | Backend stack and persistence boundary                    | accepted |
-| [D-04](#d-04-ui-language)                                              | UI language                                               | accepted |
-| [D-05](#d-05-testing-strategy)                                         | Testing strategy                                          | accepted |
-| [D-06](#d-06-ci-with-github-actions-and-nx-affected)                   | CI with GitHub Actions and `nx affected`                  | accepted |
-| [D-07](#d-07-database)                                                 | Database                                                  | accepted |
-| [D-08](#d-08-hosting-for-api)                                          | Hosting for the API                                       | accepted |
-| [D-09](#d-09-admin-authentication)                                     | Admin authentication                                      | accepted |
-| [D-10](#d-10-child-authentication)                                     | Child authentication                                      | accepted |
-| [D-11](#d-11-notifications)                                            | Notifications                                             | accepted |
-| [D-12](#d-12-image-and-file-storage)                                   | Image and file storage                                    | accepted |
-| [D-13](#d-13-linting)                                                  | Linting                                                   | accepted |
-| [D-14](#d-14-typescript-module-resolution)                             | TypeScript module resolution                              | accepted |
-| [D-15](#d-15-jest-config-format)                                       | Jest config format                                        | accepted |
-| [D-16](#d-16-e2e-browser-projects)                                     | E2E browser projects                                      | accepted |
-| [D-17](#d-17-pwa-icons)                                                | PWA icons                                                 | proposed |
-| [D-18](#d-18-data-access-without-orm)                                  | Data access without ORM                                   | accepted |
-| [D-19](#d-19-database-backups)                                         | Database backups                                          | accepted |
-| [D-20](#d-20-portability-rules)                                        | Portability rules                                         | accepted |
-| [D-21](#d-21-frontend-hosting)                                         | Frontend hosting                                          | accepted |
-| [D-22](#d-22-dns-and-tls)                                              | DNS and TLS                                               | accepted |
-| [D-23](#d-23-api-url-without-custom-domain)                            | API URL without custom domain                             | accepted |
-| [D-24](#d-24-infrastructure-as-code)                                   | Infrastructure as code                                    | accepted |
-| [D-25](#d-25-boundary-between-infrastructure-and-releases)             | Boundary between infrastructure and releases              | accepted |
-| [D-26](#d-26-ci-authentication-without-long-lived-keys)                | CI authentication without long-lived keys                 | accepted |
-| [D-27](#d-27-opentofu-instead-of-terraform)                            | OpenTofu instead of Terraform                             | accepted |
-| [D-28](#d-28-neon-terraform-provider)                                  | Neon Terraform provider                                   | accepted |
-| [D-29](#d-29-transactional-email-provider)                             | Transactional email provider                              | accepted |
-| [D-30](#d-30-spec-driven-development-workflow)                         | Spec-driven development workflow                          | accepted |
-| [D-31](#d-31-multi-agent-development-workflow)                         | Multi-agent development workflow                          | accepted |
-| [D-32](#d-32-git-prs-and-copilot-review)                               | Git, PRs and Copilot review                               | accepted |
-| [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                | PR publish gate and opt-in CI/review watch                | accepted |
-| [D-36](#d-36-per-agent-models-and-switchable-profiles)                 | Per-agent models and switchable profiles                  | proposed |
-| [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed |
-| [D-38](#d-38-quota-failures-and-per-agent-model-switch)                | Quota failures and per-agent model switch                 | proposed |
+| ID                                                                     | Title                                                     | Status             |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------ |
+| [D-01](#d-01-monorepo-with-nx-and-pnpm)                                | Monorepo with Nx and pnpm                                 | accepted           |
+| [D-02](#d-02-frontend-stack)                                           | Frontend stack                                            | accepted           |
+| [D-03](#d-03-backend-stack-and-persistence-boundary)                   | Backend stack and persistence boundary                    | accepted           |
+| [D-04](#d-04-ui-language)                                              | UI language                                               | accepted           |
+| [D-05](#d-05-testing-strategy)                                         | Testing strategy                                          | accepted           |
+| [D-06](#d-06-ci-with-github-actions-and-nx-affected)                   | CI with GitHub Actions and `nx affected`                  | accepted           |
+| [D-07](#d-07-database)                                                 | Database                                                  | accepted           |
+| [D-08](#d-08-hosting-for-api)                                          | Hosting for the API                                       | accepted           |
+| [D-09](#d-09-admin-authentication)                                     | Admin authentication                                      | accepted           |
+| [D-10](#d-10-child-authentication)                                     | Child authentication                                      | accepted           |
+| [D-11](#d-11-notifications)                                            | Notifications                                             | accepted           |
+| [D-12](#d-12-image-and-file-storage)                                   | Image and file storage                                    | accepted           |
+| [D-13](#d-13-linting)                                                  | Linting                                                   | accepted           |
+| [D-14](#d-14-typescript-module-resolution)                             | TypeScript module resolution                              | accepted           |
+| [D-15](#d-15-jest-config-format)                                       | Jest config format                                        | accepted           |
+| [D-16](#d-16-e2e-browser-projects)                                     | E2E browser projects                                      | accepted           |
+| [D-17](#d-17-pwa-icons)                                                | PWA icons                                                 | proposed           |
+| [D-18](#d-18-data-access-without-orm)                                  | Data access without ORM                                   | accepted           |
+| [D-19](#d-19-database-backups)                                         | Database backups                                          | accepted           |
+| [D-20](#d-20-portability-rules)                                        | Portability rules                                         | accepted           |
+| [D-21](#d-21-frontend-hosting)                                         | Frontend hosting                                          | accepted           |
+| [D-22](#d-22-dns-and-tls)                                              | DNS and TLS                                               | accepted           |
+| [D-23](#d-23-api-url-without-custom-domain)                            | API URL without custom domain                             | accepted           |
+| [D-24](#d-24-infrastructure-as-code)                                   | Infrastructure as code                                    | accepted           |
+| [D-25](#d-25-boundary-between-infrastructure-and-releases)             | Boundary between infrastructure and releases              | accepted           |
+| [D-26](#d-26-ci-authentication-without-long-lived-keys)                | CI authentication without long-lived keys                 | accepted           |
+| [D-27](#d-27-opentofu-instead-of-terraform)                            | OpenTofu instead of Terraform                             | accepted           |
+| [D-28](#d-28-neon-terraform-provider)                                  | Neon Terraform provider                                   | accepted           |
+| [D-29](#d-29-transactional-email-provider)                             | Transactional email provider                              | accepted           |
+| [D-30](#d-30-spec-driven-development-workflow)                         | Spec-driven development workflow                          | accepted           |
+| [D-31](#d-31-multi-agent-development-workflow)                         | Multi-agent development workflow                          | accepted           |
+| [D-32](#d-32-git-prs-and-copilot-review)                               | Git, PRs and Copilot review                               | accepted           |
+| [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                | PR publish gate and opt-in CI/review watch                | accepted           |
+| [D-36](#d-36-per-agent-models-and-switchable-profiles)                 | Per-agent models and switchable profiles                  | superseded by D-39 |
+| [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed           |
+| [D-38](#d-38-quota-failures-and-per-agent-model-switch)                | Quota failures and per-agent model switch                 | proposed           |
+| [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)         | Copilot-only models with base and boost profiles          | proposed           |
 
 ---
 
@@ -496,7 +497,7 @@ Rules:
 
 ## D-36: Per-agent models and switchable profiles
 
-- **Status**: proposed
+- **Status**: superseded by D-39
 - **Context**: every agent inherited the global model, so hitting the quota of one free model (Big Pickle) stopped the whole pipeline. Roles differ in how much reasoning they need, and Copilot models differ a lot in price (`opencode models github-copilot --verbose` exposes the per-million-token cost). We want to use the free OpenCode models first and fall back to the cheapest Copilot model that fits each role when a limit is reached. D-34 and D-35 stay reserved for the board and Stitch intake (spec 003, PR-3).
 - **Decision**:
   - Each agent declares `model:` in its frontmatter (`.opencode/agent/*.md`).
@@ -552,9 +553,43 @@ Rules:
 - **Status**: proposed
 - **Context**: a free model (Big Pickle) hit its quota and the session blocked for hours waiting for a retry, with no way to choose. `models:copilot` switched all six agents, spending paid quota on agents that were fine.
 - **Decision**:
-  - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, switch only that agent to Copilot, or stop and save state) and records `agentFailures` in the run state.
+  - On a subagent quota or rate-limit failure the orchestrator does not wait or retry silently: it asks (retry now, step that agent up to `boost` or down to a cheaper model, or stop and save state) and records `agentFailures` in the run state. Since D-39 there is no free fallback, so the option to switch to a paid model is replaced by the `boost` and cheaper-model options.
   - The same rule applies to any subagent failure: `cancelled`, timeout, provider error or a reply without `## Result` (a `Task cancelled` with no text once went unnoticed). The run state is saved before each subagent.
-  - `pnpm models:copilot <agent>` and `pnpm models:free <agent>` switch one agent; without an agent they switch all. A restart is needed and the run resumes from `.opencode/state/`.
+  - `pnpm models:boost <agent>` and `pnpm models:base <agent>` switch one agent (D-39); without an agent they switch all. A restart is needed and the run resumes from `.opencode/state/`.
   - The orchestrator runs on `github-copilot/claude-haiku-5.5` in both profiles, because it coordinates the whole session and cannot ask when its own model fails.
 - **Alternatives**: automatic fallback to Copilot (spends paid quota without consent); keep Big Pickle for the orchestrator (a failure blocks the session).
-- **Consequences**: a failure of the orchestrator's own model still needs a manual switch and restart; D-36's orchestrator `free` model changes from `opencode/big-pickle`.
+- **Consequences**: a failure of the orchestrator's own model still needs a manual switch and restart. The `free` profile named in this text no longer exists (D-39).
+
+## D-39: Copilot-only models with base and boost profiles
+
+- **Status**: proposed
+- **Date**: 2026-12-07
+- **Context**: the free OpenCode models hit their usage limits and blocked the pipeline (D-36, D-38). The owner now has a GitHub Copilot Pro subscription on a personal account. Since 1 June 2026 Copilot bills by tokens in GitHub AI Credits (1 credit = 0.01 USD) and no longer by premium requests. Copilot Pro includes 1,500 credits a month (about 15 USD of tokens); extra usage is billed unless a budget stops it. Prices come from the GitHub "Models and pricing" page as of this date. Two prices are promotional: `gemini-3.8-flash` until 31 Dec 2026, and `mai-code-2`/`mai-code-2-flash` until 17 May 2027.
+- **Decision**:
+  - Every agent runs on GitHub Copilot. The `free` profile and the OpenCode free models are removed.
+  - Two profiles in one map in `scripts/switch-models.mjs`: `base` (cheapest model that fits the role) and `boost` (one step up, for a quality failure or a hard task).
+  - Assignment (input/output per 1M tokens):
+
+    | Agent        | `base`                                        | `boost`                                       |
+    | ------------ | --------------------------------------------- | --------------------------------------------- |
+    | orchestrator | `github-copilot/claude-haiku-5.5` (0.10/0.50) | `github-copilot/gpt-6.1-terra` (1/5)          |
+    | planner      | `github-copilot/gpt-6.1-terra` (1/5)          | `github-copilot/claude-sonnet-5.5` (2/10)     |
+    | coder        | `github-copilot/mai-code-2` (0.50/2.50)       | `github-copilot/claude-sonnet-5.5` (2/10)     |
+    | reviewer     | `github-copilot/claude-haiku-5.5` (0.10/0.50) | `github-copilot/claude-sonnet-5.5` (2/10)     |
+    | qa           | `github-copilot/gpt-6-luna` (0.10/0.50)       | `github-copilot/claude-haiku-5.5` (0.10/0.50) |
+    | designer     | `github-copilot/mai-code-2-flash` (0.05/0.25) | `github-copilot/mai-code-2` (0.50/2.50)       |
+
+  - `pnpm models:base [agent]`, `pnpm models:boost [agent]` and `pnpm models:status` rewrite or show the `model:` lines. `models:status` labels a model with every profile it matches. Restart opencode after switching.
+  - Budget: the owner sets a "Bundled AI credits" budget of 0 USD with "Stop usage when budget limit is reached" so usage never exceeds the included credits (owner task in GitHub billing, not in this repo).
+  - Copilot automatic code review: not decided here. Each review costs about 0.25 USD (Lite) to 1.50 USD (Balanced) of credits; the reviewer agent covers the same ground for less. Pending owner decision on the `PRs` ruleset.
+  - Selection criteria: stay on the cheapest model that fits; keep the reviewer in a different family from the coder in `base`.
+- **Alternatives**:
+  - Keep the free OpenCode models with Copilot as fallback: quota blocks stayed frequent and the fallback spent paid credits without a choice.
+  - One model for everyone: simplest, but the mechanical roles pay for reasoning they do not need.
+  - Copilot Pro+ (3,900 base credits): more headroom, but 39 USD a month; revisit if the Pro allowance runs out before the month ends.
+- **Consequences**:
+  - `boost` for coder and reviewer is the same family (Anthropic Sonnet), so the family separation only holds in `base`. Accepted; revisit if reviews stop catching coder mistakes.
+  - Cost is per token, so long contexts (briefings, full diffs) cost more than the per-million price suggests; check the per-stage metrics (D-37) after the first runs.
+  - Promotional prices end: `gemini-3.8-flash` is no longer used, and `mai-code-2` doubles on 17 May 2027.
+  - A quota now means the monthly credits are spent; the quota rule in D-38 asks the owner whether to step up, step down or stop until the next month.
+  - Prices are reference values taken from GitHub's page on the date above; the page is the source to check if they change.
