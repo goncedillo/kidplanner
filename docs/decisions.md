@@ -50,6 +50,7 @@ Rules:
 | [D-31](#d-31-multi-agent-development-workflow)                         | Multi-agent development workflow                          | accepted           |
 | [D-32](#d-32-git-prs-and-copilot-review)                               | Git, PRs and Copilot review                               | accepted           |
 | [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                | PR publish gate and opt-in CI/review watch                | accepted           |
+| [D-35](#d-35-stitch-design-intake-and-traceability)                    | Stitch design intake and traceability                     | proposed           |
 | [D-36](#d-36-per-agent-models-and-switchable-profiles)                 | Per-agent models and switchable profiles                  | superseded by D-39 |
 | [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed           |
 | [D-38](#d-38-quota-failures-and-per-agent-model-switch)                | Quota failures and per-agent model switch                 | proposed           |
@@ -494,6 +495,25 @@ Rules:
 - **Notes from the PR-2 CodeRabbit review** (clarifications, not new decisions):
   - **Stacked PRs and squash merges**: when the parent merges, merge it into the child with a merge commit so the child keeps a reachable base. If the parent was squashed, merge `main` into the child before retargeting and merging; do not rebase a child that is already pushed.
   - **Retargeting does not trigger Copilot**: moving a PR's base to `main` does not by itself start Copilot review. After retargeting, push a commit or request Copilot review again.
+
+## D-35: Stitch design intake and traceability
+
+- **Status**: proposed
+- **Date**: 2026-12-07
+- **Context**: screens are designed in Google Stitch (responsive, HEROUI and `DESIGN.md` tokens). Exports lived outside the repository, so a spec could not point to the screen it implements, and a design change was not traceable. D-34 (board) stays separate; this ADR covers only design assets. D-34 and D-35 were reserved for this spec family (spec 003, PR-3).
+- **Decision**:
+  - Exported screens are committed to `docs/designs/<feature>/`, one folder per spec (`NNN-<slug>`). Each folder has a `README.md` that maps every screen to its `FR-*` / `BR-*` IDs and the Stitch project it came from.
+  - Exports are optimised images or static HTML, not raw Stitch files. Keep each file small enough to review in a PR.
+  - A spec lists its screens in its `Design` section (the spec template gets this section). A spec with no design says `not applicable`.
+  - The `designer` agent (read-only, D-37) maps each screen to HEROUI components and tokens and returns a checklist; it does not edit product code.
+  - Screens that cover no requirement are not implemented; they go back to the spec as a question.
+- **Alternatives**:
+  - Link to the Stitch project only: simple, but the link breaks when the project changes and a PR cannot show the design.
+  - Generate code straight from Stitch exports: couples the app to the generator's output; rejected.
+- **Consequences**:
+  - Designs are versioned with the spec and visible in review.
+  - Binary files grow the repository; keep exports optimised.
+  - Responsive variants are kept in the same folder, not as separate specs.
 
 ## D-36: Per-agent models and switchable profiles
 
