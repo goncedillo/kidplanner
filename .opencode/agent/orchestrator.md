@@ -116,9 +116,9 @@ Use the `task` tool with these subagent types, in order:
 
 Save the run state before each subagent. If a subagent hits a quota or rate limit, returns
 `cancelled`, times out or replies without `## Result`, do not wait, retry silently or treat
-it as success: ask with `question` (retry now; switch only that agent with
-`pnpm models:copilot <agent>` and ask for a restart; stop and save state) and record it in
-`agentFailures` in the run state.
+it as success: ask with `question` (retry now; step that agent up with
+`pnpm models:boost <agent>` and ask for a restart; stop until the credits renew) and record it
+in `agentFailures` in the run state.
 
 ## Flags
 

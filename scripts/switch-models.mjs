@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Switches the `model:` line of every opencode agent between profiles (D-36).
-// Usage: node scripts/switch-models.mjs free|copilot [agent] | --status [--no-validate]
+// Switches the `model:` line of every opencode agent between profiles (D-36, D-39).
+// Usage: node scripts/switch-models.mjs base|boost [agent] | --status [--no-validate]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,31 +13,32 @@ const agentDir = join(
   'agent',
 );
 
-// Single source of truth for both profiles. Copilot picks the cheapest model that fits the role.
+// Single source of truth (D-39). `base` is the cheapest model that fits the role;
+// `boost` is the step up for a quality failure or a hard task. All Copilot.
 export const PROFILES = {
   orchestrator: {
-    free: 'github-copilot/claude-haiku-5.5',
-    copilot: 'github-copilot/claude-haiku-5.5',
+    base: 'github-copilot/claude-haiku-5.5',
+    boost: 'github-copilot/gpt-6.1-terra',
   },
   planner: {
-    free: 'opencode/nemotron-3.5-super-vl-free',
-    copilot: 'github-copilot/gpt-6.1-terra',
+    base: 'github-copilot/gpt-6.1-terra',
+    boost: 'github-copilot/claude-sonnet-5.5',
   },
   coder: {
-    free: 'opencode/deepseek-v4.1-flash-free',
-    copilot: 'github-copilot/mai-code-2',
+    base: 'github-copilot/mai-code-2',
+    boost: 'github-copilot/claude-sonnet-5.5',
   },
   reviewer: {
-    free: 'opencode/flint-40b-free',
-    copilot: 'github-copilot/claude-haiku-5.5',
+    base: 'github-copilot/claude-haiku-5.5',
+    boost: 'github-copilot/claude-sonnet-5.5',
   },
   qa: {
-    free: 'opencode/mimo-v2.6-flash-free',
-    copilot: 'github-copilot/gpt-6-luna',
+    base: 'github-copilot/gpt-6-luna',
+    boost: 'github-copilot/claude-haiku-5.5',
   },
   designer: {
-    free: 'opencode/hy4-flash-free',
-    copilot: 'github-copilot/gemini-3.8-flash',
+    base: 'github-copilot/mai-code-2-flash',
+    boost: 'github-copilot/mai-code-2',
   },
 };
 
@@ -54,6 +55,21 @@ export function setModel(text, model) {
   if (!MODE_LINE.test(text))
     throw new Error('agent file has no `mode:` line to anchor `model:`');
   return text.replace(MODE_LINE, (line) => `${line}\nmodel: ${model}`);
+}
+
+export function profilesOf(agent, model) {
+  const names = Object.entries(PROFILES[agent])
+    .filter(([, id]) => id === model)
+    .map(([name]) => name);
+  return names.length ? names.join('|') : 'custom';
+}
+
+export function pickTargets(profile, agent) {
+  if (!['base', 'boost'].includes(profile))
+    throw new Error(`unknown profile: ${profile}`);
+  if (agent && !PROFILES[agent]) throw new Error(`unknown agent: ${agent}`);
+  const names = agent ? [agent] : Object.keys(PROFILES);
+  return Object.fromEntries(names.map((a) => [a, PROFILES[a][profile]]));
 }
 
 function validate(models) {
@@ -82,19 +98,10 @@ function status() {
     const current = readModel(
       readFileSync(join(agentDir, `${agent}.md`), 'utf8'),
     );
-    const profile =
-      Object.entries(PROFILES[agent]).find(([, id]) => id === current)?.[0] ??
-      'custom';
     console.log(
-      `${agent.padEnd(13)} ${(current ?? '(inherits global)').padEnd(40)} [${profile}]`,
+      `${agent.padEnd(13)} ${(current ?? '(inherits global)').padEnd(40)} [${profilesOf(agent, current)}]`,
     );
   }
-}
-
-export function pickTargets(profile, agent) {
-  if (agent && !PROFILES[agent]) throw new Error(`unknown agent: ${agent}`);
-  const names = agent ? [agent] : Object.keys(PROFILES);
-  return Object.fromEntries(names.map((a) => [a, PROFILES[a][profile]]));
 }
 
 function main(argv) {
@@ -102,9 +109,9 @@ function main(argv) {
   const flags = rest.filter((a) => a.startsWith('--'));
   const agent = rest.find((a) => !a.startsWith('--'));
   if (command === '--status') return status();
-  if (!['free', 'copilot'].includes(command)) {
+  if (!['base', 'boost'].includes(command)) {
     console.error(
-      'usage: switch-models.mjs free|copilot [agent] | --status [--no-validate]',
+      'usage: switch-models.mjs base|boost [agent] | --status [--no-validate]',
     );
     process.exit(1);
   }
@@ -121,7 +128,7 @@ function main(argv) {
     writeFileSync(file, setModel(readFileSync(file, 'utf8'), model));
   }
   console.log(
-    `${agent ?? 'all agents'} switched to the "${command}" profile; restart opencode to apply`,
+    `${agent ?? 'all agents'} switched to "${command}"; restart opencode to apply`,
   );
   status();
 }

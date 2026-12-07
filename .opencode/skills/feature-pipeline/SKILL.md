@@ -22,8 +22,9 @@ The rules live in `AGENTS.md` and D-31; this skill is the step-by-step procedure
 
 ## Roles
 
-Each agent has its own `model:` (D-36). When a model hits its quota, run `pnpm models:copilot`
-(or `pnpm models:free` to go back) and restart opencode. `pnpm models:status` shows the profile.
+Every agent runs on GitHub Copilot with its own `model:` (D-39): `base` is the cheap default and
+`boost` the step up. Switch with `pnpm models:boost <agent>` or `pnpm models:base <agent>`, restart
+opencode, and check with `pnpm models:status`.
 
 | Agent        | Mode     | Edits | Responsibility                                                   |
 | ------------ | -------- | ----- | ---------------------------------------------------------------- |
@@ -272,11 +273,11 @@ tuned with data.
 Save the run state before spawning each subagent. Treat any of these as a failure: a quota,
 usage-limit or rate-limit error; a `cancelled`, timeout or provider error; a reply without
 a `## Result` section. Never wait, never retry silently and never accept an empty reply as
-success. Ask one question with these options: retry now; switch only that agent to Copilot
-(`pnpm models:copilot <agent>`) and ask the user to restart opencode; stop and save state.
-Record `{stage, agent, model, reason, at}` in `agentFailures` in the run state. When the
-failing model is the orchestrator's own, it cannot ask: the user switches it manually
-(`pnpm models:copilot orchestrator`) and restarts. Go back with `pnpm models:free <agent>`.
+success. Ask one question with these options: retry now; step that agent up to `boost` for a
+quality failure (`pnpm models:boost <agent>`, then restart opencode); stop until the monthly
+credits renew. A credits-exhausted error is a stop, not a retry. Record `{stage, agent, model,
+reason, at}` in `agentFailures` in the run state. When the failing model is the orchestrator's
+own, it cannot ask: the user switches it manually (`pnpm models:boost orchestrator`) and restarts.
 
 ## Resume run
 

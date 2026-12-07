@@ -1,7 +1,7 @@
 ---
 description: Reviews a feature branch or PR against specs, business rules, scope and ADRs; leaves code style to CI and CodeRabbit. Read-only.
 mode: subagent
-model: opencode/flint-40b-free
+model: github-copilot/claude-haiku-5.5
 color: '#f97316'
 steps: 40
 permission:
