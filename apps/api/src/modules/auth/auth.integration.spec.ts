@@ -208,7 +208,9 @@ describe('admin auth integration', () => {
     expect(missing.status).toBe(401);
 
     const signIn = await signInWithOtp('expired-session@example.test');
+    expect(signIn.status).toBe(200);
     const expiredToken = signIn.headers.get('set-auth-token');
+    expect(expiredToken).toBeTruthy();
     jest.advanceTimersByTime(8 * 24 * 60 * 60 * 1000);
     const expired = await fetch(`${apiURL}/api/me`, {
       headers: { Authorization: `Bearer ${expiredToken}` },
@@ -217,7 +219,9 @@ describe('admin auth integration', () => {
 
     jest.setSystemTime(new Date('2026-12-08T12:00:00.000Z'));
     const revokedSignIn = await signInWithOtp('revoked@example.test');
+    expect(revokedSignIn.status).toBe(200);
     const revokedToken = revokedSignIn.headers.get('set-auth-token');
+    expect(revokedToken).toBeTruthy();
     await service.handle(post('/sign-out', {}, revokedToken ?? undefined));
     const revoked = await fetch(`${apiURL}/api/me`, {
       headers: { Authorization: `Bearer ${revokedToken}` },
