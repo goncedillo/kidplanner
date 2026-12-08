@@ -639,7 +639,7 @@ Rules:
 
 ## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
 
-- **Status**: proposed
+- **Status**: proposed (exit condition implemented 2026-12-08: strict migration in `migrate.yml`; closure waits for a controlled run with evidence, T06/T12)
 - **Date**: 2026-12-08
 - **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` does not exist yet, so the secret cannot be set now. This blocks/marks `main` as red even though there is nothing to migrate.
 - **Decision**:

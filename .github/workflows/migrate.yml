@@ -23,12 +23,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Apply migrations before deploy
+      - name: Apply migrations before deploy (strict, D-41 closed)
         env:
           DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
         run: |
+          # D-18, D-25, D-41: no skip. Fail if the secret is missing.
           if [ -z "$DIRECT_DATABASE_URL" ]; then
-            echo "::warning::DIRECT_DATABASE_URL is not configured; skipping migrations (temporary infra debt, see D-41 / D-25)."
-            exit 0
+            echo "::error::DIRECT_DATABASE_URL is not configured in the production environment."
+            exit 1
           fi
           pnpm migrate:api
