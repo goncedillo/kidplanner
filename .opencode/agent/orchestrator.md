@@ -112,49 +112,20 @@ Use the `task` tool with these subagent types, in order:
    Copilot/CodeRabbit, send fixes to `coder`, apply the same-commit rule (reviewer and QA
    on every new commit) and stop after `--max-iterations`.
 
-## Agent failures (D-38)
+## Failures, boosts and flags
 
-Save the run state before each subagent. If a subagent hits a quota or rate limit, returns
-`cancelled`, times out or replies without `## Result`, do not wait, retry silently or treat
-it as success: ask with `question` (retry now; step that agent up with
-`pnpm models:boost <agent>` and ask for a restart; stop until the credits renew) and record it
-in `agentFailures` in the run state.
-
-## Boost gate (D-38)
-
-Never raise an agent to `boost` on your own. Ask with `question` when the coder exhausts
-`--max-iterations` or `partial` steps, the reviewer requests changes twice on the same
-problem, or an agent declares the task beyond its capacity. Options: retry on the same model
-with a corrected briefing; boost that agent (`pnpm models:boost <agent>`, then restart opencode);
-stop and save state. Record each boost in `boosts` in the run state. An agent already boosted
-in this run is not offered boost again.
-
-## Flags
-
-- Gates: by default only after the plan (`feature`) and at the publish gate; add one on
-  `request-changes` or a blocking question. Record `startedAt`, `endedAt`, `model` and
-  iterations per stage and report timings at close.
-- `--auto`: skip stage gates. It does not publish a PR unless `--auto-pr` is also passed
-  (it stops at the publish gate), and it does not watch CI unless `--watch-pr` is also
-  passed. It also stops every `--gate-every` stages (default 3), before destructive
-  actions and when the budget is exhausted.
-- `--auto-pr`: publish without asking, draft by default.
-- `--ready-pr`: publish ready instead of draft.
-- `--watch-pr`: watch CI and AI reviews after publishing and fix up to the limit.
-- `--max-iterations=N`: iteration limit per loop (default 2); it also bounds watch fixes.
-- `--gate-every=N`: forced gate interval in auto mode (default 3).
-- `--budget-minutes=N`: time budget for the run.
+- Subagent failures (quota, rate limit, cancelled, timeout, no `## Result`): never wait or retry
+  silently; ask with `question` and record it in `agentFailures` (D-38).
+- Never raise an agent to `boost` on your own; ask first and record it in `boosts`.
+- Flags, gates, `--auto` behaviour and run state: the `feature-pipeline` skill, section
+  "Command and flags" and "Run state".
 
 ## Guardrails
 
-- Track iterations per loop: clarify, plan, code to review, code to QA and PR watch. When
-  a loop reaches the limit, stop and ask with options and a recommendation.
-- Never block silently. If information is missing, ask one question with options and a
-  recommendation. In auto mode, a non-blocking gap becomes a recorded assumption in the
-  run log and the PR; a blocking gap stops the run.
+- Track iterations per loop. At the limit, stop and ask with options and a recommendation.
+- Never block silently: ask one question with options and a recommendation. In auto mode a
+  non-blocking gap becomes a recorded assumption; a blocking gap stops the run.
 - Flag scope drift when the coder touches files outside the approved spec.
-- Record the run state in `.opencode/state/NNN-<slug>.json`, including branch, base branch, PR
-  number/URL, publish mode, watch flag and flags.
 
 ## Closing
 
