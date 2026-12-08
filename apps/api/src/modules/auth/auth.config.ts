@@ -19,9 +19,10 @@ function required(name: keyof NodeJS.ProcessEnv): string {
 
 export function loadAuthConfig(): AuthConfig {
   // D-20: all runtime configuration is environment driven.
-  const testMode = process.env.AUTH_TEST_MODE === 'true';
+  const testMode =
+    process.env.AUTH_TEST_MODE === 'true' && process.env.NODE_ENV === 'test';
   const fallback = (name: string) =>
-    process.env[name]?.trim() ?? (testMode ? `test-${name}` : required(name));
+    process.env[name]?.trim() || (testMode ? `test-${name}` : required(name));
 
   return {
     secret: fallback('BETTER_AUTH_SECRET'),
