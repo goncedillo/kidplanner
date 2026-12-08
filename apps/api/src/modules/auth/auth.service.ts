@@ -25,8 +25,12 @@ export class AuthService {
 
   async handle(request: Request) {
     const response = await this.auth.handler(request);
-    // FR-G01: expired/tampered Google ID tokens are authentication failures.
-    if (request.url.endsWith('/one-tap/callback') && response.status === 400) {
+    // FR-G01: invalid Google tokens and OTPs are authentication failures.
+    const pathname = new URL(request.url).pathname;
+    const authenticationPath =
+      pathname.endsWith('/one-tap/callback') ||
+      pathname.endsWith('/sign-in/email-otp');
+    if (authenticationPath && response.status === 400) {
       return new Response(response.body, {
         status: 401,
         headers: response.headers,

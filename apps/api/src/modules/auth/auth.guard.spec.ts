@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard, type AuthenticatedRequest } from './auth.guard';
 import type { AuthService } from './auth.service';

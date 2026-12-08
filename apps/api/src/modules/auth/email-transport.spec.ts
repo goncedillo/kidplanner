@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { ScalewayEmailTransport } from './email-transport';
 
 const config = {
