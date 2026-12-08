@@ -36,3 +36,7 @@ Ordered checklist. Each task references what it implements.
 - [ ] `pnpm nx affected -t build`
 - [ ] `pnpm nx affected -t e2e`
 - [ ] Docs updated and listed
+
+## Notes
+
+- Approved 2026-12-08. `infra/` is out of scope; T04 validates the variables at boot.
