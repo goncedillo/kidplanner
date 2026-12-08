@@ -58,8 +58,9 @@ edit files. The orchestrator persists your output.
 ## Before planning
 
 1. Read `AGENTS.md` and `.agents/skills/sdd-workflow/SKILL.md`.
-2. Read `docs/requirements.md`, `docs/domain-model.md`, `docs/decisions.md` and the
-   target `docs/specs/NNN-<slug>/spec.md`.
+2. Read the target `docs/specs/NNN-<slug>/spec.md`. Do not read `docs/requirements.md`,
+   `docs/domain-model.md` or `docs/decisions.md` whole: grep the IDs the spec cites
+   (for example `rg -n -A8 '^- \*\*FR-G01\*\*|^## D-09' docs/`) and read only those blocks.
 3. Read the design assets referenced by the spec (for example `docs/designs/NNN-<slug>/`)
    and `DESIGN.md` / `HEROUI.md` when the feature has UI.
 4. List the open `Q-*` that block the feature.

@@ -71,8 +71,9 @@ numbers are unique and the index is updated, statuses are consistent, Prettier p
 
 1. Parse the spec id and the flags. If there is no spec id, ask for one.
 2. Verify the spec exists. If its status is `draft`, ask whether to approve it.
-3. Read `spec.md`, `plan.md`, `tasks.md`, the related IDs and ADRs, and any design under
-   `docs/designs/NNN-<slug>/`.
+3. Read `spec.md`, `plan.md`, `tasks.md`, and any design under `docs/designs/NNN-<slug>/`.
+   Grep the related IDs and ADRs instead of opening `requirements.md`, `domain-model.md`
+   or `decisions.md` whole.
 4. If an open `Q-*` blocks the feature, ask one question with options and a
    recommendation.
 5. Create or reset `.opencode/state/NNN-<slug>.json`.
@@ -311,7 +312,8 @@ If the user asks to watch the PR after handoff:
 The orchestrator passes each subagent a prompt with:
 
 - Role and spec id.
-- Paths to read (spec, plan, tasks, requirements, ADRs, designs).
+- Paths to read (spec, plan, tasks, designs) and the exact IDs to grep (FR/BR/NFR/D/Q), not whole docs.
+- Only the files the stage needs; no directory listings or repo-wide exploration unless blocked.
 - The previous stage result.
 - The constraints and the guardrails for this stage.
 - The instruction to return the `## Result` section defined in the agent file.
