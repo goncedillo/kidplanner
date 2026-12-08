@@ -6,6 +6,7 @@
 
 node_modules
 dist
+out-tsc
 .opencode/state
 .nx/cache
 .nx/workspace-data
