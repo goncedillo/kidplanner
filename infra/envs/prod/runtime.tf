@@ -154,3 +154,13 @@ resource "google_billing_budget" "prod" {
     threshold_percent = 0.9
   }
 }
+
+# Public invocation: the SPA calls the API from browsers outside GCP. Authentication and
+# authorization live in the API (Better Auth, D-09, D-23). Scope: the API service only.
+resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = google_cloud_run_v2_service.api.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}

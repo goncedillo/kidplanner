@@ -79,3 +79,5 @@ Connection URIs contain passwords. They are not exposed as outputs yet; moving t
 The image field and the client metadata are ignored after creation: CI deploys revisions (D-25). The service starts with a public Google placeholder image until the first CI release.
 
 The budget and the Cloud Run service are configured with `user_project_override` and `billing_project` so API calls use the project quota.
+
+Public invocation (`allUsers` as `run.invoker`) is granted on the API service only, because the SPA calls it from browsers. Authentication and authorization are enforced by the API (Better Auth, D-09, D-23).
