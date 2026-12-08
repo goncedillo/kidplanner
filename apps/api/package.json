@@ -75,8 +75,10 @@
         }
       },
       "test": {
+        "executor": "nx:run-commands",
         "options": {
-          "passWithNoTests": true
+          "cwd": "apps/api",
+          "command": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --passWithNoTests"
         }
       }
     }

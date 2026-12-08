@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
     baseURL,
+    serviceWorkers: 'block',
     trace: 'on-first-retry',
   },
   projects: [
@@ -25,6 +26,6 @@ export default defineConfig({
           'node node_modules/vite/bin/vite.js preview --config apps/web/vite.config.mts --port 4300 --strictPort',
         url: baseURL,
         cwd: path.resolve(__dirname, '../..'),
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
       },
 });

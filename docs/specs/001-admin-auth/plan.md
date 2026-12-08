@@ -1,7 +1,7 @@
 # Plan 001: Admin auth
 
 - **Spec**: [spec.md](./spec.md)
-- **Status**: draft
+- **Status**: approved
 - **ADRs**: D-09, D-18, D-23, D-29
 
 ## Technical approach
@@ -13,7 +13,7 @@ Data access follows D-18: one `pg.Pool` for raw SQL and a Kysely instance on the
 Enable two sign-in methods:
 
 - **Google**: Google Identity Services in the SPA obtains an ID Token (no redirect) and sends it to Better Auth.
-- **Email OTP**: a 6-digit, single-use code valid for 5 minutes (Q-10), delivered through Scaleway TEM over SMTP/HTTPS with credentials from environment variables (D-29, D-20).
+- **Email OTP**: a 6-digit, single-use code valid for 5 minutes (Q-10), delivered through Scaleway TEM over SMTP/HTTPS with credentials from environment variables (D-29, D-20). Better Auth allows 3 verification attempts per code and rotates the active code on resend (`allowedAttempts: 3`, `resendStrategy: 'rotate'`).
 
 Sessions live in the `session` table. The SPA keeps the token in `sessionStorage` (fallback: memory) and never in `localStorage`.
 
@@ -22,7 +22,7 @@ Sessions live in the `session` table. The SPA keeps the token in `sessionStorage
 - `apps/api`: Better Auth module, config, providers, auth guard, CORS, migrations.
 - `apps/web`: auth client, session store, sign-in page, protected admin route, i18n keys.
 - `apps/web-e2e`: Playwright specs for OTP sign-in, reload persistence and sign-out.
-- `infra/`: new secrets and environment variables for Cloud Run (`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, TEM credentials).
+- `infra/`: out of scope for this spec (the folder does not exist yet). Required variables (`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, TEM credentials) are listed in the code's config validation (T04); deployment wiring goes in its own spec.
 - `libs/`: no change expected. Add a shared auth type only if both apps need it.
 
 ## Domain model changes
@@ -76,8 +76,8 @@ Migrations must match the Better Auth schema version pinned in `package.json` an
 
 ## Rollout
 
-1. Provision secrets in Secret Manager and wire them to Cloud Run (`infra/`).
+1. Out of scope here: provision secrets and wire them to Cloud Run in the deployment spec.
 2. Run the migration against Neon before deploying the new API revision.
-3. Deploy the API with `/api/auth/*` mounted.
-4. Build and deploy the SPA with the correct API URL and Google client ID.
-5. Smoke test Google and email sign-in, reload persistence and sign-out.
+3. Out of scope here: deploy the API with `/api/auth/*` mounted.
+4. Out of scope here: build and deploy the SPA with the API URL and Google client ID.
+5. Smoke test Google and email sign-in, reload persistence and sign-out (local or preview).

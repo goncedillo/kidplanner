@@ -8,9 +8,11 @@ test('home shows both entry points and navigates to admin', async ({
     page.getByRole('heading', { name: 'Bienvenido a KidPlanner' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Soy administrador' }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/sign-in$/);
   await expect(
-    page.getByRole('heading', { name: 'Panel de administración' }),
+    page.getByRole('heading', {
+      name: 'Tareas y recompensas, en familia',
+    }),
   ).toBeVisible();
 });
 
