@@ -12,6 +12,23 @@
     "title": "Panel de administración",
     "placeholder": "Próximamente: grupos, niños y tareas"
   },
+  "auth": {
+    "audience": "Tipo de acceso",
+    "title": "Tareas y recompensas, en familia",
+    "subtitle": "Entra para gestionar tus grupos familiares y las recompensas.",
+    "admin": "Soy administrador",
+    "kid": "Soy niño o adolescente",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tu@correo.com",
+    "requestCode": "Recibir código",
+    "codeSent": "Hemos enviado un código de 6 cifras a {{email}}.",
+    "codeLabel": "Código de acceso",
+    "verifyCode": "Entrar",
+    "changeEmail": "Cambiar correo",
+    "errorGeneric": "No se pudo completar el acceso. Inténtalo de nuevo.",
+    "errorInvalidOtp": "El código no es válido o ha caducado.",
+    "signOut": "Cerrar sesión"
+  },
   "kid": {
     "title": "Mis tareas",
     "placeholder": "Próximamente: tu lista de tareas de la semana"

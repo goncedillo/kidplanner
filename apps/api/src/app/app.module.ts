@@ -5,9 +5,11 @@ import { GroupsModule } from '../modules/groups/groups.module';
 import { ChildrenModule } from '../modules/children/children.module';
 import { TasksModule } from '../modules/tasks/tasks.module';
 import { PeriodsModule } from '../modules/periods/periods.module';
+import { DatabaseModule } from '../database/database.module';
 
 @Module({
   imports: [
+    DatabaseModule,
     AuthModule,
     GroupsModule,
     ChildrenModule,
