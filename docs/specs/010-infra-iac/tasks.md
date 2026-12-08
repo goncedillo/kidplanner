@@ -7,11 +7,11 @@ Ordered checklist. Each task references what it implements. Each slice must end 
 
 ## Tasks
 
-- [ ] T01 Confirm non-secret bootstrap inputs (GCP project `kidplanner-prod`, billing, private EU bucket location/name, Neon Frankfurt, account/repository identities, cost limits and no-domain origins as available) and record them in the spec; verify owner approval before provisioning (D-24, D-07, NFR-06).
+- [x] T01 Confirm non-secret bootstrap inputs (GCP project `kidplanner-prod`, billing, private EU bucket location/name, Neon Frankfurt, account/repository identities, cost limits and no-domain origins as available) and record them in the spec; verify owner approval before provisioning (D-24, D-07, NFR-06).
 - [x] T02 Create the unprovisioned `infra/` scaffold: `bootstrap/`, `modules/`, `envs/prod/`, pinned OpenTofu/providers and lockfile policy. Check formatting and backend-disabled initialization/validation of configured roots; do not apply (D-24, D-27, NFR-06).
-- [ ] T03 Bootstrap GCP project, billing link, required APIs and private versioned EU GCS state bucket; document secure local-to-remote state migration and recovery, then review the plan and verify bucket settings (D-24, NFR-06, NFR-07).
-- [ ] T04 Configure GitHub OIDC/WIF for GCP without JSON keys; document and verify restricted identity bindings and service account roles (D-26, NFR-07).
-- [ ] T05 Gate pinned `kislerdm/neon` with `init`/`plan` before resource creation; resolve the D-27/D-28 fallback conflict if it fails. Create Neon Postgres 17 in `aws-eu-central-1` and verify pooled/direct endpoints without exposing them (D-07, D-18, D-27, D-28, NFR-06).
+- [x] T03 Bootstrap GCP project, billing link, required APIs and private versioned EU GCS state bucket; document secure local-to-remote state migration and recovery, then review the plan and verify bucket settings (D-24, NFR-06, NFR-07).
+- [x] T04 Configure GitHub OIDC/WIF for GCP without JSON keys; document and verify restricted identity bindings and service account roles (D-26, NFR-07).
+- [x] T05 Gate pinned `kislerdm/neon` with `init`/`plan` before resource creation; resolve the D-27/D-28 fallback conflict if it fails. Create Neon Postgres 17 in `aws-eu-central-1` and verify pooled/direct endpoints without exposing them (D-07, D-18, D-27, D-28, NFR-06).
 - [ ] T06 Store `DIRECT_DATABASE_URL` in GitHub Environment `production` and remove the migrate skip. Verify a controlled successful migration and missing-secret failure; close D-41 only after evidence exists (D-18, D-25, D-41, NFR-07).
 - [ ] T07 Provision GCP runtime: Artifact Registry, Cloud Run in `europe-southwest1`, Secret Manager, IAM, budgets and approved `max-instances`; review the plan and verify configuration and release ownership (D-08, D-20, D-24, D-25, NFR-06, NFR-07).
 - [ ] T08 Configure Cloudflare Worker Static Assets, SPA fallback and CI deployment to `*.workers.dev`; verify asset serving and the release/IaC ownership boundary (D-21, D-23, D-25, NFR-06).

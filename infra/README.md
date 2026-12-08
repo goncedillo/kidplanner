@@ -35,4 +35,39 @@ Formatting for the whole infrastructure tree can be checked from the repository 
 tofu fmt -check -recursive infra
 ```
 
-`tofu init -backend=false` is intentional while bootstrap and remote-state inputs are not yet provisioned. Do not run `tofu apply` from this scaffold. After resources are configured, review a credentialed plan before any apply.
+`tofu init -backend=false` is for scaffold-only validation. Configured roots use their real backend.
+
+## Bootstrap state migration (T03, D-24)
+
+After the first successful `infra/bootstrap` apply, migrate local state to GCS:
+
+```bash
+cd infra/bootstrap
+tofu init -migrate-state
+tofu plan -var="billing_account=<BILLING_ACCOUNT_ID>"
+```
+
+The plan should show no changes. Do not commit `terraform.tfstate*` or the billing account ID. Keep the state bucket private, versioned, and EU-located (`kidplanner-infra-states`, `europe-southwest1`).
+
+## CI authentication (T04, D-26)
+
+`infra/bootstrap/wif.tf` creates a Workload Identity pool and GitHub OIDC provider restricted to `goncedillo/kidplanner` and the `production` environment, plus the CI service account `kidplanner-ci`. No JSON key is created. Project roles for CI are granted per slice (T07 onward).
+
+Store these values as GitHub Environment `production` variables (not secrets; they are identifiers):
+
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`: output `wif_provider`.
+- `GCP_SERVICE_ACCOUNT`: output `ci_service_account`.
+
+Read them with `tofu -chdir=infra/bootstrap output`.
+
+## Neon database (T05, D-07, D-18, D-28)
+
+`infra/envs/prod/neon.tf` creates the Neon project `kidplanner-prod` (Postgres 17, `aws-eu-central-1`, 6-hour restore history for the Free plan) and the database `kidplanner`. Run with the Neon key and the org ID supplied at runtime:
+
+```bash
+set -a; source .env.local; set +a
+export TF_VAR_neon_api_key="$NEON_API_KEY" TF_VAR_gcp_project_id=kidplanner-prod TF_VAR_gcp_region=europe-southwest1 TF_VAR_neon_org_id=<NEON_ORG_ID>
+tofu -chdir=infra/envs/prod plan
+```
+
+Connection URIs contain passwords. They are not exposed as outputs yet; moving them to GCP Secret Manager is part of T09. The `envs/prod` state is in the private GCS bucket `kidplanner-infra-states` (prefix `envs/prod`).
