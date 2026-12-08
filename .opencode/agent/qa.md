@@ -67,6 +67,8 @@ application code or tests. If tests are missing, report it; the coder writes the
 2. Identify the critical journeys for the feature and the related `BR-*`.
 3. Check that the app or the e2e target can run; if it cannot, return `status: blocked`
    with the reason.
+4. Report failures as the failing test name and the first error lines only; do not paste full
+   logs.
 
 ## How to test
 

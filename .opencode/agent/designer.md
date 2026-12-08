@@ -58,8 +58,8 @@ designs into an implementation map for HEROUI. You are read-only: never edit fil
 ## Before mapping
 
 1. Read `AGENTS.md`, `DESIGN.md`, `HEROUI.md` and the spec.
-2. Read the design assets under `docs/designs/NNN-<slug>/` (screenshots and exported
-   HTML/CSS), or the images the orchestrator attaches.
+2. Read only the screen(s) the task names under `docs/designs/NNN-<slug>/` (the PNG preview
+   and its HTML export), or the images the orchestrator attaches. Do not open the whole folder.
 3. Grep only the `FR-*` / `BR-*` IDs the spec cites, and the matching entity in the domain model.
 
 ## What to produce

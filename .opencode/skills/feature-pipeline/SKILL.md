@@ -46,6 +46,11 @@ doubt, use the higher level.
 | `small`   | up to about 3 files, no business logic                         | coder, reviewer, publish gate (QA only if it touches UI)              |
 | `feature` | anything else: business rules, new behaviour, UI flows, schema | planner, (designer), coder, reviewer and qa in parallel, publish gate |
 
+Large specs run in vertical slices: each slice is one coder run that ends with a green commit
+(API, UI and tests for that slice together). The coder stops at the end of a slice and returns
+`partial` with the remaining task IDs; the orchestrator asks whether to continue (D-38). Do not
+restart a finished slice.
+
 Docs coherence checklist (done by the orchestrator in `docs`): referenced IDs exist, ADR
 numbers are unique and the index is updated, statuses are consistent, Prettier passes.
 
@@ -71,6 +76,7 @@ numbers are unique and the index is updated, statuses are consistent, Prettier p
 
 1. Parse the spec id and the flags. If there is no spec id, ask for one.
 2. Verify the spec exists. If its status is `draft`, ask whether to approve it.
+   Propose the size from the spec (table above) and show it in the same gate.
 3. Read `spec.md`, `plan.md`, `tasks.md`, and any design under `docs/designs/NNN-<slug>/`.
    Grep the related IDs and ADRs instead of opening `requirements.md`, `domain-model.md`
    or `decisions.md` whole.
@@ -201,8 +207,9 @@ Stop and ask when:
 
 ## Metrics (D-37)
 
-Each entry in `stages` records `startedAt`, `endedAt`, `model` and `iterations`. At close,
-report the elapsed time per stage and the slowest stage so models, steps and sizes can be
+Each entry in `stages` records `startedAt`, `endedAt`, `model` and `iterations`. The run state
+also keeps `subagentRuns` (count), `retries`, `boosts` and `partials`. At close, report the
+elapsed time per stage, the slowest stage and these counters so models, steps and sizes can be
 tuned with data.
 
 ## Run state
@@ -231,6 +238,9 @@ tuned with data.
     "pr_watch": 0
   },
   "size": "feature",
+  "subagentRuns": 0,
+  "retries": 0,
+  "partials": 0,
   "stages": [
     {
       "name": "planner",

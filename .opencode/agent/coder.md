@@ -88,7 +88,12 @@ Run only the affected checks (`pnpm nx affected -t ...`); CI covers the rest.
 - UI strings are Spanish and live in i18n locale files, never hard-coded.
 - Cover the work with tests per D-05 and NFR-04.
 - Run the affected Nx targets as you go: `pnpm nx affected -t lint typecheck test
-build`, and `pnpm nx affected -t e2e` when the feature has UI.
+build`, and `pnpm nx affected -t e2e` when the feature has UI. Target one project when you
+  can (`pnpm nx test <project>`).
+- Keep command output short: on failure, report only the failing test or error lines, not the
+  full log. Save long output to a file and grep it.
+- Work in vertical slices (see the skill): finish one slice with a green commit, then return
+  `partial` with the remaining task IDs if the budget is near its end.
 - Never commit secrets, never force push and never merge.
 
 ## Delivery
