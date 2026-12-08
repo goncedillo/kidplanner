@@ -41,17 +41,10 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
 
 - Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests, branch and commits), `reviewer` (PR-style review on the branch/diff, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
-- Sized runs (D-37): `docs`, `small` or `feature` decide which stages run; read-only commands never ask for permission.
-- Pipeline: planner → (designer) → coder → reviewer → qa → publish gate → optional watch. Each stage returns a structured result; the orchestrator records it and applies the guardrails.
-- The coder owns the branch, the commits and the tests, not the PR. The orchestrator publishes the PR after the publish gate.
-- Gates (D-37): by default after the plan (`feature`) and at the publish gate, plus on `request-changes` or a blocking question; each gate asks: advance, auto the rest, repeat with changes, or stop. `--auto` skips gates, does not publish a PR and does not watch CI; it stops at the publish gate unless `--auto-pr`, every `--gate-every` stages (default 3), before destructive actions and when the budget is exhausted.
-- Publication: the default is to ask before opening a PR. `--auto-pr` publishes automatically (draft by default), `--ready-pr` creates it ready, and `--watch-pr` opts into CI and AI review monitoring. The orchestrator creates the PR with the repository template.
-- Handoff: do not wait for CI or reviews by default; the human owns the PR after handoff. The user can ask to resume the watch later from the run state.
-- Guardrails: max 2 iterations per loop unless `--max-iterations` overrides it (it also bounds watch fixes); `--budget-minutes` bounds the run; non-blocking gaps become recorded assumptions, blocking gaps stop the run. Never merge, never force push, never commit secrets.
-- Run state lives in `.opencode/state/` (gitignored) and in the PR description. The detailed protocol is the `feature-pipeline` skill.
-- Changing agents or `opencode.json` requires restarting opencode.
-- On a subagent failure (quota, cancelled, timeout, empty result) the orchestrator asks instead of waiting (D-38); `pnpm models:boost <agent>` steps one agent up.
-- Every agent runs on GitHub Copilot with its own `model:` (D-39). Switch with `pnpm models:base` or `pnpm models:boost` (all agents or one), check with `pnpm models:status`; the map lives in `scripts/switch-models.mjs`.
+- Sized runs (D-37) decide which stages run. Gates, flags, publication, guardrails and run state: the `feature-pipeline` skill (the protocol).
+- The coder owns the branch, commits and tests; the orchestrator publishes the PR after the publish gate and never waits for CI or reviews unless asked.
+- Never merge, never force push, never commit secrets. Changing agents or `opencode.json` requires restarting opencode.
+- Subagent failures and boosts: D-38. Models: D-39 (`pnpm models:base|boost|status`, map in `scripts/switch-models.mjs`).
 
 ## Git and PR workflow
 
