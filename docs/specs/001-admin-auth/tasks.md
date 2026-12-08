@@ -31,9 +31,10 @@ Ordered checklist. Each task references what it implements.
 
 ## Verification
 
-- [x] `pnpm nx affected -t lint`
-- [x] `pnpm nx affected -t test`
-- [x] `pnpm nx affected -t build`
+- [x] `pnpm nx run api:typecheck --skip-nx-cache` (21 errors before, 0 after)
+- [x] `pnpm nx run api:test --skip-nx-cache`
+- [x] `pnpm format:check`
+- [x] `pnpm nx affected -t lint typecheck test build --skip-nx-cache`
 - [x] `pnpm nx affected -t e2e` (QA run at 88aa499: `pnpm nx run web-e2e:e2e --skip-nx-cache`, 10/10 passing in Chromium and WebKit)
 - [x] Docs updated and listed
 
