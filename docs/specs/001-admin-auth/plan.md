@@ -13,7 +13,7 @@ Data access follows D-18: one `pg.Pool` for raw SQL and a Kysely instance on the
 Enable two sign-in methods:
 
 - **Google**: Google Identity Services in the SPA obtains an ID Token (no redirect) and sends it to Better Auth.
-- **Email OTP**: a 6-digit, single-use code valid for 5 minutes (Q-10), delivered through Scaleway TEM over SMTP/HTTPS with credentials from environment variables (D-29, D-20).
+- **Email OTP**: a 6-digit, single-use code valid for 5 minutes (Q-10), delivered through Scaleway TEM over SMTP/HTTPS with credentials from environment variables (D-29, D-20). Better Auth allows 3 verification attempts per code and rotates the active code on resend (`allowedAttempts: 3`, `resendStrategy: 'rotate'`).
 
 Sessions live in the `session` table. The SPA keeps the token in `sessionStorage` (fallback: memory) and never in `localStorage`.
 
