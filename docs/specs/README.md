@@ -52,14 +52,14 @@ Every spec has a `Status` in `spec.md`:
 
 ## Index
 
-| ID                                                    | Title                            | Status | Requirements                                                  |
-| ----------------------------------------------------- | -------------------------------- | ------ | ------------------------------------------------------------- |
-| [001-admin-auth](./001-admin-auth/)                   | Admin auth                       | in-progress | FR-G01, Q-10, D-09, D-29, NFR-06                           |
-| [002-database-backups](./002-database-backups/)       | Database backups                 | draft  | NFR-06, NFR-07, NFR-09, D-19                                  |
-| [003-dev-workflow](./003-dev-workflow/)               | Multi-agent development workflow | done   | D-31, D-32, D-33                                              |
-| [004-board-stitch-intake](./004-board-stitch-intake/) | Board and Stitch intake          | draft  | D-34, D-35                                                    |
-| [005-groups](./005-groups/)                           | Groups                           | draft  | FR-G02 to FR-G07, BR-07, Q-04, Q-05, Q-08, Q-09               |
-| [006-children](./006-children/)                       | Children                         | draft  | FR-C01 to FR-C04, BR-05, BR-06, Q-02, Q-03, Q-06              |
-| [007-tasks](./007-tasks/)                             | Tasks                            | draft  | FR-T01 to FR-T05, BR-02, BR-03, Q-01                          |
-| [008-period-history](./008-period-history/)           | Period closing and history       | draft  | FR-P01 to FR-P04, BR-01, BR-04, BR-08, Q-01, Q-02, Q-07, Q-08 |
-| [009-kids-app](./009-kids-app/)                       | Kids app                         | draft  | FR-K01 to FR-K06, BR-03, NFR-01                               |
+| ID                                                    | Title                            | Status      | Requirements                                                  |
+| ----------------------------------------------------- | -------------------------------- | ----------- | ------------------------------------------------------------- |
+| [001-admin-auth](./001-admin-auth/)                   | Admin auth                       | in-progress | FR-G01, Q-10, D-09, D-29, NFR-06                              |
+| [002-database-backups](./002-database-backups/)       | Database backups                 | draft       | NFR-06, NFR-07, NFR-09, D-19                                  |
+| [003-dev-workflow](./003-dev-workflow/)               | Multi-agent development workflow | done        | D-31, D-32, D-33                                              |
+| [004-board-stitch-intake](./004-board-stitch-intake/) | Board and Stitch intake          | draft       | D-34, D-35                                                    |
+| [005-groups](./005-groups/)                           | Groups                           | draft       | FR-G02 to FR-G07, BR-07, Q-04, Q-05, Q-08, Q-09               |
+| [006-children](./006-children/)                       | Children                         | draft       | FR-C01 to FR-C04, BR-05, BR-06, Q-02, Q-03, Q-06              |
+| [007-tasks](./007-tasks/)                             | Tasks                            | draft       | FR-T01 to FR-T05, BR-02, BR-03, Q-01                          |
+| [008-period-history](./008-period-history/)           | Period closing and history       | draft       | FR-P01 to FR-P04, BR-01, BR-04, BR-08, Q-01, Q-02, Q-07, Q-08 |
+| [009-kids-app](./009-kids-app/)                       | Kids app                         | draft       | FR-K01 to FR-K06, BR-03, NFR-01                               |

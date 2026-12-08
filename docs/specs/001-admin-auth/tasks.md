@@ -31,10 +31,10 @@ Ordered checklist. Each task references what it implements.
 
 ## Verification
 
-- [ ] `pnpm nx affected -t lint` (not run in T21)
-- [ ] `pnpm nx affected -t test` (not run in T21)
-- [ ] `pnpm nx affected -t build` (not run in T21)
-- [ ] `pnpm nx affected -t e2e` (not run in T21)
+- [x] `pnpm nx affected -t lint`
+- [x] `pnpm nx affected -t test`
+- [x] `pnpm nx affected -t build`
+- [ ] `pnpm nx affected -t e2e` (not run in this fix round)
 - [x] Docs updated and listed
 
 ## Notes

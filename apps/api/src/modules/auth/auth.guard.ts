@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { AuthService } from './auth.service';
+import { AuthService } from './auth.service';
 
 export interface AuthenticatedRequest extends Request {
   auth?: {
@@ -21,7 +21,9 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     // FR-G01: all protected admin requests require a valid revocable session.
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const session = await this.auth.getSession(new Headers(request.headers as Record<string, string>));
+    const session = await this.auth.getSession(
+      new Headers(request.headers as Record<string, string>),
+    );
     if (!session) {
       throw new UnauthorizedException();
     }

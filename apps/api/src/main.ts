@@ -28,7 +28,9 @@ async function bootstrap() {
   });
   // D-23: no cookies; only the configured frontend may use the bearer API.
   app.enableCors({
-    origin: config.frontendOrigin,
+    origin: (origin, callback) => {
+      callback(null, !origin || origin === config.frontendOrigin);
+    },
     allowedHeaders: ['Authorization', 'Content-Type'],
     credentials: false,
   });
