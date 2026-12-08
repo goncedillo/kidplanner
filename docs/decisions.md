@@ -617,22 +617,6 @@ Rules:
   - A quota now means the monthly credits are spent; the quota rule in D-38 asks the owner whether to step up, step down or stop until the next month.
   - Prices are reference values taken from GitHub's page on the date above; the page is the source to check if they change.
 
-## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
-
-- **Status**: proposed
-- **Date**: 2026-12-08
-- **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` does not exist yet, so the secret cannot be set now. This blocks/marks `main` as red even though there is nothing to migrate.
-- **Decision**:
-  - Temporarily skip the migration step when `DIRECT_DATABASE_URL` is empty, emitting a GitHub Actions warning (option B, chosen 2026-12-08).
-  - This is infra debt, not the target state. The skip MUST be removed once the Neon prod database exists and `DIRECT_DATABASE_URL` is configured in the `production` environment (D-18, D-25, D-26).
-  - Exit condition: revert the workflow to a strict migration command (`pnpm migrate:api`, failing when the secret is missing) and verify with a manual/controlled run.
-- **Alternatives**:
-  - Configure the secret now (A): correct, but blocked until infra exists.
-  - Keep failing and document only (C): keeps the signal but leaves `main` red.
-- **Consequences**:
-  - `main` stops failing for missing infra, but a real migration could be skipped if the secret is accidentally absent later. The warning and this ADR make the debt explicit.
-  - Superseded/closed by the PR that restores strict migrations after infra is ready.
-
 ## D-40: Budget counts active work, not wall-clock
 
 - **Status**: proposed
@@ -652,3 +636,19 @@ Rules:
   - A run can last hours of wall-clock with human gates and still be inside budget; the close report must show both numbers so the owner can see the difference.
   - The stage metrics from D-37 become the source of truth for active time; they must be recorded even when a stage fails or returns `partial`.
   - Refines D-31 and D-37; their budget wording is superseded by this ADR, the rest stands.
+
+## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
+
+- **Status**: proposed
+- **Date**: 2026-12-08
+- **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` does not exist yet, so the secret cannot be set now. This blocks/marks `main` as red even though there is nothing to migrate.
+- **Decision**:
+  - Temporarily skip the migration step when `DIRECT_DATABASE_URL` is empty, emitting a GitHub Actions warning (option B, chosen 2026-12-08).
+  - This is infra debt, not the target state. The skip MUST be removed once the Neon prod database exists and `DIRECT_DATABASE_URL` is configured in the `production` environment (D-18, D-25, D-26).
+  - Exit condition: revert the workflow to a strict migration command (`pnpm migrate:api`, failing when the secret is missing) and verify with a manual/controlled run.
+- **Alternatives**:
+  - Configure the secret now (A): correct, but blocked until infra exists.
+  - Keep failing and document only (C): keeps the signal but leaves `main` red.
+- **Consequences**:
+  - `main` stops failing for missing infra, but a real migration could be skipped if the secret is accidentally absent later. The warning and this ADR make the debt explicit.
+  - Superseded/closed by the PR that restores strict migrations after infra is ready.
