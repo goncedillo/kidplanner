@@ -6,7 +6,7 @@ export function useSession() {
   const [loading, setLoading] = useState(Boolean(readSessionToken()));
   const [user, setUser] = useState<AdminUser | null>(null);
 
-  const restore = async () => {
+  const restore = useCallback(async () => {
     if (!readSessionToken()) {
       setUser(null);
       setLoading(false);
@@ -20,11 +20,12 @@ export function useSession() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    void restore();
-  }, []);
+    // Schedule the external session lookup without cascading an effect render.
+    queueMicrotask(() => void restore());
+  }, [restore]);
 
   return { user, loading, restore };
 }

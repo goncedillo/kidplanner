@@ -7,7 +7,7 @@ import {
   Label,
   TextField,
 } from '@heroui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -27,20 +27,23 @@ export function SignInPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
-  const finish = async (operation: () => Promise<void>) => {
-    setPending(true);
-    setError('');
-    try {
-      await operation();
-      navigate('/admin', { replace: true });
-    } catch {
-      setError(
-        t(step === 'otp' ? 'auth.errorInvalidOtp' : 'auth.errorGeneric'),
-      );
-    } finally {
-      setPending(false);
-    }
-  };
+  const finish = useCallback(
+    async (operation: () => Promise<void>) => {
+      setPending(true);
+      setError('');
+      try {
+        await operation();
+        navigate('/admin', { replace: true });
+      } catch {
+        setError(
+          t(step === 'otp' ? 'auth.errorInvalidOtp' : 'auth.errorGeneric'),
+        );
+      } finally {
+        setPending(false);
+      }
+    },
+    [navigate, step, t],
+  );
 
   useEffect(() => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -48,7 +51,7 @@ export function SignInPage() {
     return mountGoogleButton(googleContainer.current, clientId, (token) => {
       void finish(() => signInWithGoogle(token));
     });
-  }, []);
+  }, [finish]);
 
   const requestCode = async () => {
     setPending(true);
