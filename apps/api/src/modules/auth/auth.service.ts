@@ -12,11 +12,20 @@ import { EMAIL_TRANSPORT, type EmailTransport } from './email-transport';
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
 export const BETTER_AUTH = Symbol('BETTER_AUTH');
 
+export interface BetterAuthInstance {
+  handler(request: Request): Promise<Response>;
+  api: {
+    getSession(options: {
+      headers: Headers;
+    }): Promise<{ session: unknown; user: unknown } | null>;
+  };
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(BETTER_AUTH)
-    private readonly auth: ReturnType<typeof createBetterAuth>,
+    private readonly auth: BetterAuthInstance,
   ) {}
 
   get handler() {
@@ -48,7 +57,7 @@ export function createBetterAuth(
   database: Kysely<AuthDatabase> | undefined,
   config: AuthConfig,
   email: EmailTransport,
-) {
+): BetterAuthInstance {
   return betterAuth({
     ...(database ? { database } : {}),
     appName: 'KidPlanner',

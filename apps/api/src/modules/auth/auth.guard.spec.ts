@@ -13,7 +13,9 @@ describe('AuthGuard', () => {
   it('rejects a request without a valid session', async () => {
     // FR-G01: missing and expired bearer tokens return 401.
     const auth = {
-      getSession: jest.fn().mockResolvedValue(null),
+      getSession: jest
+        .fn<(headers: Headers) => Promise<unknown>>()
+        .mockResolvedValue(null),
     } as unknown as AuthService;
 
     await expect(
@@ -27,7 +29,9 @@ describe('AuthGuard', () => {
     const request: Partial<AuthenticatedRequest> = {
       headers: { authorization: 'Bearer opaque-token' },
     };
-    const getSession = jest.fn().mockResolvedValue(session);
+    const getSession = jest
+      .fn<(headers: Headers) => Promise<unknown>>()
+      .mockResolvedValue(session);
     const auth = { getSession } as unknown as AuthService;
 
     await expect(

@@ -5,14 +5,14 @@
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { json, urlencoded } from 'express';
+import { json, urlencoded, type Express } from 'express';
 import { AppModule } from './app/app.module';
 import { AUTH_CONFIG } from './modules/auth/auth.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   const config = app.get(AUTH_CONFIG);
-  const expressApp = app.getHttpAdapter().getInstance();
+  const expressApp: Express = app.getHttpAdapter().getInstance();
   expressApp.use('/api', (request, response, next) => {
     if (request.path.startsWith('/auth')) {
       next();
@@ -28,7 +28,10 @@ async function bootstrap() {
   });
   // D-23: no cookies; only the configured frontend may use the bearer API.
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allow?: boolean) => void,
+    ) => {
       callback(null, !origin || origin === config.frontendOrigin);
     },
     allowedHeaders: ['Authorization', 'Content-Type'],

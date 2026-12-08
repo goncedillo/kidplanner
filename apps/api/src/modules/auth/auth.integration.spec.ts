@@ -7,7 +7,15 @@ import type { EmailTransport } from './email-transport';
 const load = new Function('specifier', 'return import(specifier)') as (
   specifier: string,
 ) => Promise<Record<string, unknown>>;
-const verifyGoogleIdToken = jest.fn();
+const verifyGoogleIdToken = jest.fn<
+  (options: { token: string; audience: string }) => Promise<{
+    sub: string;
+    email: string;
+    email_verified: string;
+    name: string;
+    picture: string;
+  } | null>
+>();
 const googleModule = await load('@better-auth/core/social-providers');
 jest.unstable_mockModule('@better-auth/core/social-providers', () => ({
   ...googleModule,
@@ -53,15 +61,21 @@ describe('admin auth integration', () => {
   let SessionController: (typeof import('./session.controller'))['SessionController'];
   const messages: Array<{ to: string; code: string }> = [];
   const email: EmailTransport = {
-    sendOtp: jest.fn(async (message) => {
+    sendOtp: jest.fn(async (message: { to: string; code: string }) => {
       messages.push(message);
     }),
   };
 
   beforeAll(async () => {
-    ({ createBetterAuth, AuthService } = await load('./auth.service'));
-    ({ AuthGuard } = await load('./auth.guard'));
-    ({ SessionController } = await load('./session.controller'));
+    ({ createBetterAuth, AuthService } = (await load(
+      './auth.service',
+    )) as typeof import('./auth.service'));
+    ({ AuthGuard } = (await load(
+      './auth.guard',
+    )) as typeof import('./auth.guard'));
+    ({ SessionController } = (await load(
+      './session.controller',
+    )) as typeof import('./session.controller'));
   });
 
   beforeEach(async () => {
@@ -84,7 +98,10 @@ describe('admin auth integration', () => {
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     app.enableCors({
-      origin: (origin, callback) => {
+      origin: (
+        origin: string | undefined,
+        callback: (error: Error | null, allow?: boolean) => void,
+      ) => {
         callback(null, !origin || origin === config.frontendOrigin);
       },
       allowedHeaders: ['Authorization', 'Content-Type'],
