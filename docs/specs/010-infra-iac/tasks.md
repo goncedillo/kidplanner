@@ -8,7 +8,7 @@ Ordered checklist. Each task references what it implements.
 ## Tasks
 
 - [ ] T01 Confirm bootstrap inputs (GCP project `kidplanner-prod`, EU bucket region, Neon region Frankfurt, no-domain origins) and record in spec (D-24, D-07)
-- [ ] T02 Create `infra/` scaffold: `bootstrap/`, `modules/`, `envs/prod/`, pinned OpenTofu/providers, lockfile policy (D-24, D-27)
+- [x] T02 Create `infra/` scaffold: `bootstrap/`, `modules/`, `envs/prod/`, pinned OpenTofu/providers, lockfile policy (D-24, D-27)
 - [ ] T03 Bootstrap GCP: project, billing link, required APIs, private versioned GCS state bucket (D-24, NFR-06)
 - [ ] T04 Configure GitHub OIDC/WIF for GCP (no JSON key) and document service account roles (D-26)
 - [ ] T05 Neon prod slice: Postgres 17 in `aws-eu-central-1`, pooled/direct URLs; gate `kislerdm/neon` with `init/plan` (D-07, D-18, D-28)

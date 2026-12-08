@@ -1,0 +1,4 @@
+# Names only. Supply non-secret values and secrets through approved external inputs.
+gcp_project_id = ""
+gcp_region     = ""
+neon_api_key   = ""
