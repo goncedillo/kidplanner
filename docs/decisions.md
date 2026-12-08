@@ -55,6 +55,7 @@ Rules:
 | [D-37](#d-37-pipeline-efficiency-sized-runs-and-read-only-permissions) | Pipeline efficiency: sized runs and read-only permissions | proposed           |
 | [D-38](#d-38-quota-failures-and-per-agent-model-switch)                | Quota failures and per-agent model switch                 | proposed           |
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)         | Copilot-only models with base and boost profiles          | proposed           |
+| [D-40](#d-40-budget-counts-active-work-not-wall-clock)                 | Budget counts active work, not wall-clock                 | proposed           |
 
 ---
 
@@ -432,7 +433,7 @@ Rules:
 
 ## D-31: Multi-agent development workflow
 
-- **Status**: accepted (the PR ending is superseded by D-33; the rest stands)
+- **Status**: accepted (the PR ending is superseded by D-33 and the budget clause by D-40; the rest stands)
 - **Context**: the SDD workflow (D-30) defines what to build, but execution still depends on a single agent that plans, codes, reviews and tests in one context. That hides handoffs, allows unbounded review loops and makes quality depend on the agent's mood. We also want explicit human control points and an optional autonomous mode.
 - **Decision**: orchestrate feature work with an `orchestrator` primary agent and five subagents (`planner`, `coder`, `reviewer`, `qa`, `designer`) invoked through the `task` tool. The `/feature NNN` command starts the pipeline `planner → (designer) → coder → reviewer → qa → draft PR`; only the orchestrator talks to the user, through `question`, and each stage ends in a gate (`advance`, `auto the rest`, `repeat with changes`, `stop`). Guardrails: `--max-iterations` defaults to 2 per loop; `--auto` never goes past a draft PR and forces a gate every `--gate-every` stages (default 3) and before destructive actions; `--budget-minutes` stops the run when exhausted; non-blocking missing answers are recorded as assumptions in auto, blocking ones stop the run. Read-only roles (`planner`, `reviewer`, `qa`, `designer`) have `edit: deny`; only `coder` and the orchestrator edit. The detailed protocol lives in the `feature-pipeline` skill; permissions and the Playwright MCP live in `opencode.json`.
 - **Alternatives**:
@@ -614,3 +615,23 @@ Rules:
   - Promotional prices end: `gemini-3.8-flash` is no longer used, and `mai-code-2` doubles on 17 May 2027.
   - A quota now means the monthly credits are spent; the quota rule in D-38 asks the owner whether to step up, step down or stop until the next month.
   - Prices are reference values taken from GitHub's page on the date above; the page is the source to check if they change.
+
+## D-40: Budget counts active work, not wall-clock
+
+- **Status**: proposed
+- **Date**: 2026-12-08
+- **Context**: `--budget-minutes` (D-31, D-37) counted wall-clock time since the run started. In the first real feature run (001-admin-auth) the 60-minute default was reported exhausted while most of that hour was waiting: human answers at gates, pauses between turns and a detour into Plan mode. The number did not reflect work or cost, so the forced gate fired for the wrong reason and lost credibility. Long runs with human gates are the normal case, not the exception.
+- **Decision**:
+  - `--budget-minutes` counts **active work only**: time when a subagent or the orchestrator is running a stage, a tool call or a fix loop.
+  - The clock is **paused** while waiting for a user answer (`question`), at a gate, between turns and while the session is idle. Wall-clock elapsed time is still reported at close as a metric, but it does not trigger gates.
+  - The run state records `budget.limitMinutes` and `budget.activeMs`, accumulated at the end of each stage and each fix loop. The forced gate fires when `activeMs >= limitMinutes * 60000`.
+  - If a run predates this tracking, the orchestrator records what it can measure and marks the rest as unmeasured; it does not infer active time from wall-clock.
+  - `--budget-minutes` keeps its default of 60; the change is what it measures, not the default.
+- **Alternatives**:
+  - Keep wall-clock: simplest, but it stops runs that barely worked and trains the user to ignore the gate.
+  - Drop the budget entirely: loses the only guardrail against runaway loops; iteration limits alone do not bound a long single stage.
+  - Count tokens or credits instead: closer to cost, but per-stage token data is not reliably available to the orchestrator today.
+- **Consequences**:
+  - A run can last hours of wall-clock with human gates and still be inside budget; the close report must show both numbers so the owner can see the difference.
+  - The stage metrics from D-37 become the source of truth for active time; they must be recorded even when a stage fails or returns `partial`.
+  - Refines D-31 and D-37; their budget wording is superseded by this ADR, the rest stands.

@@ -41,7 +41,7 @@ Every feature starts as a spec before code. Specs live in `docs/specs/` (see [do
 Feature execution runs through the `/feature NNN` command (see D-31). The orchestrator coordinates specialized subagents and only it talks to the user.
 
 - Roles: `planner` (plan and tasks, read-only), `coder` (implementation, tests, branch and commits), `reviewer` (PR-style review on the branch/diff, read-only), `qa` (Playwright and regression, read-only), `designer` (Stitch to HEROUI mapping, read-only).
-- Sized runs (D-37) decide which stages run. Gates, flags, publication, guardrails and run state: the `feature-pipeline` skill (the protocol).
+- Sized runs (D-37) decide which stages run. Gates, flags, publication, guardrails and run state: the `feature-pipeline` skill (the protocol). `--budget-minutes` counts active work, not wall-clock (D-40).
 - The coder owns the branch, commits and tests; the orchestrator publishes the PR after the publish gate and never waits for CI or reviews unless asked.
 - Never merge, never force push, never commit secrets. Changing agents or `opencode.json` requires restarting opencode.
 - Subagent failures and boosts: D-38. Models: D-39 (`pnpm models:base|boost|status`, map in `scripts/switch-models.mjs`).
