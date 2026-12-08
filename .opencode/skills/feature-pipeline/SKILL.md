@@ -68,7 +68,9 @@ numbers are unique and the index is updated, statuses are consistent, Prettier p
   to the coder up to `--max-iterations`.
 - `--max-iterations`: per-loop limit, default 2; it also bounds the watch fixes.
 - `--gate-every`: forced gate interval in auto, default 3.
-- `--budget-minutes`: time budget for the run, default 60.
+- `--budget-minutes`: active-work budget for the run, default 60 (D-40). It counts
+  time spent working, not wall-clock: the clock pauses while waiting for a user answer,
+  at a gate, between turns and when the session is idle.
 
 ## Pipeline
 
@@ -197,6 +199,10 @@ Stop and ask when:
 ## Guardrails
 
 - Track iterations per loop: `clarify`, `plan`, `code_review`, `code_qa`, `pr_watch`.
+- Track the budget as active work (D-40): accumulate `budget.activeMs` at the end of each
+  stage, fix loop and tool batch. Pause it while waiting for a user answer, at a gate,
+  between turns and while idle. Do not infer active time from wall-clock; if a run predates
+  the tracking, record what is measured and mark the rest as unmeasured.
 - Never block silently. When information is missing, ask one question with options and a
   recommendation. In auto, a non-blocking gap becomes an assumption in the run state and
   the PR; a blocking gap stops the run.
@@ -241,6 +247,11 @@ tuned with data.
   "subagentRuns": 0,
   "retries": 0,
   "partials": 0,
+  "budget": {
+    "limitMinutes": 60,
+    "activeMs": 0,
+    "unmeasured": []
+  },
   "stages": [
     {
       "name": "planner",
