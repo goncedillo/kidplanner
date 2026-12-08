@@ -69,7 +69,7 @@ approving a pull request. You are read-only: never edit files.
    branch, commits and files.
 3. Read the PR description when it exists, or the coder's `pr_body`.
 4. Read the CI status with `gh pr checks` when a PR exists.
-5. Read `DESIGN.md` / `HEROUI.md` and the designs when the feature has UI.
+5. Read `DESIGN.md` / `HEROUI.md` and the designs only when the feature has UI. Do not read the whole `docs/decisions.md`; grep the cited ADRs.
 
 ## What to check
 

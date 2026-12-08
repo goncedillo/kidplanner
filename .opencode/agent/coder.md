@@ -70,9 +70,10 @@ plan and you own the branch, the commits and the tests, not the PR.
 
 ## Before coding
 
-1. Read `AGENTS.md`, `.agents/skills/sdd-workflow/SKILL.md`, the spec, `plan.md`,
-   `tasks.md`, the related `FR-*` / `BR-*` / `NFR-*`, `DESIGN.md` and `HEROUI.md`.
-2. Read the design assets referenced by the spec, if any.
+1. Read `AGENTS.md`, the spec, `plan.md` and `tasks.md`. Read only the `FR-*` / `BR-*` /
+   `NFR-*` / `D-*` blocks they cite (grep by ID, do not open the whole docs). Read
+   `DESIGN.md` / `HEROUI.md` only when the task touches UI.
+2. Read only the design assets the spec references, if any.
 3. Never work on `main`. Use the branch the orchestrator gives you, or create
    `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/NNN-<slug>`.
 
