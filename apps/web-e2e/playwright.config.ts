@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
     baseURL,
+    serviceWorkers: 'block',
     trace: 'on-first-retry',
   },
   projects: [

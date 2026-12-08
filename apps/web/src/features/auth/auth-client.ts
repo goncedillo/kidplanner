@@ -7,8 +7,6 @@ import {
 const apiURL = (
   import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 ).replace(/\/$/, '');
-const testMode = import.meta.env.VITE_AUTH_TEST_MODE === 'true';
-
 export interface AdminUser {
   id: string;
   email: string;
@@ -37,7 +35,7 @@ function saveBearer(response: Response): string {
 }
 
 export async function requestEmailOtp(email: string): Promise<void> {
-  if (testMode) return;
+  // D-09, FR-G01: production and tests use the same network flow.
   await authFetch('/email-otp/send-verification-otp', {
     method: 'POST',
     body: JSON.stringify({ email, type: 'sign-in' }),
@@ -48,11 +46,6 @@ export async function signInWithEmail(
   email: string,
   otp: string,
 ): Promise<void> {
-  if (testMode) {
-    if (otp !== '123456') throw new Error('AUTH_401');
-    writeSessionToken('e2e-session-token');
-    return;
-  }
   const response = await authFetch('/sign-in/email-otp', {
     method: 'POST',
     body: JSON.stringify({ email, otp }),
@@ -61,10 +54,6 @@ export async function signInWithEmail(
 }
 
 export async function signInWithGoogle(idToken: string): Promise<void> {
-  if (testMode) {
-    writeSessionToken('e2e-google-session-token');
-    return;
-  }
   const response = await authFetch('/one-tap/callback', {
     method: 'POST',
     body: JSON.stringify({ idToken }),
@@ -73,11 +62,6 @@ export async function signInWithGoogle(idToken: string): Promise<void> {
 }
 
 export async function getCurrentUser(): Promise<AdminUser | null> {
-  if (testMode) {
-    return readSessionToken()
-      ? { id: 'e2e-user', email: 'admin@example.test', name: 'Admin' }
-      : null;
-  }
   const token = readSessionToken();
   if (!token) return null;
   const response = await fetch(`${apiURL}/api/me`, {
@@ -94,7 +78,7 @@ export async function getCurrentUser(): Promise<AdminUser | null> {
 
 export async function signOut(): Promise<void> {
   try {
-    if (!testMode) await authFetch('/sign-out', { method: 'POST' });
+    await authFetch('/sign-out', { method: 'POST' });
   } finally {
     clearSessionToken();
   }
