@@ -1,0 +1,80 @@
+# Plan 010: Infrastructure as code (prod bootstrap)
+
+- **Spec**: [spec.md](./spec.md)
+- **Status**: draft
+- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41
+
+## Technical approach
+
+Implement infrastructure in small, verifiable slices under `infra/` with OpenTofu (D-27). Keep a single owner per concern (D-25): IaC owns durable infra; CI owns image and static-asset releases. No secrets in the repo or in plain state values where avoidable; runtime secrets move to GCP Secret Manager once GCP exists.
+
+`prod` only. No domain: API stays on `*.run.app` (D-23), web on `*.workers.dev` (D-21). Resource name prefix: `kidplanner-prod`.
+
+## Affected projects
+
+- `apps/api`: Docker/runtime env contract only if needed; no provider SDKs.
+- `apps/web`: build-time `VITE_API_URL` / CORS origin alignment.
+- `libs/`: none expected.
+- `infra/`: new scaffold (bootstrap + modules + envs/prod).
+- `.github/workflows/`: migrate strictness (D-41 close), deploy workflows, infra plan/apply.
+
+## Domain model changes
+
+None.
+
+## API changes
+
+None (deployment/config only). CORS/trusted origins must include the real `*.workers.dev` origin and localhost.
+
+## Data and migrations
+
+- Neon Postgres 17 in Frankfurt (`aws-eu-central-1`) (D-07).
+- `DATABASE_URL` pooled for API; `DIRECT_DATABASE_URL` direct for migrations/backups (D-18).
+- Migrations continue via `kysely-ctl` in CI before deploy (D-25). D-41 skip removed once secret exists.
+
+## Frontend changes
+
+No UI feature changes. Build/deploy config: API base URL and allowed origin.
+
+## Slice plan
+
+1. **Bootstrap (manual, owner):** GCP project `kidplanner-prod`, billing, APIs, versioned private GCS state bucket (EU), local `tofu` apply. Credentials in personal secret manager.
+2. **Neon DB:** create prod DB (provider gate D-28). Capture pooled/direct URLs. Store `DIRECT_DATABASE_URL` in GitHub Environment `production` (+ later Secret Manager). PR to remove D-41 skip.
+3. **GCP runtime:** Artifact Registry, Cloud Run (`europe-southwest1`, `min=0`, `max-instances` guardrail), Secret Manager, IAM, budgets, WIF for GitHub Actions.
+4. **Cloudflare web:** Worker Static Assets `*.workers.dev`, SPA fallback, CI deploy with wrangler; scoped API token.
+5. **Backups (spec 002):** R2 EU bucket + lifecycle 30d, `age` encryption, backup/restore workflows, WIF/SM integration.
+6. **Domain later:** Cloudflare DNS/TLS + origin/CORS updates (out of this slice).
+
+## Secrets model
+
+| Location                        | Values                                                                                              | Notes                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
+| Personal secret manager         | Neon API key, Cloudflare token, `age` private key, recovery notes                                   | Human source of truth     |
+| GitHub Environment `production` | `DIRECT_DATABASE_URL` (now), `CLOUDFLARE_API_TOKEN`, `NEON_API_KEY` only if needed, R2 scoped creds | CI-only; no GCP JSON key  |
+| GCP Secret Manager              | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `TEM_*`, `age` private key             | Runtime + ops (D-19/D-26) |
+| Repo                            | names/examples only (`.env.example`), never values; public `age` key allowed                        | D-20                      |
+
+## Testing plan
+
+- Jest (pure logic and API units): no new app logic expected; keep existing suites green.
+- API integration: migration applies cleanly against a fresh Neon/PG database; auth/config smoke.
+- Playwright e2e: existing web-e2e against deployed/staging-like URL (or local with prod-like env) after deploy.
+- Infra: `tofu fmt -check`, `tofu validate`, `tofu plan` (CI on PR), manual reviewed `apply`.
+
+## Risks and open questions
+
+- D-28: `kislerdm/neon` provider compatibility with OpenTofu; gate with `init/plan`, fallback to manual Neon + TF only for provider.
+- No domain: TEM sender/domain verification and Google OAuth authorized origins need concrete `*.workers.dev` / `*.run.app` values; confirm before smoke test.
+- `DIRECT_DATABASE_URL` currently absent (D-41): must not be forgotten after Neon creation.
+- Cloud Run cold starts (`min=0`) vs latency; revisit only if needed.
+- GitHub Actions scheduled workflow inactivity (60 days) affects backup workflow (D-19).
+- State/secret leakage: never commit tfstate, tfvars with secrets, or keys.
+
+## Rollout
+
+1. Manual bootstrap (GCP project/bucket/WIF).
+2. Neon + secrets + remove D-41 skip (verify migrate workflow).
+3. Deploy API to Cloud Run; smoke `/health`.
+4. Deploy web to Workers; smoke sign-in page load + CORS.
+5. Configure R2 backups + restore drill.
+6. Record evidence and close D-41 / update spec status.
