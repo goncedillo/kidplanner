@@ -71,3 +71,11 @@ tofu -chdir=infra/envs/prod plan
 ```
 
 Connection URIs contain passwords. They are not exposed as outputs yet; moving them to GCP Secret Manager is part of T09. The `envs/prod` state is in the private GCS bucket `kidplanner-infra-states` (prefix `envs/prod`).
+
+## GCP runtime (T07, D-08, D-24, D-25)
+
+`infra/envs/prod/runtime.tf` creates the Artifact Registry repository `kidplanner`, the Cloud Run service `kidplanner-api` (`europe-southwest1`, `min=0`, `max=3`), the runtime service account `kidplanner-api`, the Secret Manager containers (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `TEM_API_KEY`, without values), IAM for CI (`kidplanner-ci`) and the monthly budget (5 EUR, alert at 90%).
+
+The image field and the client metadata are ignored after creation: CI deploys revisions (D-25). The service starts with a public Google placeholder image until the first CI release.
+
+The budget and the Cloud Run service are configured with `user_project_override` and `billing_project` so API calls use the project quota.

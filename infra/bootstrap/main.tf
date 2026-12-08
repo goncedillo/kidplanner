@@ -3,6 +3,7 @@
 
 locals {
   required_services = toset([
+    "billingbudgets.googleapis.com",
     "cloudbilling.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",

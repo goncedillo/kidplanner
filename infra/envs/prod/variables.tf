@@ -18,3 +18,21 @@ variable "neon_org_id" {
   description = "Neon organization ID that owns the project (non-secret identifier)."
   type        = string
 }
+
+variable "billing_account" {
+  description = "GCP billing account ID for the budget. Pass at runtime; do not commit."
+  type        = string
+  sensitive   = true
+}
+
+variable "budget_amount_eur" {
+  description = "Monthly budget alert amount in EUR (T01: 5 EUR, alert at 90%)."
+  type        = number
+  default     = 5
+}
+
+variable "api_max_instances" {
+  description = "Cloud Run max instances guardrail (T01: 3)."
+  type        = number
+  default     = 3
+}
