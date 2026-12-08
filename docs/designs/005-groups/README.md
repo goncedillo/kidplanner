@@ -4,9 +4,7 @@
 - Export date: 2026-12-07
 - Breakpoints: desktop and mobile (RWD).
 
-| Screen file                    | Requirements                  |
-| ------------------------------ | ----------------------------- |
-| `groups-desktop.html`          | FR-G02, FR-G03, FR-G04        |
-| `groups-mobile.html`           | FR-G02, FR-G03, FR-G04        |
+| Screen file | Requirements |
+| --- | --- |
 | `period-settings-desktop.html` | FR-G07, FR-G05, FR-G06, BR-07 |
-| `period-settings-mobile.html`  | FR-G07, FR-G05, FR-G06, BR-07 |
+| `period-settings-desktop.png` (preview) | FR-G07, FR-G05, FR-G06, BR-07 |

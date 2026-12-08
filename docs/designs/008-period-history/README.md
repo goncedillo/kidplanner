@@ -4,7 +4,7 @@
 - Export date: 2026-12-07
 - Breakpoints: desktop and mobile (RWD).
 
-| Screen file                    | Requirements                                                         |
-| ------------------------------ | -------------------------------------------------------------------- |
+| Screen file | Requirements |
+| --- | --- |
 | `closing-history-desktop.html` | FR-P04, BR-08, BR-01 (close screens FR-P01, FR-P02 not designed yet) |
-| `closing-history-mobile.html`  | FR-P04, BR-08, BR-01 (close screens FR-P01, FR-P02 not designed yet) |
+| `closing-history-desktop.png` (preview) | FR-P04, BR-08, BR-01 (close screens FR-P01, FR-P02 not designed yet) |

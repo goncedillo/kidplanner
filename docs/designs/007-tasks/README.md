@@ -4,7 +4,7 @@
 - Export date: 2026-12-07
 - Breakpoints: desktop and mobile (RWD).
 
-| Screen file                   | Requirements                                 |
-| ----------------------------- | -------------------------------------------- |
+| Screen file | Requirements |
+| --- | --- |
 | `children-tasks-desktop.html` | FR-T01, FR-T02, FR-T03, FR-T04, BR-02, BR-03 |
-| `children-tasks-mobile.html`  | FR-T01, FR-T02, FR-T03, FR-T04, BR-02, BR-03 |
+| `children-tasks-desktop.png` (preview) | FR-T01, FR-T02, FR-T03, FR-T04, BR-02, BR-03 |
