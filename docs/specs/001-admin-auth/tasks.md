@@ -27,7 +27,7 @@ Ordered checklist. Each task references what it implements.
 - [x] T18 Add Jest tests for helpers, repositories and the auth guard (D-05, D-18)
 - [x] T19 Add API integration tests for Google, OTP, sign-out and `401` paths (D-05)
 - [x] T20 Add Playwright e2e for OTP sign-in, reload persistence and sign-out (D-05)
-- [ ] T21 Update docs and close the spec (`requirements.md`, `domain-model.md`, `decisions.md`)
+- [x] T21 Update docs and close the spec (`requirements.md`, `domain-model.md`, `decisions.md`) — no content changes needed in `requirements.md`, `domain-model.md` or `decisions.md`
 
 ## Verification
 
