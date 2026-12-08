@@ -81,22 +81,26 @@ test('FR-G01: OTP sign-in persists in sessionStorage, survives reload and signs 
     page.getByRole('heading', { name: 'Panel de administración' }),
   ).toBeVisible();
 
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBe(
-    TOKEN,
-  );
-  expect(await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY)).toBeNull();
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY),
+  ).toBe(TOKEN);
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), TOKEN_KEY),
+  ).toBeNull();
 
   await page.reload();
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBe(
-    TOKEN,
-  );
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY),
+  ).toBe(TOKEN);
   await expect(
     page.getByRole('heading', { name: 'Panel de administración' }),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/admin\/sign-in$/);
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBeNull();
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY),
+  ).toBeNull();
 
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin\/sign-in$/);

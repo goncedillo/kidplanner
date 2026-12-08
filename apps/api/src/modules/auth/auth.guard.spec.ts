@@ -12,7 +12,9 @@ function contextFor(request: Partial<AuthenticatedRequest>): ExecutionContext {
 describe('AuthGuard', () => {
   it('rejects a request without a valid session', async () => {
     // FR-G01: missing and expired bearer tokens return 401.
-    const auth = { getSession: jest.fn().mockResolvedValue(null) } as unknown as AuthService;
+    const auth = {
+      getSession: jest.fn().mockResolvedValue(null),
+    } as unknown as AuthService;
 
     await expect(
       new AuthGuard(auth).canActivate(contextFor({ headers: {} })),
@@ -28,7 +30,9 @@ describe('AuthGuard', () => {
     const getSession = jest.fn().mockResolvedValue(session);
     const auth = { getSession } as unknown as AuthService;
 
-    await expect(new AuthGuard(auth).canActivate(contextFor(request))).resolves.toBe(true);
+    await expect(
+      new AuthGuard(auth).canActivate(contextFor(request)),
+    ).resolves.toBe(true);
     expect(request.auth).toEqual(session);
     expect(getSession.mock.calls[0][0].get('authorization')).toBe(
       'Bearer opaque-token',
