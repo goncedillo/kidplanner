@@ -26,4 +26,9 @@ jobs:
       - name: Apply migrations before deploy
         env:
           DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
-        run: test -n "$DIRECT_DATABASE_URL" && pnpm migrate:api
+        run: |
+          if [ -z "$DIRECT_DATABASE_URL" ]; then
+            echo "::warning::DIRECT_DATABASE_URL is not configured; skipping migrations (temporary infra debt, see D-41 / D-25)."
+            exit 0
+          fi
+          pnpm migrate:api
