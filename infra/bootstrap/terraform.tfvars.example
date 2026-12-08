@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars locally (ignored by git) or pass -var flags.
+# Do not commit real values.
+
+gcp_project_id        = "kidplanner-prod"
+gcp_region            = "europe-southwest1"
+billing_account       = "000000-000000-000000"
+state_bucket_name     = "kidplanner-infra-states"
+state_bucket_location = "europe-southwest1"
+github_repository     = "goncedillo/kidplanner"
+github_environment    = "production"
