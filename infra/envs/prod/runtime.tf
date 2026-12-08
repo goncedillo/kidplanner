@@ -47,6 +47,11 @@ resource "google_cloud_run_v2_service" "api" {
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
 
+  scaling {
+    min_instance_count = 0
+    max_instance_count = var.api_max_instances
+  }
+
   template {
     service_account = google_service_account.api_runtime.email
 
