@@ -8,3 +8,6 @@
 .github/prompts
 .heroui-docs
 pnpm-lock.yaml
+
+# Stitch exports are kept byte-for-byte (D-35)
+docs/designs

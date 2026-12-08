@@ -1,8 +1,10 @@
-# Designs: Kids app
+# Designs: Kids tasks and progress
 
-- Stitch project: <to fill>
-- Export date: <to fill>
+- Source: Google Stitch export (HTML per screen), project: stitch_kids_task_reward_tracker
+- Export date: 2026-12-07
+- Breakpoints: desktop and mobile (RWD).
 
-| Screen file      | Requirements                                                  |
-| ---------------- | ------------------------------------------------------------- |
-| <pending export> | FR-K01, FR-K02, FR-K03, FR-K04, FR-K05, FR-K06, BR-03, NFR-01 |
+| Screen file | Requirements |
+| --- | --- |
+| `kids-tasks-desktop.html` | FR-K02, FR-K03, FR-K04, FR-K06 |
+| `kids-tasks-desktop.png` (preview) | FR-K02, FR-K03, FR-K04, FR-K06 |

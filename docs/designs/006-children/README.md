@@ -1,8 +1,10 @@
-# Designs: Children
+# Designs: Add children, login codes and edit
 
-- Stitch project: <to fill>
-- Export date: <to fill>
+- Source: Google Stitch export (HTML per screen), project: stitch_kids_task_reward_tracker
+- Export date: 2026-12-07
+- Breakpoints: desktop and mobile (RWD).
 
-| Screen file      | Requirements                                 |
-| ---------------- | -------------------------------------------- |
-| <pending export> | FR-C01, FR-C02, FR-C03, FR-C04, BR-05, BR-06 |
+| Screen file | Requirements |
+| --- | --- |
+| `add-children-desktop.html` | FR-C01, FR-C02, FR-C03, FR-C04, BR-06 |
+| `add-children-desktop.png` (preview) | FR-C01, FR-C02, FR-C03, FR-C04, BR-06 |
