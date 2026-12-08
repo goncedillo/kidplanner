@@ -6,7 +6,11 @@
 
 ## Technical approach
 
-Implement infrastructure in small, verifiable slices under `infra/` with OpenTofu (D-27). Keep a single owner per concern (D-25): IaC owns durable infra; CI owns image and static-asset releases. No secrets in the repo or in plain state values where avoidable; runtime secrets move to GCP Secret Manager once GCP exists.
+Implement infrastructure in small, independently verifiable slices under `infra/` with OpenTofu (D-27). Keep a single owner per concern (D-25): IaC owns durable infrastructure; CI owns container image and static-asset releases. Do not commit credentials, secret tfvars or state. Avoid putting secret values into state; protect the remote state bucket and access to it.
+
+Run the D-28 provider gate (`kislerdm/neon` with `init`/`plan`) before creating resources. D-27 prescribes a Terraform fallback and D-28 permits manual Neon creation: stop and obtain a reconciled decision if the gate fails. Do not silently select a fallback or change an accepted ADR.
+
+Each slice ends with its applicable checks green. Distinguish offline scaffold checks from credentialed plans, applies and production smoke tests; record unavailable checks and their prerequisites rather than claiming they passed.
 
 `prod` only. No domain: API stays on `*.run.app` (D-23), web on `*.workers.dev` (D-21). Resource name prefix: `kidplanner-prod`.
 
