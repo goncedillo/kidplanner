@@ -135,6 +135,7 @@ export function SignInPage() {
                 <Label>{t('auth.codeLabel')}</Label>
                 <InputOTP
                   aria-label={t('auth.codeLabel')}
+                  data-testid="admin-otp-input"
                   maxLength={6}
                   value={otp}
                   onChange={setOtp}
