@@ -1,6 +1,6 @@
 # D-27: OpenTofu is the infrastructure tool and provider versions are pinned.
 terraform {
-  required_version = "= 1.13.9"
+  required_version = "= 1.13.11"
 
   required_providers {
     google = {
@@ -13,7 +13,9 @@ terraform {
     }
   }
 
-  # D-24: configure the private versioned GCS state bucket after bootstrap inputs
-  # are confirmed. Keep backend configuration out of the initial scaffold.
-  # backend "gcs" {}
+  # D-24: remote state in the private versioned GCS bucket (NFR-06).
+  backend "gcs" {
+    bucket = "kidplanner-infra-states"
+    prefix = "envs/prod"
+  }
 }
