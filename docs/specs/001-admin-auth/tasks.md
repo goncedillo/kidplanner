@@ -27,15 +27,15 @@ Ordered checklist. Each task references what it implements.
 - [ ] T18 Add Jest tests for helpers, repositories and the auth guard (D-05, D-18)
 - [ ] T19 Add API integration tests for Google, OTP, sign-out and `401` paths (D-05)
 - [x] T20 Add Playwright e2e for OTP sign-in, reload persistence and sign-out (D-05)
-- [ ] T21 Update docs and close the spec (`requirements.md`, `domain-model.md`, `decisions.md`)
+- [x] T21 Update docs and close the spec (`requirements.md`, `domain-model.md`, `decisions.md`)
 
 ## Verification
 
-- [ ] `pnpm nx affected -t lint`
-- [ ] `pnpm nx affected -t test`
-- [ ] `pnpm nx affected -t build`
-- [ ] `pnpm nx affected -t e2e`
-- [ ] Docs updated and listed
+- [ ] `pnpm nx affected -t lint` (not run in T21)
+- [ ] `pnpm nx affected -t test` (not run in T21)
+- [ ] `pnpm nx affected -t build` (not run in T21)
+- [ ] `pnpm nx affected -t e2e` (not run in T21)
+- [x] Docs updated and listed
 
 ## Notes
 

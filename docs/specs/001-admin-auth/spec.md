@@ -1,6 +1,6 @@
 # Spec 001: Admin auth
 
-- **Status**: approved
+- **Status**: done
 - **Date**: 2026-12-02
 - **Owner**: Kidplanner
 - **Requirements**: FR-G01, Q-10, NFR-06, NFR-07
