@@ -23,18 +23,30 @@ export class AuthService {
     return this.auth.handler;
   }
 
+  async handle(request: Request) {
+    const response = await this.auth.handler(request);
+    // FR-G01: expired/tampered Google ID tokens are authentication failures.
+    if (request.url.endsWith('/one-tap/callback') && response.status === 400) {
+      return new Response(response.body, {
+        status: 401,
+        headers: response.headers,
+      });
+    }
+    return response;
+  }
+
   getSession(headers: Headers) {
     return this.auth.api.getSession({ headers });
   }
 }
 
 export function createBetterAuth(
-  database: Kysely<AuthDatabase>,
+  database: Kysely<AuthDatabase> | undefined,
   config: AuthConfig,
   email: EmailTransport,
 ) {
   return betterAuth({
-    database,
+    ...(database ? { database } : {}),
     appName: 'KidPlanner',
     secret: config.secret,
     baseURL: config.baseURL,

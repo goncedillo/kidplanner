@@ -26,7 +26,7 @@ export class AuthController {
       request.method === 'GET' || request.method === 'HEAD'
         ? undefined
         : request;
-    const webResponse = await this.auth.handler(
+    const webResponse = await this.auth.handle(
       new Request(url, {
         method: request.method,
         headers,
