@@ -13,11 +13,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  apply:
-    name: Apply prod infrastructure
+  plan:
+    name: Plan prod infrastructure
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+
+      - name: Authenticate to GCP for production planning
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_TF_APPLY_SERVICE_ACCOUNT }}
+          export_environment_variables: true
+
+      - name: Initialize without upgrading dependencies
+        working-directory: infra/envs/prod
+        run: tofu init -lockfile=readonly
+
+      - name: Create production plan
+        working-directory: infra/envs/prod
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: tofu plan -input=false -refresh=true -lock=true -out=prod.tfplan
+
+      - name: Upload exact production plan
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prod.tfplan-${{ github.sha }}
+          path: infra/envs/prod/prod.tfplan
+          if-no-files-found: error
+          retention-days: 1
+
+  apply:
+    name: Apply prod infrastructure after approval
+    needs: plan
+    if: >-
+      needs.plan.result == 'success' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -44,12 +91,11 @@ jobs:
         working-directory: infra/envs/prod
         run: tofu init -lockfile=readonly
 
-      - name: Save production plan after approval
-        working-directory: infra/envs/prod
-        env:
-          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: tofu plan -input=false -refresh=true -lock=true -out=prod.tfplan
+      - name: Download exact production plan
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: prod.tfplan-${{ github.sha }}
+          path: infra/envs/prod
 
       - name: Apply exactly the saved production plan
         working-directory: infra/envs/prod

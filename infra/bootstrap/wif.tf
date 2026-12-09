@@ -98,16 +98,18 @@ resource "google_storage_bucket_iam_member" "tf_plan_state_reader" {
   member = "serviceAccount:${google_service_account.tf_plan.email}"
 }
 
-# Apply manages only the runtime resource classes owned by infra/envs/prod. These predefined
-# roles are project-scoped because the provider resources and APIs are also project-scoped.
+# Apply manages only the runtime resource classes owned by infra/envs/prod.
+# Project scope is retained only where this graph has no supported narrower resource binding.
 resource "google_project_iam_member" "tf_apply_roles" {
   for_each = toset([
-    # Creates and updates the Docker repository and repository IAM configuration.
+    # Required for repository creation and repository IAM. Owner must confirm a narrower role
+    # combination if GCP role validation shows this project-wide grant is avoidable.
     "roles/artifactregistry.admin",
-    # Manages the production Cloud Run service and its service-level IAM policy.
+    # Required for Cloud Run service creation and service IAM. run.developer alone cannot
+    # replace the lifecycle/admin permissions used here; owner confirmation is required.
     "roles/run.admin",
-    # Manages Secret Manager secret containers and their secret-level IAM policies.
-    "roles/secretmanager.admin",
+    # Administers secret containers and IAM without granting access to secret payload versions.
+    "roles/secretmanager.secretAdmin",
     # Enables the APIs declared by infra/envs/prod.
     "roles/serviceusage.serviceUsageAdmin",
     # Reads project metadata needed by runtime configuration and billing budget planning.
@@ -116,13 +118,6 @@ resource "google_project_iam_member" "tf_apply_roles" {
 
   project = var.gcp_project_id
   role    = each.value
-  member  = "serviceAccount:${google_service_account.tf_apply.email}"
-}
-
-# Apply creates/manages the dedicated API runtime service account and its scoped grants.
-resource "google_project_iam_member" "tf_apply_service_account_admin" {
-  project = var.gcp_project_id
-  role    = "roles/iam.serviceAccountAdmin"
   member  = "serviceAccount:${google_service_account.tf_apply.email}"
 }
 

@@ -57,7 +57,7 @@ Rules:
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
 | [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | proposed           |
-| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | proposed           |
+| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 
 ---
 
@@ -656,13 +656,13 @@ Rules:
 
 ## D-42: Credential boundaries for infrastructure PR plans
 
-- **Status**: proposed
+- **Status**: accepted
 - **Date**: 2026-12-09
 - **Context**: D-26 calls for infrastructure plans on PRs, but code from forks cannot safely receive production WIF credentials or provider secrets. T11 (spec 010) needs CI for infra without exposing credentials.
 - **Decision**:
   - Fork PRs run only credential-free checks (`tofu fmt -check`, backend-disabled `validate`). They never receive WIF, Cloudflare, Neon or other secrets.
-  - A credentialed `tofu plan` runs only for explicitly trusted PRs, inside a protected environment and with a separately scoped read-only plan identity.
-  - Main `apply` uses a separate least-privilege apply identity behind manual approval of the `production` GitHub Environment (D-24, D-26).
+  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose actor is present in an explicit owner allowlist; the workflow `if` enforces those trust checks. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the owner before releasing credentials to a separately scoped read-only plan identity.
+  - Main `apply` uses a separate least-privilege apply identity. A plan job uploads the exact production plan as an artifact; an apply job behind manual approval of the `production` GitHub Environment downloads and applies only that plan (D-24, D-26).
   - Untrusted PR code never runs under `pull_request_target`.
 - **Alternatives**:
   - Full plan on every PR with secrets (rejected: exposes credentials to untrusted code).

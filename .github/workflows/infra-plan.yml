@@ -6,12 +6,16 @@ on:
 permissions:
   contents: read
 
+env:
+  INFRA_PLAN_ACTORS: gonzalocedillo
+
 jobs:
   plan:
     name: Plan prod infrastructure (read only)
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.base.ref == 'main'
+      github.event.pull_request.base.ref == 'main' &&
+      contains(format(',{0},', env.INFRA_PLAN_ACTORS), format(',{0},', github.actor))
     runs-on: ubuntu-latest
     environment: infra-plan
     permissions:

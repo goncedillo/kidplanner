@@ -6,6 +6,11 @@ data "google_project" "prod" {
   project_id = var.gcp_project_id
 }
 
+data "google_service_account" "tf_apply" {
+  project    = var.gcp_project_id
+  account_id = "kidplanner-tf-apply"
+}
+
 data "google_service_account" "api_deploy" {
   project    = var.gcp_project_id
   account_id = "kidplanner-api-deploy"
@@ -39,6 +44,13 @@ resource "google_service_account" "api_runtime" {
   display_name = "KidPlanner API runtime"
 
   depends_on = [google_project_service.runtime]
+}
+
+# Apply may administer only the dedicated API runtime service account (D-26, NFR-07).
+resource "google_service_account_iam_member" "tf_apply_api_runtime_admin" {
+  service_account_id = google_service_account.api_runtime.name
+  role               = "roles/iam.serviceAccountAdmin"
+  member             = "serviceAccount:${data.google_service_account.tf_apply.email}"
 }
 
 resource "google_cloud_run_v2_service" "api" {
@@ -133,6 +145,15 @@ resource "google_secret_manager_secret" "runtime" {
   }
 
   depends_on = [google_project_service.runtime]
+}
+
+# Apply administers IAM only on these runtime secret containers; it cannot read payloads.
+resource "google_secret_manager_secret_iam_member" "apply_admin" {
+  for_each  = local.runtime_secrets
+  project   = var.gcp_project_id
+  secret_id = google_secret_manager_secret.runtime[each.key].secret_id
+  role      = "roles/secretmanager.secretAdmin"
+  member    = "serviceAccount:kidplanner-tf-apply@${var.gcp_project_id}.iam.gserviceaccount.com"
 }
 
 resource "google_secret_manager_secret_iam_member" "api_reads" {
