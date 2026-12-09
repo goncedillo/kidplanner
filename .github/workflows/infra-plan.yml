@@ -47,6 +47,7 @@ jobs:
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        # The plan identity has read-only state access, so no state lock is acquired.
         run: tofu plan -input=false -refresh=true -lock=false -out=prod.tfplan
 
       - name: Remove local plan and provider credential files

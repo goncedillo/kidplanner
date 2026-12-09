@@ -14,6 +14,7 @@ output "enabled_services" {
 }
 
 output "wif_provider" {
+  # Marked sensitive because it identifies the trust boundary used for WIF token exchange.
   description = "Value for the GCP_WORKLOAD_IDENTITY_PROVIDER GitHub Environment variable (D-26)."
   value       = google_iam_workload_identity_pool_provider.github.name
   sensitive   = true

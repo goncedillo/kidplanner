@@ -108,8 +108,13 @@ resource "google_project_iam_member" "tf_apply_roles" {
     # Required for Cloud Run service creation and service IAM. run.developer alone cannot
     # replace the lifecycle/admin permissions used here; owner confirmation is required.
     "roles/run.admin",
-    # Administers secret containers and IAM without granting access to secret payload versions.
+    # Required at project scope to create the runtime secret containers; secret-level bindings
+    # cannot authorize creation of secrets that do not exist yet. Accepted risk pending owner
+    # confirmation.
     "roles/secretmanager.secretAdmin",
+    # The prod root creates kidplanner-api; service-account creation is project-scoped and cannot
+    # be granted on a service account that does not exist yet.
+    "roles/iam.serviceAccountCreator",
     # Enables the APIs declared by infra/envs/prod.
     "roles/serviceusage.serviceUsageAdmin",
     # Reads project metadata needed by runtime configuration and billing budget planning.

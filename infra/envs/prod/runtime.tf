@@ -147,15 +147,6 @@ resource "google_secret_manager_secret" "runtime" {
   depends_on = [google_project_service.runtime]
 }
 
-# Apply administers IAM only on these runtime secret containers; it cannot read payloads.
-resource "google_secret_manager_secret_iam_member" "apply_admin" {
-  for_each  = local.runtime_secrets
-  project   = var.gcp_project_id
-  secret_id = google_secret_manager_secret.runtime[each.key].secret_id
-  role      = "roles/secretmanager.secretAdmin"
-  member    = "serviceAccount:kidplanner-tf-apply@${var.gcp_project_id}.iam.gserviceaccount.com"
-}
-
 resource "google_secret_manager_secret_iam_member" "api_reads" {
   for_each  = local.runtime_secrets
   project   = var.gcp_project_id
