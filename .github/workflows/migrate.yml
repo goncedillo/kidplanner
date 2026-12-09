@@ -4,10 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'apps/api/migrations/**'
-      - 'apps/api/kysely.config.ts'
-      - 'pnpm-lock.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
 
 jobs:
   migrate:

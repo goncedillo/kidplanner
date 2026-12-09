@@ -17,7 +17,20 @@ Ordered checklist. Each task references what it implements. Each slice must end 
 - [x] T08 Configure Cloudflare Worker Static Assets, SPA fallback and CI deployment to `*.workers.dev`; verify asset serving and the release/IaC ownership boundary (D-21, D-23, D-25, NFR-06).
 - [ ] T09 Wire runtime secrets and configuration: `VITE_API_URL`, confirmed production CORS/trusted origin, `BETTER_AUTH` and TEM secrets. Verify least-privilege access and configuration without logging secret values (D-20, D-23, D-26, D-29, NFR-07).
 - [ ] T10 Complete the R2 backup slice with spec 002: EU jurisdiction, private bucket, 30-day lifecycle, direct-endpoint dumps, `age` encryption, daily workflow, monitoring and monthly restore drill. Verify runner location and transient-data controls before production use (D-12, D-18, D-19, NFR-06, NFR-07, NFR-09).
-- [ ] T11 Harden CI: infra plan on PR and apply on main behind approval; no `init -upgrade` in CI. Restrict credential exposure on untrusted PRs and verify migrations complete before API deployment (D-24, D-25, D-26, D-28, NFR-07).
+- [ ] T11 Harden CI and automate releases (D-24, D-25, D-26, D-28, D-42, NFR-07).
+  - [x] T11.1 Pin OpenTofu 1.13.11 and validate lockfile use; verify CI contains no `init -upgrade` (D-24, D-28, NFR-07).
+  - [x] T11.2 Add credential-free fork PR checks using `pull_request`; verify forks receive neither WIF nor secrets and no untrusted PR code runs under `pull_request_target` (D-26, D-42, NFR-07).
+  - [ ] T11.3 Blocked until identities are provisioned: protected trusted-PR plan and approval-gated main apply with separate least-privilege plan/apply identities; verify required inputs, read-only plan permissions and no sensitive artifacts (D-24, D-26, D-28, D-42, NFR-07).
+  - [x] T11.4 Add main and manual web deployment: Nx build with the Cloud Run API URL, then Wrangler with production environment secrets; verify build configuration and trigger guards (D-21, D-23, D-25, NFR-07).
+  - [x] T11.5 Wire migration completion to API release for the exact main SHA, including manual dispatch; `migrate.yml` must run for every main commit. Verify success permits release and failed, skipped, cancelled, missing or stale migration evidence blocks it. Do not run a migration during T11 (D-18, D-25, D-41, NFR-07).
+  - [ ] T11.6 Add WIF image push and digest-based Cloud Run deployment in `europe-southwest1`; verify project, registry, service, production approval and least-privilege permissions without deploying during offline checks (D-08, D-25, D-26, NFR-06, NFR-07).
+  - [x] T11.7 Record static/event-path checks, pending cloud checks and the workflow/SHA evidence required by T12; do not record secrets or personal data (D-24, D-25, D-26, NFR-07).
+
+### T11 verification note
+
+- **Static checks:** Prettier checks cover all changed YAML and Markdown; repository searches verify the OpenTofu pin, `pull_request` event, read-only permissions, absence of `pull_request_target` and `tofu init -upgrade` commands, and the exact migration SHA gate. `actionlint` remains unavailable in the execution environment.
+- **Event paths:** successful `Database migration` runs on `main` can reach the disabled API deployment skeleton only when workflow identity, event, branch, conclusion and head SHA match. Failed, cancelled, skipped, stale-SHA, missing and manual-only evidence cannot reach deployment. No migration is executed by these offline checks.
+- **Pending cloud checks (T12):** provision and verify `DIRECT_DATABASE_URL`; run controlled migration success and missing-secret failure; verify Cloudflare `production` secrets, web release, API WIF/image/deploy after T11.6, health and sign-in smoke tests. Preserve the migration workflow run URL, conclusion and exact main `head_sha` as evidence without recording secrets or personal data.
 - [ ] T12 Run and record migration, API health, web load/sign-in and backup restore smoke tests; record evidence without secrets or personal data and update the affected docs (NFR-06, NFR-07, NFR-09).
 
 ## Verification
