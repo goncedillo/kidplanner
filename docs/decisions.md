@@ -57,6 +57,7 @@ Rules:
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
 | [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | proposed           |
+| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans) | Credential boundaries for infrastructure PR plans | proposed |
 
 ---
 
@@ -652,3 +653,20 @@ Rules:
 - **Consequences**:
   - `main` stops failing for missing infra, but a real migration could be skipped if the secret is accidentally absent later. The warning and this ADR make the debt explicit.
   - Superseded/closed by the PR that restores strict migrations after infra is ready.
+
+## D-42: Credential boundaries for infrastructure PR plans
+
+- **Status**: proposed
+- **Date**: 2026-12-09
+- **Context**: D-26 calls for infrastructure plans on PRs, but code from forks cannot safely receive production WIF credentials or provider secrets. T11 (spec 010) needs CI for infra without exposing credentials.
+- **Decision**:
+  - Fork PRs run only credential-free checks (`tofu fmt -check`, backend-disabled `validate`). They never receive WIF, Cloudflare, Neon or other secrets.
+  - A credentialed `tofu plan` runs only for explicitly trusted PRs, inside a protected environment and with a separately scoped read-only plan identity.
+  - Main `apply` uses a separate least-privilege apply identity behind manual approval of the `production` GitHub Environment (D-24, D-26).
+  - Untrusted PR code never runs under `pull_request_target`.
+- **Alternatives**:
+  - Full plan on every PR with secrets (rejected: exposes credentials to untrusted code).
+  - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
+- **Consequences**:
+  - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
+  - Narrows the unconditional PR-plan wording of D-26 only if accepted; D-26 stays accepted until this ADR is accepted.

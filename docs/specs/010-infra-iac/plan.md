@@ -49,6 +49,17 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 5. **Backups (spec 002):** R2 EU bucket + lifecycle 30d, `age` encryption, backup/restore workflows, WIF/SM integration.
 6. **Domain later:** Cloudflare DNS/TLS + origin/CORS updates (out of this slice).
 
+## T11: CI and deployment automation
+
+T11 changes GitHub Actions only. It does not apply infrastructure, run migrations, enable runtime secrets or configure a custom domain (D-24, D-25).
+
+- **Infrastructure:** pin OpenTofu 1.13.11, use the committed lockfile, never `init -upgrade` in CI (D-27, D-28). Forks get only credential-free format and backend-disabled validation (D-42). Trusted PR plans need a protected environment and a read-only plan identity (T11.3, blocked). Main apply needs `production` approval and a separate apply identity (T11.3, blocked).
+- **Web:** on `main` and approved `workflow_dispatch`, Nx build with `VITE_API_URL=https://kidplanner-api-rj6udkkfjq-no.a.run.app`, then Wrangler with Cloudflare secrets from `production` (D-20, D-21, D-23, D-25).
+- **API:** build and push to the `kidplanner` Artifact Registry in `europe-southwest1`; deploy the digest to Cloud Run `kidplanner-api` via WIF using `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` (D-08, D-25, D-26).
+- **Ordering:** `migrate.yml` runs for every main commit. API release requires a successful migration run for the exact main SHA. Failed, cancelled, skipped, missing or stale evidence blocks deploy. T11 wires this but does not execute a migration.
+- **Trust:** verify workflow identity, event, branch, conclusion and SHA before checkout or deploy; serialize production releases and recheck freshness after approval.
+- **Verification:** validate workflow syntax and conditions offline; test fork, trusted PR, approval, migration success/failure/skipped, missing and stale-SHA paths. Cloud checks stay pending until credentials and T06 evidence exist.
+
 ## Secrets model
 
 | Location                        | Values                                                                                              | Notes                     |
