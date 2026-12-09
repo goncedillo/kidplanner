@@ -670,3 +670,4 @@ Rules:
 - **Consequences**:
   - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
   - Narrows the unconditional PR-plan wording of D-26 only if accepted; D-26 stays accepted until this ADR is accepted.
+  - Owner acceptance of project-level IAM scope for the apply identity (single maintainer), recorded 2026-12-09: `roles/secretmanager.secretAdmin`, `roles/run.admin`, `roles/artifactregistry.admin` and `roles/iam.serviceAccountCreator` at project scope. Narrowing remains a later option; spec 010 `plan.md` cites this entry.
