@@ -371,7 +371,7 @@ Rules:
   - Cloudflare: scoped API token (DNS, Workers scripts, zone settings) stored as a GitHub secret.
   - Neon: API key stored as a GitHub secret, only if the Neon provider is used.
 - **Consequences**:
-  - CI runs `plan` on pull requests and `apply` on `main` behind a manual approval gate.
+  - CI runs `plan` on pull requests and `apply` on `main` behind a manual approval gate. D-42 narrows this PR-plan wording: only owner-actor, same-repository PRs receive a credentialed plan; forks and other actors receive credential-free checks only. D-26 remains accepted.
   - The Cloudflare token and the Neon API key are rotated manually. WIF credentials are short-lived.
 
 ## D-27: OpenTofu instead of Terraform
@@ -661,7 +661,7 @@ Rules:
 - **Context**: D-26 calls for infrastructure plans on PRs, but code from forks cannot safely receive production WIF credentials or provider secrets. T11 (spec 010) needs CI for infra without exposing credentials.
 - **Decision**:
   - Fork PRs run only credential-free checks (`tofu fmt -check`, backend-disabled `validate`). They never receive WIF, Cloudflare, Neon or other secrets.
-  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose actor is present in an explicit owner allowlist; the workflow `if` enforces those trust checks. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the owner before releasing credentials to a separately scoped read-only plan identity.
+  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose `github.actor` is the owner (`gonzalocedillo`), enforced by the literal `github.actor == 'gonzalocedillo'` `if` comparison in `infra-plan.yml`. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the owner before releasing credentials to a separately scoped read-only plan identity.
   - Main `apply` uses a separate least-privilege apply identity. A plan job uploads the exact production plan as an artifact; an apply job behind manual approval of the `production` GitHub Environment downloads and applies only that plan (D-24, D-26).
   - Untrusted PR code never runs under `pull_request_target`.
 - **Alternatives**:
@@ -669,5 +669,5 @@ Rules:
   - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
 - **Consequences**:
   - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
-  - Narrows the unconditional PR-plan wording of D-26 only if accepted; D-26 stays accepted until this ADR is accepted.
+  - Narrows the unconditional PR-plan wording of D-26 to the owner-actor, same-repository case. D-26 and D-42 remain accepted.
   - Owner acceptance of project-level IAM scope for the apply identity (single maintainer), recorded 2026-12-09: `roles/secretmanager.secretAdmin`, `roles/run.admin`, `roles/artifactregistry.admin` and `roles/iam.serviceAccountCreator` at project scope. Narrowing remains a later option; spec 010 `plan.md` cites this entry.
