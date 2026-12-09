@@ -106,6 +106,7 @@ printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --data-file=- --p
 ```
 
 Required values:
+
 - `DATABASE_URL`: pooled Neon connection string (API runtime).
 - `DIRECT_DATABASE_URL`: direct Neon connection string (migrations/ops).
 - `BETTER_AUTH_SECRET`: random secret (do not reuse across environments).
