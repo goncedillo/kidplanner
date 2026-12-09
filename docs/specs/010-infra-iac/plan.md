@@ -61,6 +61,13 @@ T11 changes GitHub Actions only. It does not apply infrastructure, run migration
 - **Trust:** verify workflow identity, event, branch, conclusion, latest attempt and SHA before checkout or deploy; serialize production releases and recheck freshness after approval. Third-party actions in workflows that can receive production secrets are pinned to full commit SHAs with version comments. Mutable action tags elsewhere remain an accepted risk outside T11 scope and must be migrated to full SHAs when those workflows are next changed.
 - **Verification:** validate workflow syntax and conditions offline; test fork, trusted PR, approval, migration success/failure/skipped, missing and stale-SHA paths. Cloud checks stay pending until credentials and T06 evidence exist.
 
+## T11 identity decisions (2026-12-09)
+
+- Repository: `goncedillo/kidplanner`. WIF accepts only `refs/heads/main` with environment `production` (apply and deploy); same-repo PRs use a separate plan environment; forks get no credentials (D-42).
+- The plan identity may read `NEON_API_KEY` and the Cloudflare token only inside the protected plan environment, and only for same-repo PRs.
+- API deployment uses a dedicated service account, separate from plan and apply identities. `kidplanner-ci` is not reused.
+- Implementation of identities and bindings (`infra/bootstrap/`) is pending (T11.3, T11.6); applying it is manual (D-24).
+
 ## Secrets model
 
 | Location                        | Values                                                                                              | Notes                     |
