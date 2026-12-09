@@ -81,3 +81,16 @@ The image field and the client metadata are ignored after creation: CI deploys r
 The budget and the Cloud Run service are configured with `user_project_override` and `billing_project` so API calls use the project quota.
 
 Public invocation (`allUsers` as `run.invoker`) is granted on the API service only, because the SPA calls it from browsers. Authentication and authorization are enforced by the API (Better Auth, D-09, D-23).
+
+## Web deploy (T08, D-21, D-23, D-25)
+
+`apps/web/wrangler.jsonc` configures the Worker Static Assets deployment (`kidplanner-web`, SPA fallback). CI or the maintainer deploys with:
+
+```bash
+set -a; source .env.local; set +a
+export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+pnpm nx build web
+pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
+```
+
+The Cloudflare API token must be scoped to the Workers/Pages deploy permission for this account. Do not commit the token. The generated `*.workers.dev` origin is recorded in the spec after the first real deploy.

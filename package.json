@@ -11,7 +11,8 @@
     "models:boost": "node scripts/switch-models.mjs boost",
     "models:status": "node scripts/switch-models.mjs --status",
     "migrate:api": "pnpm kysely migrate latest --config apps/api/kysely.config.ts",
-    "test:scripts": "node --test scripts/switch-models.test.mjs scripts/agent-permissions.test.mjs"
+    "test:scripts": "node --test scripts/switch-models.test.mjs scripts/agent-permissions.test.mjs",
+    "deploy:web": "pnpm nx build web && wrangler deploy --config apps/web/wrangler.jsonc"
   },
   "private": true,
   "devDependencies": {
