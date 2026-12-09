@@ -78,11 +78,81 @@ jobs:
             }
 
   deploy:
-    name: API release (T11.6 pending)
+    name: Release API image
     needs: verify-migration
-    # T11.6: implement WIF image push and digest-based Cloud Run deployment.
-    if: false
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_sha == github.sha &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: kidplanner-prod
+      GCP_REGION: europe-southwest1
+      ARTIFACT_REPOSITORY: kidplanner
+      CLOUD_RUN_SERVICE: kidplanner-api
+      IMAGE_TAG: ${{ github.sha }}
     steps:
-      - run: echo 'API release is intentionally disabled pending T11.6.'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+
+      # google-github-actions/auth v3.0.0
+      - name: Authenticate to GCP with Workload Identity Federation
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      # google-github-actions/setup-gcloud v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - name: Configure Docker authentication for the regional registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 11.17.0
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install and prepare the pruned API runtime
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm nx prune api
+
+      - name: Build and push API image by SHA
+        id: image
+        run: |
+          cat > "$RUNNER_TEMP/Dockerfile" <<'EOF'
+          FROM node:24-bookworm-slim
+          WORKDIR /app
+          ENV NODE_ENV=production
+          COPY . ./
+          RUN corepack enable && corepack prepare pnpm@11.17.0 --activate && pnpm install --prod --frozen-lockfile
+          EXPOSE 3000
+          CMD ["node", "main.js"]
+          EOF
+          image="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REPOSITORY}/api:${IMAGE_TAG}"
+          docker build -f "$RUNNER_TEMP/Dockerfile" -t "$image" apps/api/dist
+          docker push "$image"
+          digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$image")"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # google-github-actions/deploy-cloudrun v3
+      - name: Deploy API revision by immutable digest
+        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+          region: ${{ env.GCP_REGION }}
+          service: ${{ env.CLOUD_RUN_SERVICE }}
+          image: ${{ steps.image.outputs.digest }}

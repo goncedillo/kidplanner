@@ -53,7 +53,7 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 
 T11 changes GitHub Actions only. It does not apply infrastructure, run migrations, enable runtime secrets or configure a custom domain (D-24, D-25).
 
-- **Infrastructure:** pin OpenTofu 1.13.11, use the committed lockfile, never `init -upgrade` in CI (D-27, D-28). Forks get only credential-free format and backend-disabled validation (D-42). Trusted PR plans need a protected environment and a read-only plan identity (T11.3, blocked). Main apply needs `production` approval and a separate apply identity (T11.3, blocked).
+- **Infrastructure:** pin OpenTofu 1.13.11, use the committed lockfile, never `init -upgrade` in CI (D-27, D-28). Forks get only credential-free format and backend-disabled validation (D-42). Trusted PR plans use the protected `infra-plan` environment and a read-only plan identity; main apply uses `production` approval and a separate apply identity (T11.3). The bootstrap identities must still be applied manually by the owner before cloud workflows can run.
 - **Web:** on `main` and approved `workflow_dispatch`, Nx build with `VITE_API_URL=https://kidplanner-api-rj6udkkfjq-no.a.run.app`, then Wrangler with Cloudflare secrets scoped to the deploy step from `production` (D-20, D-21, D-23, D-25). The redundant root `deploy:web` script is removed because Wrangler is not a dev dependency and the documented deployment path already uses CI.
 - **API:** build and push to the `kidplanner` Artifact Registry in `europe-southwest1`; deploy the digest to Cloud Run `kidplanner-api` via WIF using `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` (D-08, D-25, D-26). Manual migration evidence must be the successful latest attempt for that run.
 - **Ordering:** `migrate.yml` uses the single `migrate-main` concurrency group with cancellation disabled (D-18), serializing migrations across `main` commits. GitHub concurrency keeps at most one pending run and replaces an older pending run with a newer one; the running migration is not cancelled. The API release gate still requires migration evidence for the exact release SHA, so a superseded pending migration cannot authorize that commit. Web and API releases remain serialized in the separate `production-release` group with cancellation disabled. Failed, cancelled, skipped, missing or stale evidence blocks deploy. T11 wires this but does not execute a migration.
@@ -66,7 +66,7 @@ T11 changes GitHub Actions only. It does not apply infrastructure, run migration
 - Repository: `goncedillo/kidplanner`. WIF accepts only `refs/heads/main` with environment `production` (apply and deploy); same-repo PRs use a separate plan environment; forks get no credentials (D-42).
 - The plan identity may read `NEON_API_KEY` and the Cloudflare token only inside the protected plan environment, and only for same-repo PRs.
 - API deployment uses a dedicated service account, separate from plan and apply identities. `kidplanner-ci` is not reused.
-- Implementation of identities and bindings (`infra/bootstrap/`) is pending (T11.3, T11.6); applying it is manual (D-24).
+- Identities and bindings are implemented in `infra/bootstrap/` (T11.3, T11.6); applying them remains a manual owner step (D-24). The `infra-plan` environment must be created as a protected environment, and production `GCP_SERVICE_ACCOUNT` must reference `kidplanner-api-deploy` by name.
 
 ## Secrets model
 

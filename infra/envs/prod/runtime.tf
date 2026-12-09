@@ -6,8 +6,9 @@ data "google_project" "prod" {
   project_id = var.gcp_project_id
 }
 
-data "google_service_account" "ci" {
-  account_id = "kidplanner-ci"
+data "google_service_account" "api_deploy" {
+  project    = var.gcp_project_id
+  account_id = "kidplanner-api-deploy"
 }
 
 resource "google_project_service" "runtime" {
@@ -142,27 +143,28 @@ resource "google_secret_manager_secret_iam_member" "api_reads" {
   member    = "serviceAccount:${google_service_account.api_runtime.email}"
 }
 
-# CI deploys revisions: push images, deploy the service, act as the runtime SA (D-25, D-26).
-resource "google_artifact_registry_repository_iam_member" "ci_push" {
+# T11.6: CI has separate, scoped permissions to release the API; it cannot administer IAM
+# or infrastructure (D-25, D-26).
+resource "google_artifact_registry_repository_iam_member" "api_deploy_push" {
   project    = var.gcp_project_id
   location   = var.gcp_region
   repository = google_artifact_registry_repository.images.name
   role       = "roles/artifactregistry.writer"
-  member     = "serviceAccount:${data.google_service_account.ci.email}"
+  member     = "serviceAccount:${data.google_service_account.api_deploy.email}"
 }
 
-resource "google_cloud_run_v2_service_iam_member" "ci_deploy" {
+resource "google_cloud_run_v2_service_iam_member" "api_deploy_service" {
   project  = var.gcp_project_id
   location = var.gcp_region
   name     = google_cloud_run_v2_service.api.name
   role     = "roles/run.developer"
-  member   = "serviceAccount:${data.google_service_account.ci.email}"
+  member   = "serviceAccount:${data.google_service_account.api_deploy.email}"
 }
 
-resource "google_service_account_iam_member" "ci_act_as_runtime" {
+resource "google_service_account_iam_member" "api_deploy_act_as_runtime" {
   service_account_id = google_service_account.api_runtime.name
   role               = "roles/iam.serviceAccountUser"
-  member             = "serviceAccount:${data.google_service_account.ci.email}"
+  member             = "serviceAccount:${data.google_service_account.api_deploy.email}"
 }
 
 # D-08 / T01: budget alert 5 EUR per month, alert at 90% of spend.

@@ -1,5 +1,6 @@
-# T04: Workload Identity Federation for GitHub Actions (D-26).
-# No service account JSON keys. Only goncedillo/kidplanner, environment production.
+# T04/T11.3/T11.6: Workload Identity Federation for GitHub Actions (D-26, D-42).
+# No service account JSON keys. The repository, environment and ref are checked by the
+# provider, then narrowed again on every service-account binding.
 
 resource "google_iam_workload_identity_pool" "github" {
   project                   = var.gcp_project_id
@@ -23,24 +24,118 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.ref"         = "assertion.ref"
   }
 
-  attribute_condition = "assertion.repository == '${var.github_repository}' && assertion.environment == '${var.github_environment}'"
+  # D-42: production is main-only; trusted PR plans use a separate protected environment.
+  attribute_condition = "assertion.repository == '${var.github_repository}' && ((assertion.environment == '${var.github_environment}' && assertion.ref == 'refs/heads/main') || (assertion.environment == 'infra-plan' && assertion.ref.startsWith('refs/pull/')))"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
   }
 }
 
-resource "google_service_account" "ci" {
+locals {
+  # The provider condition narrows these environment-scoped principals to the accepted ref.
+  wif_production_principal = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.environment/${var.github_environment}"
+  wif_plan_principal       = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.environment/infra-plan"
+}
+
+resource "google_service_account" "tf_plan" {
   project      = var.gcp_project_id
-  account_id   = "kidplanner-ci"
-  display_name = "KidPlanner CI (GitHub Actions)"
-  description  = "Impersonated by GitHub Actions through WIF. Project roles are granted per slice (D-26)."
+  account_id   = "kidplanner-tf-plan"
+  display_name = "KidPlanner OpenTofu plan"
+  description  = "Read-only infrastructure planning identity for trusted pull requests (D-26, D-42)."
 
   depends_on = [google_project_service.required]
 }
 
-resource "google_service_account_iam_member" "ci_wif_user" {
-  service_account_id = google_service_account.ci.name
+resource "google_service_account" "tf_apply" {
+  project      = var.gcp_project_id
+  account_id   = "kidplanner-tf-apply"
+  display_name = "KidPlanner OpenTofu apply"
+  description  = "Manual-approval infrastructure apply identity for main (D-24, D-26)."
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_service_account" "api_deploy" {
+  project      = var.gcp_project_id
+  account_id   = "kidplanner-api-deploy"
+  display_name = "KidPlanner API deploy"
+  description  = "Pushes API images and deploys the kidplanner-api service for main (D-25, D-26)."
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_service_account_iam_member" "tf_plan_wif_user" {
+  service_account_id = google_service_account.tf_plan.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+  # Workflow/PR trust is additionally guarded by the provider condition and protected infra-plan environment.
+  member = local.wif_plan_principal
+}
+
+resource "google_service_account_iam_member" "tf_apply_wif_user" {
+  service_account_id = google_service_account.tf_apply.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = local.wif_production_principal
+}
+
+resource "google_service_account_iam_member" "api_deploy_wif_user" {
+  service_account_id = google_service_account.api_deploy.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = local.wif_production_principal
+}
+
+# Plan reads project metadata and configured IAM state during refresh, but cannot mutate either.
+resource "google_project_iam_member" "tf_plan_viewer" {
+  project = var.gcp_project_id
+  role    = "roles/viewer"
+  member  = "serviceAccount:${google_service_account.tf_plan.email}"
+}
+
+# Plan only reads the versioned OpenTofu state; no write or delete capability is granted.
+resource "google_storage_bucket_iam_member" "tf_plan_state_reader" {
+  bucket = google_storage_bucket.tofu_state.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.tf_plan.email}"
+}
+
+# Apply manages only the runtime resource classes owned by infra/envs/prod. These predefined
+# roles are project-scoped because the provider resources and APIs are also project-scoped.
+resource "google_project_iam_member" "tf_apply_roles" {
+  for_each = toset([
+    # Creates and updates the Docker repository and repository IAM configuration.
+    "roles/artifactregistry.admin",
+    # Manages the production Cloud Run service and its service-level IAM policy.
+    "roles/run.admin",
+    # Manages Secret Manager secret containers and their secret-level IAM policies.
+    "roles/secretmanager.admin",
+    # Enables the APIs declared by infra/envs/prod.
+    "roles/serviceusage.serviceUsageAdmin",
+    # Reads project metadata needed by runtime configuration and billing budget planning.
+    "roles/browser",
+  ])
+
+  project = var.gcp_project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.tf_apply.email}"
+}
+
+# Apply creates/manages the dedicated API runtime service account and its scoped grants.
+resource "google_project_iam_member" "tf_apply_service_account_admin" {
+  project = var.gcp_project_id
+  role    = "roles/iam.serviceAccountAdmin"
+  member  = "serviceAccount:${google_service_account.tf_apply.email}"
+}
+
+# Apply manages the monthly project billing budget declared in infra/envs/prod.
+resource "google_billing_account_iam_member" "tf_apply_budget_admin" {
+  billing_account_id = var.billing_account
+  role               = "roles/billing.costsManager"
+  member             = "serviceAccount:${google_service_account.tf_apply.email}"
+}
+
+# Apply updates its bootstrap-owned state in GCS after owner approval.
+resource "google_storage_bucket_iam_member" "tf_apply_state_writer" {
+  bucket = google_storage_bucket.tofu_state.name
+  role   = "roles/storage.objectUser"
+  member = "serviceAccount:${google_service_account.tf_apply.email}"
 }
