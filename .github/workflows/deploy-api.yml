@@ -34,12 +34,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Recheck migration evidence
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           MIGRATION_RUN_ID: ${{ inputs.migration_run_id }}
         with:
           script: |
             let run = context.payload.workflow_run;
+            let latestAttempt = run?.run_attempt;
             if (context.eventName === 'workflow_dispatch') {
               const runId = Number(process.env.MIGRATION_RUN_ID);
               if (!Number.isInteger(runId) || runId <= 0) {
@@ -52,6 +53,15 @@ jobs:
                 run_id: runId,
               });
               run = response.data;
+              const attempts = await github.rest.actions.listWorkflowRunAttempts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runId,
+              });
+              latestAttempt = Math.max(
+                ...attempts.data.workflow_runs.map((attempt) => attempt.run_attempt),
+                run.run_attempt,
+              );
             }
             if (
               !run ||
@@ -59,7 +69,8 @@ jobs:
               run.event !== 'push' ||
               run.head_branch !== 'main' ||
               run.conclusion !== 'success' ||
-              run.head_sha !== context.sha
+              run.head_sha !== context.sha ||
+              (context.eventName === 'workflow_dispatch' && run.run_attempt !== latestAttempt)
             ) {
               core.setFailed('Migration evidence does not match a successful push for this exact main SHA');
             }
