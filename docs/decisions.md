@@ -57,7 +57,7 @@ Rules:
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
 | [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | proposed           |
-| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans) | Credential boundaries for infrastructure PR plans | proposed |
+| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | proposed           |
 
 ---
 
