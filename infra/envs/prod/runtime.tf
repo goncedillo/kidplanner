@@ -63,6 +63,34 @@ resource "google_cloud_run_v2_service" "api" {
     containers {
       # Placeholder until CI deploys the first image (D-25).
       image = "us-docker.pkg.dev/cloudrun/container/hello"
+
+      env {
+        name  = "BETTER_AUTH_URL"
+        value = "https://kidplanner-api-rj6udkkfjq-no.a.run.app"
+      }
+
+      env {
+        name  = "FRONTEND_ORIGIN"
+        value = var.frontend_origin
+      }
+
+      env {
+        name  = "TEM_ENDPOINT"
+        value = var.tem_endpoint
+      }
+
+      dynamic "env" {
+        for_each = var.enable_runtime_secrets ? local.runtime_secrets : toset([])
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.runtime[env.key].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
     }
   }
 
@@ -83,7 +111,10 @@ locals {
     "DATABASE_URL",
     "DIRECT_DATABASE_URL",
     "BETTER_AUTH_SECRET",
-    "TEM_API_KEY",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "TEM_SECRET_KEY",
+    "TEM_SENDER_EMAIL",
   ])
 }
 
@@ -163,4 +194,9 @@ resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
   name     = google_cloud_run_v2_service.api.name
   role     = "roles/run.invoker"
   member   = "allUsers"
+}
+
+output "api_url" {
+  description = "Cloud Run service URL (D-23)."
+  value       = google_cloud_run_v2_service.api.uri
 }

@@ -94,3 +94,28 @@ pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
 ```
 
 The Cloudflare API token must be scoped to the Workers/Pages deploy permission for this account. Do not commit the token. The generated `*.workers.dev` origin is recorded in the spec after the first real deploy.
+
+## Runtime secrets and config (T09, D-20, D-23, D-26, D-29)
+
+Secret containers exist in GCP Secret Manager (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TEM_SECRET_KEY`, `TEM_SENDER_EMAIL`). Values are not stored in infra state.
+
+Load values manually (example for one secret; repeat for each):
+
+```bash
+printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --data-file=- --project kidplanner-prod
+```
+
+Required values:
+- `DATABASE_URL`: pooled Neon connection string (API runtime).
+- `DIRECT_DATABASE_URL`: direct Neon connection string (migrations/ops).
+- `BETTER_AUTH_SECRET`: random secret (do not reuse across environments).
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: Google OAuth client for the real frontend origin.
+- `TEM_SECRET_KEY` / `TEM_SENDER_EMAIL`: Scaleway TEM.
+
+After all versions exist, enable wiring in Cloud Run and review the plan:
+
+```bash
+tofu -chdir=infra/envs/prod plan -var enable_runtime_secrets=true ...
+```
+
+Set `frontend_origin` to the real `*.workers.dev` URL once deployed (T08). `BETTER_AUTH_URL` is currently the Cloud Run URL. CORS stays origin-locked in the API (D-23).

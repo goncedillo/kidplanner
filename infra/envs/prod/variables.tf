@@ -36,3 +36,21 @@ variable "api_max_instances" {
   type        = number
   default     = 3
 }
+
+variable "frontend_origin" {
+  description = "Allowed frontend origin for CORS and Better Auth (D-23). Replace when the workers.dev URL is known."
+  type        = string
+  default     = "http://localhost:4200"
+}
+
+variable "tem_endpoint" {
+  description = "Scaleway TEM endpoint (D-29)."
+  type        = string
+  default     = "https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails"
+}
+
+variable "enable_runtime_secrets" {
+  description = "Enable Cloud Run secret refs once all secret versions exist (T09). Keep false until values are loaded."
+  type        = bool
+  default     = false
+}
