@@ -51,7 +51,7 @@ The plan should show no changes. Do not commit `terraform.tfstate*` or the billi
 
 ## CI authentication (T04, D-26)
 
-`infra/bootstrap/wif.tf` creates a Workload Identity pool and GitHub OIDC provider restricted to `goncedillo/kidplanner` and the `production` environment, plus the CI service account `kidplanner-ci`. No JSON key is created. Project roles for CI are granted per slice (T07 onward).
+`infra/bootstrap/wif.tf` creates a Workload Identity pool and GitHub OIDC provider restricted to `goncedillo/kidplanner` and the approved environments. It also creates three dedicated identities: `kidplanner-tf-plan` for read-only infrastructure planning, `kidplanner-tf-apply` for apply operations, including the custom role `kidplanner_secret_container_admin` without direct secret value access, and `kidplanner-api-deploy` for API image pushes and Cloud Run deployment. No JSON key is created. The obsolete `kidplanner-ci` identity was deleted by owner decision on 2026-12-10 (D-42) and is not to be reused.
 
 Store these values as GitHub Environment `production` variables (not secrets; they are identifiers):
 
@@ -74,7 +74,7 @@ Connection URIs contain passwords. They are not exposed as outputs yet; moving t
 
 ## GCP runtime (T07, D-08, D-24, D-25)
 
-`infra/envs/prod/runtime.tf` creates the Artifact Registry repository `kidplanner`, the Cloud Run service `kidplanner-api` (`europe-southwest1`, `min=0`, `max=3`), the runtime service account `kidplanner-api`, the Secret Manager containers (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `TEM_API_KEY`, without values), IAM for CI (`kidplanner-ci`) and the monthly budget (5 EUR, alert at 90%).
+`infra/envs/prod/runtime.tf` creates the Artifact Registry repository `kidplanner`, the Cloud Run service `kidplanner-api` (`europe-southwest1`, `min=0`, `max=3`), the runtime service account `kidplanner-api`, the Secret Manager containers without values, IAM for the dedicated `kidplanner-api-deploy` image/deploy identity, and the monthly budget (5 EUR, alert at 90%). The separate `kidplanner-tf-plan` and `kidplanner-tf-apply` identities manage read-only planning and infrastructure apply respectively; the apply identity uses `kidplanner_secret_container_admin` with no direct secret value access.
 
 The image field and the client metadata are ignored after creation: CI deploys revisions (D-25). The service starts with a public Google placeholder image until the first CI release.
 
