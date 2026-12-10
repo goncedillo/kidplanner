@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars locally (ignored by git) or pass TF_VAR_* values.
+# Do not commit real values or secrets.
+
+gcp_project_id = "kidplanner-prod"
+gcp_region     = "europe-southwest1"
+neon_org_id    = "org-xxxxxxxx"

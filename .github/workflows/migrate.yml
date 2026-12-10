@@ -4,31 +4,37 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'apps/api/migrations/**'
-      - 'apps/api/kysely.config.ts'
-      - 'pnpm-lock.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  # D-18: serialize all main migrations across commits.
+  group: migrate-main
+  cancel-in-progress: false
 
 jobs:
   migrate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
         with:
           version: 11.17.0
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Apply migrations before deploy
+      - name: Apply migrations before deploy (strict, D-41 closed)
         env:
           DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
         run: |
+          # D-18, D-25, D-41: no skip. Fail if the secret is missing.
           if [ -z "$DIRECT_DATABASE_URL" ]; then
-            echo "::warning::DIRECT_DATABASE_URL is not configured; skipping migrations (temporary infra debt, see D-41 / D-25)."
-            exit 0
+            echo "::error::DIRECT_DATABASE_URL is not configured in the production environment."
+            exit 1
           fi
           pnpm migrate:api

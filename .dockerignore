@@ -1,0 +1,15 @@
+.git
+.github
+.nx
+.env*
+node_modules
+**/node_modules
+**/dist
+**/out-tsc
+coverage
+*.log
+*.tfstate
+*.tfstate.*
+.terraform
+docs
+infra

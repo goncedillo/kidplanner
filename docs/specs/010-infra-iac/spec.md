@@ -1,6 +1,6 @@
 # Spec 010: Infrastructure as code (prod bootstrap)
 
-- **Status**: draft
+- **Status**: approved
 - **Date**: 2026-12-08
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: NFR-06, NFR-07, NFR-09
@@ -94,8 +94,24 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 
 - Screens: not applicable: infrastructure and deployment only.
 
+## Bootstrap inputs (T01)
+
+Non-secret inputs confirmed by the owner (2026-12-08):
+
+- GCP project: `kidplanner-prod` (existing project).
+- GCP billing account: confirmed by owner (stored outside the repo).
+- GCS state bucket: `kidplanner-infra-states`, location `europe-southwest1` (EU, private, versioned; D-24, NFR-06).
+- GitHub repo/environment: `goncedillo/kidplanner`, environment `production`.
+- Budget: 5 EUR/month, alert at 90%.
+- Cloud Run: `europe-southwest1`, `min-instances=0`, `max-instances=3` initial guardrail (low initial usage).
+- Neon: `aws-eu-central-1` (Frankfurt), Postgres 17, project/db/branch to be created by infra (provider gate D-28). API key stored outside the repo.
+- Cloudflare: account exists, no resources yet; Worker Static Assets `*.workers.dev`, scoped API token stored outside the repo.
+- OpenTofu: local version 1.13.11; `required_version` aligned to 1.13.11 (D-27 pinned 1.13.9; patch-level alignment, no behavior change).
+
+Generated origins (`*.run.app`, `*.workers.dev`) will be recorded when the services exist.
+
 ## Documentation impact
 
 - `requirements.md`: no ID changes (NFR-06/NFR-07/NFR-09 already cover this).
 - `domain-model.md`: no change.
-- `decisions.md`: D-41 closed by a follow-up change when migrations are strict; new ADR only if a concrete choice deviates (e.g. Neon provider fallback).
+- `decisions.md`: D-41 closed by a follow-up change when migrations are strict; new ADR only if a concrete choice deviates (e.g. Neon provider fallback). OpenTofu patch pin alignment recorded in this spec; escalate to ADR only if tool version policy changes.

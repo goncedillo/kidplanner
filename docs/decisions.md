@@ -57,6 +57,7 @@ Rules:
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
 | [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | proposed           |
+| [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 
 ---
 
@@ -370,7 +371,7 @@ Rules:
   - Cloudflare: scoped API token (DNS, Workers scripts, zone settings) stored as a GitHub secret.
   - Neon: API key stored as a GitHub secret, only if the Neon provider is used.
 - **Consequences**:
-  - CI runs `plan` on pull requests and `apply` on `main` behind a manual approval gate.
+  - CI runs `plan` on pull requests and `apply` on `main` behind a manual approval gate. D-42 narrows this PR-plan wording: only owner-actor, same-repository PRs receive a credentialed plan; forks and other actors receive credential-free checks only. D-26 remains accepted.
   - The Cloudflare token and the Neon API key are rotated manually. WIF credentials are short-lived.
 
 ## D-27: OpenTofu instead of Terraform
@@ -639,7 +640,7 @@ Rules:
 
 ## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
 
-- **Status**: proposed
+- **Status**: proposed (exit condition implemented 2026-12-08: strict migration in `migrate.yml`; closure waits for a controlled run with evidence, T06/T12)
 - **Date**: 2026-12-08
 - **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` does not exist yet, so the secret cannot be set now. This blocks/marks `main` as red even though there is nothing to migrate.
 - **Decision**:
@@ -652,3 +653,23 @@ Rules:
 - **Consequences**:
   - `main` stops failing for missing infra, but a real migration could be skipped if the secret is accidentally absent later. The warning and this ADR make the debt explicit.
   - Superseded/closed by the PR that restores strict migrations after infra is ready.
+
+## D-42: Credential boundaries for infrastructure PR plans
+
+- **Status**: accepted
+- **Date**: 2026-12-09
+- **Context**: D-26 calls for infrastructure plans on PRs, but code from forks cannot safely receive production WIF credentials or provider secrets. T11 (spec 010) needs CI for infra without exposing credentials.
+- **Decision**:
+  - Fork PRs run only credential-free checks (`tofu fmt -check`, backend-disabled `validate`). They never receive WIF, Cloudflare, Neon or other secrets.
+  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose `github.actor` is the owner (`goncedillo`), enforced by the literal `github.actor == 'goncedillo'` `if` comparison in `infra-plan.yml`. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the same owner account, `goncedillo`, before releasing credentials to a separately scoped read-only plan identity.
+  - Main `apply` uses a separate least-privilege apply identity. A plan job uploads the exact production plan as an artifact; an apply job behind manual approval of the `production` GitHub Environment downloads and applies only that plan (D-24, D-26).
+  - Untrusted PR code never runs under `pull_request_target`.
+- **Alternatives**:
+  - Full plan on every PR with secrets (rejected: exposes credentials to untrusted code).
+  - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
+- **Consequences**:
+  - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
+  - Narrows the unconditional PR-plan wording of D-26 to the owner-actor, same-repository case. D-26 and D-42 remain accepted.
+  - Owner acceptance of project-level IAM scope for the apply identity (single maintainer), recorded 2026-12-09: `roles/run.admin`, `roles/artifactregistry.admin` and `roles/iam.serviceAccountCreator` at project scope. Narrowing remains a later option; spec 010 `plan.md` cites this entry.
+  - Updated by owner decision on 2026-12-10: the apply identity uses the project-level custom role `kidplanner_secret_container_admin` instead of `roles/secretmanager.secretAdmin`, with exactly `secretmanager.secrets.create`, `secretmanager.secrets.get`, `secretmanager.secrets.list`, `secretmanager.secrets.update`, `secretmanager.secrets.delete`, `secretmanager.secrets.getIamPolicy` and `secretmanager.secrets.setIamPolicy`. It explicitly excludes `secretmanager.versions.access`, so the identity cannot read secret values directly. Known residual risk, accepted by the owner on 2026-12-10 (option A): `secretmanager.secrets.setIamPolicy` lets the identity grant itself `roles/secretmanager.secretAccessor` on a secret and then read its value. This path also existed with the replaced `secretmanager.secretAdmin`. Mitigations: the identity runs only from `main` with `production` approval, and the plan is reviewed before each apply. The bootstrap state was not moved.
+  - By owner decision on 2026-12-10, the obsolete `kidplanner-ci` service account was deleted and is not to be reused.
