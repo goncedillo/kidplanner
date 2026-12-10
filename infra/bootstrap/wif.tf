@@ -98,6 +98,25 @@ resource "google_storage_bucket_iam_member" "tf_plan_state_reader" {
   member = "serviceAccount:${google_service_account.tf_plan.email}"
 }
 
+# D-42: Secret Manager secretAdmin cannot be granted at project scope because GCP restricts
+# it to secret resources. This project custom role manages the seven secret containers without
+# granting secret value access (secretmanager.versions.access is intentionally excluded).
+resource "google_project_iam_custom_role" "secret_container_admin" {
+  project     = var.gcp_project_id
+  role_id     = "kidplanner_secret_container_admin"
+  title       = "KidPlanner Secret Container Admin"
+  description = "Creates and manages prod secret containers and IAM without reading secret values (D-42)."
+  permissions = [
+    "secretmanager.secrets.create",
+    "secretmanager.secrets.get",
+    "secretmanager.secrets.list",
+    "secretmanager.secrets.update",
+    "secretmanager.secrets.delete",
+    "secretmanager.secrets.getIamPolicy",
+    "secretmanager.secrets.setIamPolicy",
+  ]
+}
+
 # Apply manages only the runtime resource classes owned by infra/envs/prod.
 # Project scope is retained only where this graph has no supported narrower resource binding.
 resource "google_project_iam_member" "tf_apply_roles" {
@@ -108,10 +127,9 @@ resource "google_project_iam_member" "tf_apply_roles" {
     # Required for Cloud Run service creation and service IAM. run.developer alone cannot
     # replace the lifecycle/admin permissions used here; owner confirmation is required.
     "roles/run.admin",
-    # Required at project scope to create the runtime secret containers; secret-level bindings
-    # cannot authorize creation of secrets that do not exist yet. Accepted risk pending owner
-    # confirmation.
-    "roles/secretmanager.secretAdmin",
+    # Required at project scope to create and manage runtime secret containers before they exist.
+    # The custom role excludes every secret-version and value-access permission.
+    google_project_iam_custom_role.secret_container_admin.name,
     # The prod root creates kidplanner-api; service-account creation is project-scoped and cannot
     # be granted on a service account that does not exist yet.
     "roles/iam.serviceAccountCreator",
