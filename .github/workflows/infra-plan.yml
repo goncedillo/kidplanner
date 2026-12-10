@@ -42,6 +42,10 @@ jobs:
       - name: Create read-only infrastructure plan
         working-directory: infra/envs/prod
         env:
+          TF_VAR_gcp_project_id: 'kidplanner-prod'
+          TF_VAR_gcp_region: 'europe-southwest1'
+          TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
+          TF_VAR_billing_account: ${{ secrets.BILLING_ACCOUNT }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         # The plan identity has read-only state access, so no state lock is acquired.
