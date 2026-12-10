@@ -53,6 +53,8 @@ The plan should show no changes. Do not commit `terraform.tfstate*` or the billi
 
 `infra/bootstrap/wif.tf` creates a Workload Identity pool and GitHub OIDC provider restricted to `goncedillo/kidplanner` and the approved environments. It also creates three dedicated identities: `kidplanner-tf-plan` for read-only infrastructure planning, `kidplanner-tf-apply` for apply operations, including the custom role `kidplanner_secret_container_admin` without direct secret value access, and `kidplanner-api-deploy` for API image pushes and Cloud Run deployment. No JSON key is created. The obsolete `kidplanner-ci` identity was deleted by owner decision on 2026-12-10 (D-42) and is not to be reused.
 
+Credentialed PR plans are additionally limited to same-repository PRs targeting `main` whose `github.actor` is `goncedillo`. The `infra-plan` GitHub Environment must allow those PR refs and use the same `goncedillo` account as its required reviewer; the workflow keeps both the same-repository and owner-actor checks (D-42).
+
 Store these values as GitHub Environment `production` variables (not secrets; they are identifiers):
 
 - `GCP_WORKLOAD_IDENTITY_PROVIDER`: output `wif_provider`.

@@ -661,7 +661,7 @@ Rules:
 - **Context**: D-26 calls for infrastructure plans on PRs, but code from forks cannot safely receive production WIF credentials or provider secrets. T11 (spec 010) needs CI for infra without exposing credentials.
 - **Decision**:
   - Fork PRs run only credential-free checks (`tofu fmt -check`, backend-disabled `validate`). They never receive WIF, Cloudflare, Neon or other secrets.
-  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose `github.actor` is the owner (`gonzalocedillo`), enforced by the literal `github.actor == 'gonzalocedillo'` `if` comparison in `infra-plan.yml`. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the owner before releasing credentials to a separately scoped read-only plan identity.
+  - A credentialed `tofu plan` runs only for same-repository PRs to `main` whose `github.actor` is the owner (`goncedillo`), enforced by the literal `github.actor == 'goncedillo'` `if` comparison in `infra-plan.yml`. The `infra-plan` environment uses **No restriction** for deployment branches (PR refs are `refs/pull/N/merge`) and requires review by the same owner account, `goncedillo`, before releasing credentials to a separately scoped read-only plan identity.
   - Main `apply` uses a separate least-privilege apply identity. A plan job uploads the exact production plan as an artifact; an apply job behind manual approval of the `production` GitHub Environment downloads and applies only that plan (D-24, D-26).
   - Untrusted PR code never runs under `pull_request_target`.
 - **Alternatives**:
