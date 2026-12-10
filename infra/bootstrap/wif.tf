@@ -120,24 +120,24 @@ resource "google_project_iam_custom_role" "secret_container_admin" {
 # Apply manages only the runtime resource classes owned by infra/envs/prod.
 # Project scope is retained only where this graph has no supported narrower resource binding.
 resource "google_project_iam_member" "tf_apply_roles" {
-  for_each = toset([
+  for_each = {
     # Required for repository creation and repository IAM. Owner must confirm a narrower role
     # combination if GCP role validation shows this project-wide grant is avoidable.
-    "roles/artifactregistry.admin",
+    "roles/artifactregistry.admin" = "roles/artifactregistry.admin"
     # Required for Cloud Run service creation and service IAM. run.developer alone cannot
     # replace the lifecycle/admin permissions used here; owner confirmation is required.
-    "roles/run.admin",
+    "roles/run.admin" = "roles/run.admin"
     # Required at project scope to create and manage runtime secret containers before they exist.
     # The custom role excludes every secret-version and value-access permission.
-    google_project_iam_custom_role.secret_container_admin.name,
+    "kidplanner_secret_container_admin" = google_project_iam_custom_role.secret_container_admin.name
     # The prod root creates kidplanner-api; service-account creation is project-scoped and cannot
     # be granted on a service account that does not exist yet.
-    "roles/iam.serviceAccountCreator",
+    "roles/iam.serviceAccountCreator" = "roles/iam.serviceAccountCreator"
     # Enables the APIs declared by infra/envs/prod.
-    "roles/serviceusage.serviceUsageAdmin",
+    "roles/serviceusage.serviceUsageAdmin" = "roles/serviceusage.serviceUsageAdmin"
     # Reads project metadata needed by runtime configuration and billing budget planning.
-    "roles/browser",
-  ])
+    "roles/browser" = "roles/browser"
+  }
 
   project = var.gcp_project_id
   role    = each.value
