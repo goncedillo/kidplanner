@@ -49,6 +49,7 @@ jobs:
         env:
           TF_VAR_gcp_project_id: 'kidplanner-prod'
           TF_VAR_gcp_region: 'europe-southwest1'
+          TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
           TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
           TF_VAR_billing_account: ${{ secrets.BILLING_ACCOUNT }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
@@ -107,6 +108,7 @@ jobs:
         env:
           TF_VAR_gcp_project_id: 'kidplanner-prod'
           TF_VAR_gcp_region: 'europe-southwest1'
+          TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
           TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
           TF_VAR_billing_account: ${{ secrets.BILLING_ACCOUNT }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
