@@ -34,7 +34,7 @@ None (deployment/config only). CORS/trusted origins must include the real `*.wor
 
 - Neon Postgres 17 in Frankfurt (`aws-eu-central-1`) (D-07).
 - `DATABASE_URL` pooled for API; `DIRECT_DATABASE_URL` direct for migrations/backups (D-18).
-- Migrations continue via `kysely-ctl` in CI before deploy (D-25). D-41 skip removed once secret exists.
+- Migrations continue via `kysely-ctl` in CI before deploy (D-25). The D-41 skip was removed once the secret existed; strict migration is verified (D-41/T06).
 
 ## Frontend changes
 
@@ -43,7 +43,7 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 ## Slice plan
 
 1. **Bootstrap (manual, owner):** GCP project `kidplanner-prod`, billing, APIs, versioned private GCS state bucket (EU), local `tofu` apply. Credentials in personal secret manager.
-2. **Neon DB:** create prod DB (provider gate D-28). Capture pooled/direct URLs. Store `DIRECT_DATABASE_URL` in GitHub Environment `production` (+ later Secret Manager). PR to remove D-41 skip.
+2. **Neon DB:** created prod DB (provider gate D-28). Capture pooled/direct URLs. Store `DIRECT_DATABASE_URL` in GitHub Environment `production` (+ later Secret Manager). The D-41 skip was removed and strict migration was verified in T06.
 3. **GCP runtime:** Artifact Registry, Cloud Run (`europe-southwest1`, `min=0`, `max-instances` guardrail), Secret Manager, IAM, budgets, WIF for GitHub Actions.
 4. **Cloudflare web:** Worker Static Assets `*.workers.dev`, SPA fallback, CI deploy with wrangler; scoped API token.
 5. **Backups (spec 002):** R2 EU bucket + lifecycle 30d, `age` encryption, backup/restore workflows, WIF/SM integration.
@@ -60,7 +60,7 @@ Owner evidence required: on a recorded date, run `gcloud secrets versions list` 
 Owner rollout steps:
 
 1. Review the credentialed `infra-plan` output for the PR and confirm it enables only the intended secret references; do not run a plan with credentials from an offline coding session.
-2. Before merge, require `DIRECT_DATABASE_URL` in the GitHub Environment `production` (T06). D-41 remains proposed and T06 remains open. Merge the reviewed PR into `main`; this triggers `migrate.yml`, which uses the `production` environment and waits for production approval if required reviewers are configured, and `infra-apply.yml`. The database is empty per the owner; verify the actual migration result in the migration log.
+2. `DIRECT_DATABASE_URL` is configured in the GitHub Environment `production`, and T06/D-41 are closed with controlled migration evidence. Merge reviewed changes into `main`; this triggers `migrate.yml`, which uses the `production` environment and waits for production approval if required reviewers are configured, and `infra-apply.yml`. The database was empty per the owner when the controlled T06 migration was recorded; verify subsequent migration results in the migration log.
 3. Approve the production environment for the `infra-apply.yml` plan job and again for the apply job, which applies only the `prod.tfplan` artifact produced by the plan job.
 4. Deploy the web origin before replacing the `frontend_origin` placeholder in a later reviewed change.
 
@@ -115,7 +115,7 @@ The direct runtime dependencies (`better-auth`, `express`, `kysely`, `pg`) appea
 
 - D-28: `kislerdm/neon` provider compatibility with OpenTofu; gate with `init/plan`, fallback to manual Neon + TF only for provider.
 - No domain: TEM sender/domain verification and Google OAuth authorized origins need concrete `*.workers.dev` / `*.run.app` values; confirm before smoke test.
-- `DIRECT_DATABASE_URL` currently absent (D-41): must not be forgotten after Neon creation.
+- `DIRECT_DATABASE_URL` is configured and the D-41 strict-migration closure is evidenced in T06; protect the production secret from accidental removal.
 - Cloud Run cold starts (`min=0`) vs latency; revisit only if needed.
 - GitHub Actions scheduled workflow inactivity (60 days) affects backup workflow (D-19).
 - State/secret leakage: never commit tfstate, tfvars with secrets, or keys. Secret payloads are not created in OpenTofu; the Neon resource/provider and plan may still leave API responses or plan metadata in protected state/plan artifacts, so the plan identity has read access to that residual risk. Sensitive bootstrap outputs are marked sensitive and must be read explicitly by the owner. Production secret values remain out of state and are loaded through GCP Secret Manager/GitHub Environment controls in T09.
@@ -124,7 +124,7 @@ The direct runtime dependencies (`better-auth`, `express`, `kysely`, `pg`) appea
 ## Rollout
 
 1. Manual bootstrap (GCP project/bucket/WIF).
-2. Neon + secrets + remove D-41 skip (verify migrate workflow).
+2. Neon + secrets + remove D-41 skip (completed; controlled migration verified in T06).
 3. Deploy API to Cloud Run; smoke `/health`.
 4. Deploy web to Workers; smoke sign-in page load + CORS.
 5. Configure R2 backups + restore drill.
