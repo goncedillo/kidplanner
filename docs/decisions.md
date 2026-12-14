@@ -37,9 +37,9 @@ Rules:
 | [D-18](#d-18-data-access-without-orm)                                      | Data access without ORM                                      | accepted           |
 | [D-19](#d-19-database-backups)                                             | Database backups                                             | accepted           |
 | [D-20](#d-20-portability-rules)                                            | Portability rules                                            | accepted           |
-| [D-21](#d-21-frontend-hosting)                                             | Frontend hosting                                             | accepted           |
-| [D-22](#d-22-dns-and-tls)                                                  | DNS and TLS                                                  | accepted           |
-| [D-23](#d-23-api-url-without-custom-domain)                                | API URL without custom domain                                | accepted           |
+| [D-21](#d-21-frontend-hosting)                                             | Frontend hosting                                             | superseded by D-43 |
+| [D-22](#d-22-dns-and-tls)                                                  | DNS and TLS                                                  | superseded by D-43 |
+| [D-23](#d-23-api-url-without-custom-domain)                                | API URL without custom domain                                | superseded by D-43 |
 | [D-24](#d-24-infrastructure-as-code)                                       | Infrastructure as code                                       | accepted           |
 | [D-25](#d-25-boundary-between-infrastructure-and-releases)                 | Boundary between infrastructure and releases                 | accepted           |
 | [D-26](#d-26-ci-authentication-without-long-lived-keys)                    | CI authentication without long-lived keys                    | accepted           |
@@ -58,6 +58,8 @@ Rules:
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
 | [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | accepted           |
 | [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
+| [D-43](#d-43-production-domains-and-public-urls)                           | Production domains and public URLs                           | accepted           |
+| [D-44](#d-44-backup-runner-and-transient-dump-storage)                     | Backup runner and transient dump storage                     | accepted           |
 
 ---
 
@@ -311,29 +313,29 @@ Rules:
 
 ## D-21: Frontend hosting
 
-- **Status**: accepted
+- **Status**: superseded by D-43
 - **Decision**: the PWA is deployed as static assets on Cloudflare Workers (Workers Static Assets) with `not_found_handling = "single-page-application"`.
 - **Alternatives**:
   - Cloudflare Pages: same free tier and Git integration; Cloudflare documents Workers as the primary platform for new projects.
   - Firebase Hosting: 10 GB of transfer per month in the free tier; the site is disabled after that.
   - Vercel or Netlify: viable, but adds a platform we do not otherwise need.
-- **Consequences**: requests for static files are free and unlimited. Only requests that run Worker code count toward the Workers free quota. No Worker code is needed for the SPA.
+- **Consequences**: requests for static files are free and unlimited. Only requests that run Worker code count toward the Workers free quota. No Worker code is needed for the SPA. D-43 supersedes the implicit `*.workers.dev` public-hostname choice: the custom domain is `my.kidplanner.app`, while the generated `workers.dev` hostname remains only as a fallback.
 
 ## D-22: DNS and TLS
 
-- **Status**: accepted
+- **Status**: superseded by D-43
 - **Decision**: the domain's DNS zone is managed in Cloudflare. TLS certificates are issued and renewed automatically: Cloudflare for the frontend hostname, Google for `*.run.app`.
-- **Consequences**: no certificates are managed by hand. Registration of the domain is an annual cost only.
+- **Consequences**: no certificates are managed by hand. Registration of the domain is an annual cost only. D-43 records the owned production hostnames and the TLS/DNS verification steps that replace the `*.run.app` assumption.
 
 ## D-23: API URL without custom domain
 
-- **Status**: accepted
+- **Status**: superseded by D-43
 - **Decision**: the web app calls the API at the Cloud Run `*.run.app` URL, configured at build time. CORS allows only the frontend origin. Authentication uses an `Authorization` header, not cross-site cookies.
 - **Alternatives** (only if a custom API domain is needed later):
   - Global external Application Load Balancer with a serverless NEG (roughly 18 USD per month base cost).
   - Firebase Hosting rewrite of `/api/**` to Cloud Run (same origin, but 10 GB transfer limit and Firebase terms).
   - Cloud Run domain mapping: rejected; preview only and not available in Madrid.
-- **Consequences**: no load balancer in the first version. Cloudflare proxying in front of `run.app` is not possible without one of the alternatives above.
+- **Consequences**: no load balancer in the first version. Cloudflare proxying in front of `run.app` is not possible without one of the alternatives above. D-43 supersedes this public URL and changes the custom-domain direction while retaining Cloud Run as the API runtime.
 
 ## D-24: Infrastructure as code
 
@@ -674,3 +676,44 @@ Rules:
   - Updated by owner decision on 2026-12-10: the apply identity uses the project-level custom role `kidplanner_secret_container_admin` instead of `roles/secretmanager.secretAdmin`, with exactly `secretmanager.secrets.create`, `secretmanager.secrets.get`, `secretmanager.secrets.list`, `secretmanager.secrets.update`, `secretmanager.secrets.delete`, `secretmanager.secrets.getIamPolicy` and `secretmanager.secrets.setIamPolicy`. It explicitly excludes `secretmanager.versions.access`, so the identity cannot read secret values directly. Known residual risk, accepted by the owner on 2026-12-10 (option A): `secretmanager.secrets.setIamPolicy` lets the identity grant itself `roles/secretmanager.secretAccessor` on a secret and then read its value. This path also existed with the replaced `secretmanager.secretAdmin`. Mitigations: the identity runs only from `main` with `production` approval, and the plan is reviewed before each apply. The bootstrap state was not moved.
   - By owner decision on 2026-12-10, the obsolete `kidplanner-ci` service account was deleted and is not to be reused.
   - The apply identity receives `roles/iam.serviceAccountUser` only on the API runtime service account so it can set the Cloud Run service identity via `actAs`; this is not project-wide.
+
+## D-43: Production domains and public URLs
+
+- **Status**: accepted
+- **Date**: 2026-12-14
+- **Context**: the owner owns `kidplanner.app`. Production needs stable, branded HTTPS URLs rather than provider-generated hostnames, while retaining the free or near-free hosting design (D-08, D-21, D-22, D-23).
+- **Decision**:
+  - `kidplanner.app` is reserved for the future landing site. The web PWA is served at `https://my.kidplanner.app` through a Cloudflare Worker custom domain; the generated `workers.dev` URL remains only as a fallback and is not a configured auth origin.
+  - The API is served publicly at `https://api.kidplanner.app` while remaining hosted on Cloud Run in `europe-southwest1`. Prefer a Cloud Run domain mapping when it supports that region; otherwise use a Cloudflare-proxied CNAME to the Cloud Run URL. The owner must verify the selected approach for `europe-southwest1` with a documented DNS, TLS and HTTPS health check before enabling production traffic.
+  - Google OAuth authorized JavaScript origins are exactly `https://my.kidplanner.app` and `http://localhost:4200`. Production `frontend_origin` is `https://my.kidplanner.app`, `VITE_API_URL` is `https://api.kidplanner.app`, and `BETTER_AUTH_URL` is `https://api.kidplanner.app`.
+  - Cloudflare owns DNS for the zone and supplies or terminates the required certificates. No certificate is managed by hand.
+  - This decision supersedes D-21, D-22 and D-23 for public hostnames, TLS terminology and the previous `*.workers.dev` / `*.run.app` production URLs. Their accepted hosting choices remain useful history.
+- **Alternatives**:
+  - Keep provider-generated URLs: free and simpler, but inconsistent with the owned domain and the desired production identity.
+  - Add a global external Application Load Balancer: likely around USD 18 per month and unnecessary before a verified regional domain mapping or Cloudflare-proxied CNAME is shown to fail.
+  - Same-origin hosting rewrite: changes the CORS/auth boundary and adds routing complexity that the Bearer-token design does not require.
+- **Consequences**:
+  - The web and API continue to use different origins, so the Bearer-token flow and explicit production CORS/trusted origin remain required (D-09, D-10, D-23).
+  - OAuth and Better Auth configuration must be updated together with DNS and deployment configuration; localhost remains available only for local development.
+  - Owner actions are required to configure and verify the Cloudflare Worker custom domain, Google OAuth origins, `api.kidplanner.app` DNS and the regional Cloud Run custom-domain mechanism, plus TLS and `/health` checks.
+  - If a direct Cloud Run mapping is unavailable, the Cloudflare proxy path must be tested for Host forwarding, TLS, WebSocket/header behavior needed by the API, and avoid a redirect loop.
+
+## D-44: Backup runner and transient dump storage
+
+- **Status**: accepted
+- **Date**: 2026-12-14
+- **Context**: T10 needs a reproducible backup runner without self-hosted infrastructure. Backup dumps contain minors' data, must remain recoverable and EU-resident, and the project prioritizes free tiers (D-19, NFR-06, NFR-07, NFR-09).
+- **Decision**:
+  - The daily and monthly restore-test workflows run on GitHub-hosted runners (owner option A). No self-hosted backup runner is provisioned.
+  - `pg_dump` connects to Neon's direct endpoint. The workflow encrypts the dump with `age` on the runner before any upload; only encrypted objects are uploaded to a private Cloudflare R2 bucket with EU jurisdiction and a 30-day lifecycle rule. No unencrypted dump is uploaded as an artifact, cache entry, object or log.
+  - Temporary unencrypted files are removed immediately after encryption and are never intentionally retained. Workflow steps must avoid dump contents and secret values in logs, and the runner workspace is treated as ephemeral.
+  - The cost constraint is explicit: use GitHub-hosted and provider free tiers first, with no self-hosted runner cost or persistent compute for backups.
+- **Alternatives**:
+  - Self-hosted runner: more control over transient storage, but adds maintenance, fixed cost and security responsibility.
+  - Cloud Run Job plus Cloud Scheduler: portable in the future and avoids GitHub runner residency, but exceeds the initial zero-infrastructure-cost target.
+  - Upload before encryption: simpler, but violates the end-to-end protection intended for backup contents.
+- **Consequences**:
+  - The dump exists transiently in unencrypted form on GitHub-hosted infrastructure between `pg_dump` completion and `age` encryption. This residual risk is accepted because only the encrypted form is uploaded or retained, GitHub-hosted runner workspace is ephemeral, and the project avoids persistent runner infrastructure.
+  - Durable backup objects remain EU-resident in private R2; R2 is never given an unencrypted dump.
+  - The monthly restore test must use GitHub-hosted infrastructure and the same encryption/decryption controls, with evidence that unencrypted artifacts are absent.
+  - GitHub Actions inactivity and runner availability retain the caveats recorded in D-19; the owner must monitor scheduled workflows while preserving the free-tier-first constraint.
