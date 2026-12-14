@@ -49,9 +49,22 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 5. **Backups (spec 002):** R2 EU bucket + lifecycle 30d, `age` encryption, backup/restore workflows, WIF/SM integration.
 6. **Domain later:** Cloudflare DNS/TLS + origin/CORS updates (out of this slice).
 
+## Runtime secrets enablement (owner-approved)
+
+The owner approved option A: enable all seven runtime secrets in GCP Secret Manager through a reviewed PR. Each required secret now has an `ENABLED` version, so `enable_runtime_secrets` defaults to `true` and Cloud Run references only `latest` secret versions (D-20, D-26). No secret values are committed or written by OpenTofu.
+
+`frontend_origin` intentionally remains the localhost placeholder until the web origin exists after deployment. `api_max_instances` remains at the approved guardrail of 3.
+
+Owner rollout steps:
+
+1. Review the credentialed `infra-plan` output for the PR and confirm it enables only the intended secret references; do not run a plan with credentials from an offline coding session.
+2. Merge the reviewed PR into `main`. This triggers `migrate.yml` (the database is empty, so no data change is expected) and `infra-apply.yml`.
+3. Approve the production environment for the `infra-apply.yml` plan job and again for its exact-plan apply job.
+4. Deploy the web origin before replacing the `frontend_origin` placeholder in a later reviewed change.
+
 ## T11: CI and deployment automation
 
-T11 changes GitHub Actions only. It does not apply infrastructure, run migrations, enable runtime secrets or configure a custom domain (D-24, D-25).
+T11 changes GitHub Actions only. It does not apply infrastructure, run migrations, or configure a custom domain (D-24, D-25). Runtime secrets are enabled separately through the owner-approved reviewed-PR path above.
 
 - **Infrastructure:** pin OpenTofu 1.13.11, use the committed lockfile, never `init -upgrade` in CI (D-27, D-28). Forks get only credential-free format and backend-disabled validation in `infra-pr.yml` (D-42). Credentialed PR plans are limited by workflow `if` to same-repository PRs where `github.actor == 'goncedillo'`, the explicit single-owner check. The protected `infra-plan` environment has no deployment-branch restriction and relies on the owner required reviewer; its read-only plan identity receives no credentials before that gate. Main apply is split into plan and apply jobs that both use the `production` environment so their OIDC tokens satisfy the existing `environment == production` WIF condition on `main`. This intentionally requires production approval for the plan job and again for the apply job; a separate plan path was not added to avoid widening WIF trust. The apply job downloads and applies only the exact plan artifact uploaded by the plan job. The bootstrap identities must still be applied manually by the owner before cloud workflows can run.
 - **Web:** on `main` and approved `workflow_dispatch`, Nx build with `VITE_API_URL=https://kidplanner-api-rj6udkkfjq-no.a.run.app`, then Wrangler with Cloudflare secrets scoped to the deploy step from `production` (D-20, D-21, D-23, D-25). The redundant root `deploy:web` script is removed because Wrangler is not a dev dependency and the documented deployment path already uses CI.
