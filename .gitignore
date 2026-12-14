@@ -16,5 +16,13 @@ coverage
 playwright-report
 test-results
 
+# OpenTofu local and sensitive state
+**/.terraform/
+*.tfstate*
+*.tfvars
+!*.tfvars.example
+
 vite.config.*.timestamp*
 test-output
+
+.env.local
