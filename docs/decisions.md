@@ -56,7 +56,7 @@ Rules:
 | [D-38](#d-38-quota-failures-and-per-agent-model-switch)                    | Quota failures and per-agent model switch                    | proposed           |
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
-| [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | proposed           |
+| [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | accepted           |
 | [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 
 ---
@@ -640,19 +640,19 @@ Rules:
 
 ## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
 
-- **Status**: proposed (exit condition implemented 2026-12-08: strict migration in `migrate.yml`; closure waits for a controlled run with evidence, T06/T12)
+- **Status**: accepted (closed 2026-12-14 after controlled production migration evidence; T06)
 - **Date**: 2026-12-08
-- **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` does not exist yet, so the secret cannot be set now. This blocks/marks `main` as red even though there is nothing to migrate.
+- **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` did not exist when this temporary workaround was chosen, so the secret could not be set then.
 - **Decision**:
-  - Temporarily skip the migration step when `DIRECT_DATABASE_URL` is empty, emitting a GitHub Actions warning (option B, chosen 2026-12-08).
-  - This is infra debt, not the target state. The skip MUST be removed once the Neon prod database exists and `DIRECT_DATABASE_URL` is configured in the `production` environment (D-18, D-25, D-26).
-  - Exit condition: revert the workflow to a strict migration command (`pnpm migrate:api`, failing when the secret is missing) and verify with a manual/controlled run.
+  - Temporarily skipped the migration step when `DIRECT_DATABASE_URL` was empty, emitting a GitHub Actions warning (option B, chosen 2026-12-08).
+  - This was infra debt, not the target state. The skip was removed once the Neon prod database existed and `DIRECT_DATABASE_URL` was configured in the `production` environment (D-18, D-25, D-26).
+  - Strict migration is now in place: `migrate.yml` runs `pnpm migrate:api` and fails when `DIRECT_DATABASE_URL` is empty.
 - **Alternatives**:
-  - Configure the secret now (A): correct, but blocked until infra exists.
+  - Configure the secret immediately (A): correct, but blocked until infra exists.
   - Keep failing and document only (C): keeps the signal but leaves `main` red.
 - **Consequences**:
-  - `main` stops failing for missing infra, but a real migration could be skipped if the secret is accidentally absent later. The warning and this ADR make the debt explicit.
-  - Superseded/closed by the PR that restores strict migrations after infra is ready.
+  - The temporary skip made `main` less strict while production infrastructure was unavailable, but the target state is restored and a missing secret now blocks migration.
+  - Closed on 2026-12-14 with owner-approved controlled production run 49246877884 (`Database migration`, conclusion `success`, head SHA `beeb51c`, dated 2026-12-14). Static verification of `.github/workflows/migrate.yml` confirms that the step fails when `DIRECT_DATABASE_URL` is empty and that the D-41 skip is removed. A live missing-secret run was intentionally not executed because `migrate.yml` runs only on `main` and would touch production; the owner accepted that residual risk.
 
 ## D-42: Credential boundaries for infrastructure PR plans
 
