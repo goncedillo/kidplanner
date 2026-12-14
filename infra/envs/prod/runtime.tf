@@ -53,6 +53,13 @@ resource "google_service_account_iam_member" "tf_apply_api_runtime_admin" {
   member             = "serviceAccount:${data.google_service_account.tf_apply.email}"
 }
 
+# Required so apply can set the Cloud Run service identity (actAs); scoped to the runtime SA only, not project-wide.
+resource "google_service_account_iam_member" "tf_apply_api_runtime_user" {
+  service_account_id = google_service_account.api_runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${data.google_service_account.tf_apply.email}"
+}
+
 resource "google_cloud_run_v2_service" "api" {
   project             = var.gcp_project_id
   name                = "kidplanner-api"
