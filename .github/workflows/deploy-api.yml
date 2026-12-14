@@ -80,8 +80,8 @@ jobs:
   deploy:
     name: Release API image
     needs: verify-migration
-    # Disabled until the owner validates the cloud identities and environment settings.
-    if: false
+    if: >-
+      needs.verify-migration.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -118,14 +118,24 @@ jobs:
           image="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REPOSITORY}/api:${IMAGE_TAG}"
           docker build -f apps/api/Dockerfile -t "$image" .
           docker push "$image"
-          digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$image")"
+          digest="$(gcloud artifacts docker images describe "$image" --format='value(image_summary.fully_qualified_digest)')"
+          test -n "$digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-      # google-github-actions/deploy-cloudrun v3
+      # D-25: Terraform ignores the Cloud Run image; CI owns the release revision.
       - name: Deploy API revision by immutable digest
-        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3
-        with:
-          project_id: ${{ env.GCP_PROJECT_ID }}
-          region: ${{ env.GCP_REGION }}
-          service: ${{ env.CLOUD_RUN_SERVICE }}
-          image: ${{ steps.image.outputs.digest }}
+        run: |
+          gcloud run deploy "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --image="${{ steps.image.outputs.digest }}" \
+            --quiet
+
+      - name: Smoke test the deployed health endpoint
+        run: |
+          service_url="$(gcloud run services describe "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.url)')"
+          status="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code}' "${service_url}/health")"
+          test "$status" = "200"
