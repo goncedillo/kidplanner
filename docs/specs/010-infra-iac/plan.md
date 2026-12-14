@@ -53,13 +53,15 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 
 The owner approved option A: enable all seven runtime secrets in GCP Secret Manager through a reviewed PR. Each required secret now has an `ENABLED` version, so `enable_runtime_secrets` defaults to `true` and Cloud Run references only `latest` secret versions (D-20, D-26). No secret values are committed or written by OpenTofu.
 
+Owner evidence required: on a recorded date, run `gcloud secrets versions list` for each of the seven names and retain evidence that an `ENABLED` version exists without exposing secret values.
+
 `frontend_origin` intentionally remains the localhost placeholder until the web origin exists after deployment. `api_max_instances` remains at the approved guardrail of 3.
 
 Owner rollout steps:
 
 1. Review the credentialed `infra-plan` output for the PR and confirm it enables only the intended secret references; do not run a plan with credentials from an offline coding session.
-2. Merge the reviewed PR into `main`. This triggers `migrate.yml` (the database is empty, so no data change is expected) and `infra-apply.yml`.
-3. Approve the production environment for the `infra-apply.yml` plan job and again for its exact-plan apply job.
+2. Before merge, require `DIRECT_DATABASE_URL` in the GitHub Environment `production` (T06). D-41 remains proposed and T06 remains open. Merge the reviewed PR into `main`; this triggers `migrate.yml`, which uses the `production` environment and waits for production approval if required reviewers are configured, and `infra-apply.yml`. The database is empty per the owner; verify the actual migration result in the migration log.
+3. Approve the production environment for the `infra-apply.yml` plan job and again for the apply job, which applies only the `prod.tfplan` artifact produced by the plan job.
 4. Deploy the web origin before replacing the `frontend_origin` placeholder in a later reviewed change.
 
 ## T11: CI and deployment automation

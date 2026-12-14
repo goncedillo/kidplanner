@@ -50,7 +50,7 @@ variable "tem_endpoint" {
 }
 
 variable "enable_runtime_secrets" {
-  description = "Enable Cloud Run secret refs once all secret versions exist (T09). Keep false until values are loaded."
+  description = "Defaults to true because all seven secret versions are ENABLED; setting false removes the Cloud Run secret references (T09)."
   type        = bool
   # Requires all referenced secret versions to exist (D-20, D-26).
   default = true
