@@ -80,8 +80,8 @@ jobs:
   deploy:
     name: Release API image
     needs: verify-migration
-    if: >-
-      needs.verify-migration.result == 'success' && github.ref == 'refs/heads/main'
+    # Enablement requires a separate owner-approved change after controlled T06/T12 evidence.
+    if: false
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -94,6 +94,51 @@ jobs:
       CLOUD_RUN_SERVICE: kidplanner-api
       IMAGE_TAG: ${{ github.sha }}
     steps:
+      - name: Recheck migration evidence after production approval
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          MIGRATION_RUN_ID: ${{ inputs.migration_run_id }}
+        with:
+          script: |
+            let run = context.payload.workflow_run;
+            if (context.eventName === 'workflow_dispatch') {
+              const runId = Number(process.env.MIGRATION_RUN_ID);
+              if (!Number.isInteger(runId) || runId <= 0) {
+                core.setFailed('migration_run_id must be a positive run ID');
+                return;
+              }
+              const response = await github.rest.actions.getWorkflowRun({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runId,
+              });
+              run = response.data;
+              const attempt = await github.rest.actions.getWorkflowRunAttempt({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runId,
+                attempt_number: run.run_attempt,
+              });
+              if (
+                attempt.data.conclusion !== run.conclusion ||
+                attempt.data.head_sha !== run.head_sha
+              ) {
+                core.setFailed('Latest migration attempt does not match the workflow run');
+                return;
+              }
+            }
+            if (
+              !run ||
+              run.name !== 'Database migration' ||
+              run.event !== 'push' ||
+              run.head_branch !== 'main' ||
+              run.conclusion !== 'success' ||
+              run.head_sha !== context.sha ||
+              context.ref !== 'refs/heads/main'
+            ) {
+              core.setFailed('Migration evidence does not match a successful push for this exact main SHA after approval');
+            }
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
@@ -106,8 +151,8 @@ jobs:
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           token_format: access_token
 
-      # google-github-actions/setup-gcloud v3
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      # google-github-actions/setup-gcloud v3.0.0
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.0
 
       - name: Configure Docker authentication for the regional registry
         run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
@@ -124,11 +169,13 @@ jobs:
 
       # D-25: Terraform ignores the Cloud Run image; CI owns the release revision.
       - name: Deploy API revision by immutable digest
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           gcloud run deploy "${CLOUD_RUN_SERVICE}" \
             --project="${GCP_PROJECT_ID}" \
             --region="${GCP_REGION}" \
-            --image="${{ steps.image.outputs.digest }}" \
+            --image="${IMAGE_DIGEST}" \
             --quiet
 
       - name: Smoke test the deployed health endpoint
@@ -137,5 +184,14 @@ jobs:
             --project="${GCP_PROJECT_ID}" \
             --region="${GCP_REGION}" \
             --format='value(status.url)')"
-          status="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code}' "${service_url}/health")"
-          test "$status" = "200"
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${service_url}/health" || true)"
+            if [ "$status" = "200" ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              sleep 10
+            fi
+          done
+          echo 'API health check did not return 200 after 5 attempts' >&2
+          exit 1
