@@ -80,8 +80,7 @@ jobs:
   deploy:
     name: Release API image
     needs: verify-migration
-    # Enablement requires a separate owner-approved change after controlled T06/T12 evidence.
-    if: false
+    if: needs.verify-migration.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     permissions:
