@@ -184,7 +184,7 @@ jobs:
             --region="${GCP_REGION}" \
             --format='value(status.url)')"
           for attempt in 1 2 3 4 5; do
-            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${service_url}/health" || true)"
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${service_url}/api/health" || true)"
             if [ "$status" = "200" ]; then
               exit 0
             fi
