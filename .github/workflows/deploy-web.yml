@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-release
+  group: web-release
   cancel-in-progress: false
 
 jobs:
