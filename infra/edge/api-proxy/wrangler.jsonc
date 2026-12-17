@@ -1,0 +1,14 @@
+{
+  "name": "kidplanner-api-edge",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "routes": [
+    {
+      "pattern": "api.kidplanner.app",
+      "custom_domain": true,
+    },
+  ],
+  "vars": {
+    "UPSTREAM_ORIGIN": "https://kidplanner-api-rj6udkkfjq-no.a.run.app",
+  },
+}

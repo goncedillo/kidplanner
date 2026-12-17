@@ -2,7 +2,7 @@
 
 - **Spec**: [spec.md](./spec.md)
 - **Status**: draft
-- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44
+- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44, D-45
 
 ## Technical approach
 
@@ -19,7 +19,7 @@ Each slice ends with its applicable checks green. Distinguish offline scaffold c
 - `apps/api`: Docker/runtime env contract only if needed; no provider SDKs.
 - `apps/web`: build-time `VITE_API_URL` / CORS origin alignment.
 - `libs/`: none expected.
-- `infra/`: new scaffold (bootstrap + modules + envs/prod).
+- `infra/`: new scaffold (bootstrap + modules + envs/prod) plus the `edge/api-proxy` Cloudflare Worker (D-45).
 - `.github/workflows/`: migrate strictness (D-41 close), deploy workflows, infra plan/apply.
 
 ## Domain model changes
@@ -47,7 +47,7 @@ No UI feature changes. Build/deploy config: API base URL and allowed origin.
 3. **GCP runtime:** Artifact Registry, Cloud Run (`europe-southwest1`, `min=0`, `max-instances` guardrail), Secret Manager, IAM, budgets, WIF for GitHub Actions.
 4. **Cloudflare web:** Worker Static Assets, SPA fallback, custom domain `my.kidplanner.app`, CI deploy with Wrangler, and a scoped API token. `workers.dev` is fallback only (D-21, D-43).
 5. **Backups (spec 002):** private R2 EU bucket + lifecycle 30d, direct-endpoint dumps and `age` encryption on a GitHub-hosted runner, backup/restore workflows and WIF/SM integration (D-44).
-6. **Production domains:** configure Cloudflare custom domains and DNS for `my.kidplanner.app` and `api.kidplanner.app`; verify the Cloud Run mapping option for `europe-southwest1`, falling back to a Cloudflare-proxied CNAME, then update origin/CORS/OAuth configuration (D-43).
+6. **API custom domain (T11.8/D-45):** Cloudflare Worker proxy at `api.kidplanner.app` forwards only `/api/` to the Cloud Run `run.app` origin, implementing the public hostname selected by D-43. The custom-domain attachment and deployment remain owner/CI operations; a free-tier Worker avoids Cloud Run domain mapping preview limits and load-balancer cost (D-43, D-45).
 
 ## Runtime secrets enablement (owner-approved)
 
@@ -78,6 +78,16 @@ T11 changes GitHub Actions only. It does not apply infrastructure, run migration
 - **Environment guard:** the GitHub Environment `production` deployment-branch custom policy must be restricted to `main`. This is a manual repository setting, required alongside workflow job guards so `workflow_dispatch` from another branch cannot reach production secrets; the owner must verify it before production use (D-25, D-26, NFR-07). The `infra-plan` environment deployment branches must be set to **No restriction**, because pull request runs use `refs/pull/N/merge` and GitHub environment branch policies cannot filter by PR source repository. Set the GitHub Environment required reviewers to the same owner account, `goncedillo`; same-repository and owner-actor trust are enforced only in the workflow `if`, not by an environment branch rule.
 - **Trust:** verify workflow identity, event, branch, conclusion, latest attempt and SHA before checkout or deploy; serialize production releases and recheck freshness after approval. Third-party actions in workflows that can receive production secrets are pinned to full commit SHAs with version comments. Mutable action tags elsewhere remain an accepted risk outside T11 scope and must be migrated to full SHAs when those workflows are next changed.
 - **Verification:** validate workflow syntax and conditions offline; test fork, trusted PR, approval, migration success/failure/skipped, missing and stale-SHA paths. Cloud checks stay pending until credentials and T06 evidence exist.
+
+### T11.8: API custom domain via edge proxy
+
+The API remains deployed to Cloud Run in Madrid. `infra/edge/api-proxy` is a separate Worker configuration that forwards only API paths from `api.kidplanner.app` to the Cloud Run `run.app` origin (D-45). It is outside `apps/`, keeps the upstream as a non-secret environment variable, and has pure Jest coverage with an injected fake fetch. No deployment or cloud configuration is performed by this implementation slice.
+
+Owner steps:
+
+1. In Cloudflare, add the custom domain `api.kidplanner.app` to the Worker named `kidplanner-api-edge`.
+2. Deploy `kidplanner-api-edge` from the future CI workflow with a scoped Cloudflare token; do not deploy it from a coding session.
+3. After release, smoke-test `https://api.kidplanner.app/api/health` and then update API consumer/CORS/OAuth origin configuration through reviewed changes as applicable.
 
 ## T11 identity decisions (2026-12-09)
 

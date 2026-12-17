@@ -39,8 +39,8 @@ Provision a reproducible `prod` environment (`kidplanner-prod`) so the database,
 ### Out of scope
 
 - A `dev` environment (later).
-- Custom domain and DNS zone (D-22 deferred until a domain exists).
-- Cloud Run custom domain mapping (D-23 keeps `*.run.app`).
+- Custom domains for the web and DNS-zone migration (D-43). The API edge-proxy custom domain is instead implemented by T11.8 under D-43 and D-45.
+- Cloud Run custom domain mapping (D-43 selects the public API hostname and D-45/T11.8 implement it through the Cloudflare Worker proxy rather than a Cloud Run mapping).
 - Application feature work (groups/children/tasks/etc.).
 - Marketing/analytics infrastructure.
 
