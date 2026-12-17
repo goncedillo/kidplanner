@@ -60,6 +60,7 @@ Rules:
 | [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 | [D-43](#d-43-production-domains-and-public-urls)                           | Production domains and public URLs                           | accepted           |
 | [D-44](#d-44-backup-runner-and-transient-dump-storage)                     | Backup runner and transient dump storage                     | accepted           |
+| [D-45](#d-45-api-custom-domain-through-a-cloudflare-worker-proxy)          | API custom domain through a Cloudflare Worker proxy          | accepted           |
 
 ---
 
@@ -717,3 +718,19 @@ Rules:
   - Durable backup objects remain EU-resident in private R2; R2 is never given an unencrypted dump.
   - The monthly restore test must use GitHub-hosted infrastructure and the same encryption/decryption controls, with evidence that unencrypted artifacts are absent.
   - GitHub Actions inactivity and runner availability retain the caveats recorded in D-19; the owner must monitor scheduled workflows while preserving the free-tier-first constraint.
+
+## D-45: API custom domain through a Cloudflare Worker proxy
+
+- **Status**: accepted
+- **Date**: 2026-12-17
+- **Context**: D-43 selects `api.kidplanner.app` as the public API hostname while retaining Cloud Run in `europe-southwest1`; D-23 records the earlier `*.run.app`-only direction and its cost/complexity constraints. Cloud Run domain mapping is preview-only and unavailable for the selected Madrid region, while D-44 independently records the accepted backup-runner decision. A global external Application Load Balancer would add a recurring cost that the owner rejected.
+- **Decision**: implementing the custom-domain direction established by D-43 while leaving D-44 unchanged, deploy the `infra/edge/api-proxy` Cloudflare Worker at `api.kidplanner.app` on the Workers free tier and forward every allowed request to `https://kidplanner-api-rj6udkkfjq-no.a.run.app`. `UPSTREAM_ORIGIN` is a non-secret Wrangler variable. The Worker changes only the origin, removes hop-by-hop and client `Host` headers, adds forwarding metadata, preserves method/body and the upstream status/headers (including `Set-Cookie`), exposes no request bodies or headers in logs, and rejects paths outside `/api/` with 404 before fetch.
+- **Alternatives**:
+  - Cloud Run domain mapping: rejected because it is preview-only and unavailable in Madrid.
+  - Global external Application Load Balancer plus serverless NEG: rejected because it has a recurring base cost.
+  - Keep `*.run.app` only: simple, but does not provide the requested API hostname.
+- **Consequences**:
+  - The API gains `https://api.kidplanner.app` without changing `apps/` or moving the Cloud Run service.
+  - Cloudflare is now an edge runtime component as well as DNS/static-asset host. The Worker configuration and pure proxy logic remain outside `apps/` and use the Workers free tier.
+  - Custom-domain attachment and deployment are owner/CI operational steps; this ADR does not perform a cloud write.
+  - D-23 is kept exactly as recorded on `main` (currently superseded by D-43); D-44 is unrelated and remains unchanged. D-45 records only the implementation of the D-43 custom-domain direction, cites D-43 and D-44 explicitly, supersedes nothing, and may later be revisited if Cloud Run domain mapping becomes generally available in Madrid or if paid load balancing is approved.

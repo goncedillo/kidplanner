@@ -7,8 +7,9 @@ This directory contains the OpenTofu configuration for durable production infras
 - `bootstrap/`: root for the GCP project APIs and remote-state bucket. It is applied rarely and manually.
 - `modules/`: reusable modules, one concern per module.
 - `envs/prod/`: production root with state isolated from bootstrap.
+- `edge/api-proxy/`: Cloudflare Worker proxy for `api.kidplanner.app`, forwarding only `/api/` to the Cloud Run origin (D-45).
 
-The scaffold intentionally creates no cloud resources. Bootstrap inputs and provider credentials are pending owner configuration.
+The OpenTofu scaffold intentionally creates no cloud resources. Worker deployment remains a release/owner operation. Bootstrap inputs and provider credentials are pending owner configuration.
 
 ## State, secrets, and credentials
 
@@ -96,6 +97,18 @@ pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
 ```
 
 The Cloudflare API token must be scoped to the Workers/Pages deploy permission for this account. Do not commit the token. The generated `*.workers.dev` origin is recorded in the spec after the first real deploy.
+
+## API edge proxy (T11.8, D-45)
+
+`edge/api-proxy/wrangler.jsonc` defines `kidplanner-api-edge` for the custom domain `api.kidplanner.app`. The non-secret `UPSTREAM_ORIGIN` points to the production Cloud Run `run.app` URL. The Worker forwards only `/api/` requests, removes hop-by-hop and client `Host` headers, sets `X-Forwarded-Host` and `X-Forwarded-Proto`, and returns the upstream response unchanged. It contains no logging of request bodies or headers.
+
+The pure forwarding behavior is tested in the `api-edge-proxy` Nx project:
+
+```bash
+pnpm nx test api-edge-proxy
+```
+
+Do not deploy from a coding session. The owner must add `api.kidplanner.app` as a custom domain to `kidplanner-api-edge` in Cloudflare and deploy from CI later with a scoped token.
 
 ## Runtime secrets and config (T09, D-20, D-23, D-26, D-29)
 
