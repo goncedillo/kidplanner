@@ -39,6 +39,7 @@ export async function forwardRequest(
   headers.set('x-forwarded-host', requestUrl.host);
   headers.set('x-forwarded-proto', requestUrl.protocol.slice(0, -1));
 
+  // Cloudflare Workers forwards the body without duplex; Node fetch needs duplex: 'half'.
   return fetcher(upstreamUrl, {
     method: request.method,
     headers,
