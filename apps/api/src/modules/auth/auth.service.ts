@@ -59,7 +59,7 @@ export function createBetterAuth(
   email: EmailTransport,
 ): BetterAuthInstance {
   return betterAuth({
-    ...(database ? { database } : {}),
+    ...(database ? { database: { db: database, type: 'postgres' } } : {}),
     appName: 'KidPlanner',
     secret: config.secret,
     baseURL: config.baseURL,
