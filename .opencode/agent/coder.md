@@ -31,6 +31,15 @@ permission:
     'git blame*': allow
     'git branch --list*': allow
     'git branch --show-current*': allow
+
+    'git add*': allow
+    'git commit*': allow
+    'git push*': allow
+    'git fetch*': allow
+    'git checkout*': allow
+    'git rebase*': ask
+    'rm -rf infra/edge': allow
+
     'gh pr view*': allow
     'gh pr list*': allow
     'gh pr diff*': allow
