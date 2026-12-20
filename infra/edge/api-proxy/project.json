@@ -1,7 +1,0 @@
-{
-  "name": "api-edge-proxy",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "projectType": "library",
-  "sourceRoot": "infra/edge/api-proxy/src",
-  "targets": {}
-}

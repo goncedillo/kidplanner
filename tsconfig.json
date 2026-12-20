@@ -14,9 +14,6 @@
     },
     {
       "path": "./apps/web-e2e"
-    },
-    {
-      "path": "./infra/edge/api-proxy"
     }
   ],
   "compilerOptions": {}
