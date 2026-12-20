@@ -1,11 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { forwardRequest } from './worker';
+import { FetchLike, forwardRequest } from './worker';
 
 describe('forwardRequest', () => {
   it.each(['/api/auth/session', '/api/health?ready=true'])(
     'allows the API path %s and rewrites only the origin',
     async (path) => {
-      const fetcher = jest.fn(async () => new Response(null, { status: 204 }));
+      const fetcher = jest.fn<FetchLike>(
+        async () => new Response(null, { status: 204 }),
+      );
 
       await forwardRequest(
         new Request(`https://api.kidplanner.app${path}`),
@@ -21,7 +23,9 @@ describe('forwardRequest', () => {
   );
 
   it('does not forward the client Host header', async () => {
-    const fetcher = jest.fn(async () => new Response(null, { status: 204 }));
+    const fetcher = jest.fn<FetchLike>(
+      async () => new Response(null, { status: 204 }),
+    );
     const request = new Request('https://api.kidplanner.app/api/health', {
       headers: { host: 'spoofed.example', authorization: 'Bearer token' },
     });
@@ -43,14 +47,17 @@ describe('forwardRequest', () => {
   });
 
   it('does not forward hop-by-hop connection headers', async () => {
-    const fetcher = jest.fn(async () => new Response(null, { status: 204 }));
+    const fetcher = jest.fn<FetchLike>(
+      async () => new Response(null, { status: 204 }),
+    );
     const request = new Request('https://api.kidplanner.app/api/health', {
       headers: {
-        connection: 'keep-alive',
+        connection: 'keep-alive, X-Trace-Hop',
         'keep-alive': 'timeout=5',
         'transfer-encoding': 'chunked',
         te: 'trailers',
         upgrade: 'websocket',
+        'x-trace-hop': 'sensitive',
       },
     });
 
@@ -68,6 +75,7 @@ describe('forwardRequest', () => {
       'transfer-encoding',
       'te',
       'upgrade',
+      'x-trace-hop',
     ]) {
       expect(headers.has(header)).toBe(false);
     }
@@ -82,7 +90,7 @@ describe('forwardRequest', () => {
     const response = await forwardRequest(
       new Request('https://api.kidplanner.app/api/auth/session'),
       'https://kidplanner-api-rj6udkkfjq-no.a.run.app',
-      jest.fn(async () => upstreamResponse),
+      jest.fn<FetchLike>(async () => upstreamResponse),
     );
 
     expect(response).toBe(upstreamResponse);
@@ -94,12 +102,10 @@ describe('forwardRequest', () => {
 
   it('preserves the request body', async () => {
     let forwardedBody = '';
-    const fetcher = jest.fn(
-      async (_input: RequestInfo | URL, init?: RequestInit) => {
-        forwardedBody = await new Response(init?.body).text();
-        return new Response(null, { status: 204 });
-      },
-    );
+    const fetcher = jest.fn<FetchLike>(async (_input, init) => {
+      forwardedBody = await new Response(init?.body).text();
+      return new Response(null, { status: 204 });
+    });
 
     await forwardRequest(
       new Request('https://api.kidplanner.app/api/tasks', {
@@ -118,7 +124,7 @@ describe('forwardRequest', () => {
   it.each(['/', '/api', '/health', '/robots.txt'])(
     'returns 404 without fetching for non-allowed path %s',
     async (path) => {
-      const fetcher = jest.fn(async () => new Response());
+      const fetcher = jest.fn<FetchLike>(async () => new Response());
 
       const response = await forwardRequest(
         new Request(`https://api.kidplanner.app${path}`),

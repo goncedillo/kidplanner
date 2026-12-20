@@ -4,5 +4,5 @@
     "lib": ["es2022", "dom", "dom.iterable", "webworker"],
     "types": ["jest", "node"]
   },
-  "include": ["src/**/*.spec.ts", "jest.config.cjs"]
+  "include": ["src/worker.ts", "src/**/*.spec.ts", "jest.config.cjs"]
 }

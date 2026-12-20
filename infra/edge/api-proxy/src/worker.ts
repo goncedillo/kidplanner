@@ -32,6 +32,11 @@ export async function forwardRequest(
   upstreamUrl.search = requestUrl.search;
 
   const headers = new Headers(request.headers);
+  const connectionHeaders = headers.get('connection');
+  headers.delete('connection');
+  for (const header of connectionHeaders?.split(',') ?? []) {
+    headers.delete(header.trim());
+  }
   for (const header of HOP_BY_HOP_HEADERS) {
     headers.delete(header);
   }
