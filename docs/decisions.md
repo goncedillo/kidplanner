@@ -61,7 +61,7 @@ Rules:
 | [D-43](#d-43-production-domains-and-public-urls)                           | Production domains and public URLs                           | accepted           |
 | [D-44](#d-44-backup-runner-and-transient-dump-storage)                     | Backup runner and transient dump storage                     | accepted           |
 | [D-45](#d-45-api-custom-domain-through-a-cloudflare-worker-proxy)          | API custom domain through a Cloudflare Worker proxy          | rejected           |
-| [D-46](#d-46-api-at-cloud-run-runapp-url-reinstates-d-23)                  | API at Cloud Run run.app URL (reinstates D-23)                | accepted           |
+| [D-46](#d-46-api-at-cloud-run-runapp-url-reinstates-d-23)                  | API at Cloud Run run.app URL (reinstates D-23)               | accepted           |
 
 ---
 
