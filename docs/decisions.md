@@ -60,6 +60,8 @@ Rules:
 | [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 | [D-43](#d-43-production-domains-and-public-urls)                           | Production domains and public URLs                           | accepted           |
 | [D-44](#d-44-backup-runner-and-transient-dump-storage)                     | Backup runner and transient dump storage                     | accepted           |
+| [D-45](#d-45-api-custom-domain-through-a-cloudflare-worker-proxy)          | API custom domain through a Cloudflare Worker proxy          | rejected           |
+| [D-46](#d-46-api-at-cloud-run-runapp-url-reinstates-d-23)                  | API at Cloud Run run.app URL (reinstates D-23)               | accepted           |
 
 ---
 
@@ -697,6 +699,7 @@ Rules:
   - OAuth and Better Auth configuration must be updated together with DNS and deployment configuration; localhost remains available only for local development.
   - Owner actions are required to configure and verify the Cloudflare Worker custom domain, Google OAuth origins, `api.kidplanner.app` DNS and the regional Cloud Run custom-domain mechanism, plus TLS and `/health` checks.
   - If a direct Cloud Run mapping is unavailable, the Cloudflare proxy path must be tested for Host forwarding, TLS, WebSocket/header behavior needed by the API, and avoid a redirect loop.
+  - The API custom-domain portion of this decision is superseded by D-46; the web domain and Google OAuth origins remain unchanged.
 
 ## D-44: Backup runner and transient dump storage
 
@@ -717,3 +720,36 @@ Rules:
   - Durable backup objects remain EU-resident in private R2; R2 is never given an unencrypted dump.
   - The monthly restore test must use GitHub-hosted infrastructure and the same encryption/decryption controls, with evidence that unencrypted artifacts are absent.
   - GitHub Actions inactivity and runner availability retain the caveats recorded in D-19; the owner must monitor scheduled workflows while preserving the free-tier-first constraint.
+
+## D-45: API custom domain through a Cloudflare Worker proxy
+
+- **Status**: rejected
+- **Date**: 2026-12-17
+- **Context**: D-43 selects `api.kidplanner.app` as the public API hostname while retaining Cloud Run in `europe-southwest1`; D-23 records the earlier `*.run.app`-only direction and its cost/complexity constraints. Cloud Run domain mapping is preview-only and unavailable for the selected Madrid region, while D-44 independently records the accepted backup-runner decision. A global external Application Load Balancer would add a recurring cost that the owner rejected.
+- **Rationale**: The edge-proxy approach is rejected because the NFR-06 EU processing boundary raised in review, plus the extra cost and complexity of operating another public edge component, outweigh the benefit of an API custom domain. On 2026-12-20 the owner chose option C: retain the Cloud Run `run.app` URL and reinstate D-23 through D-46.
+- **Decision**: implementing the custom-domain direction established by D-43 while leaving D-44 unchanged, deploy the `infra/edge/api-proxy` Cloudflare Worker at `api.kidplanner.app` on the Workers free tier and forward every allowed request to `https://kidplanner-api-rj6udkkfjq-no.a.run.app`. `UPSTREAM_ORIGIN` is a non-secret Wrangler variable. The Worker changes only the origin, removes hop-by-hop and client `Host` headers, adds forwarding metadata, preserves method/body and the upstream status/headers (including `Set-Cookie`), exposes no request bodies or headers in logs, and rejects paths outside `/api/` with 404 before fetch.
+- **Alternatives**:
+  - Cloud Run domain mapping: rejected because it is preview-only and unavailable in Madrid.
+  - Global external Application Load Balancer plus serverless NEG: rejected because it has a recurring base cost.
+  - Keep `*.run.app` only: simple, and selected in D-46 because it avoids the proxy boundary and operational overhead.
+- **Consequences**:
+  - The API does not gain `https://api.kidplanner.app`; D-46 defines the active Cloud Run URL.
+  - Cloudflare remains the DNS/static-asset host only. The proposed Worker configuration and proxy logic are not deployed.
+  - Custom-domain attachment and deployment are not owner/CI operational steps.
+  - D-23 is reinstated by D-46; D-44 is unrelated and remains unchanged. D-45 is retained as the rejected implementation direction for history.
+
+## D-46: API at Cloud Run run.app URL (reinstates D-23)
+
+- **Status**: accepted
+- **Date**: 2026-12-20
+- **Context**: D-45's proxy is rejected. Cloud Run domain mapping is preview-only and is not available in `europe-southwest1`, while a global external Application Load Balancer adds a fixed monthly fee.
+- **Decision**: reinstate D-23 and use `https://kidplanner-api-rj6udkkfjq-no.a.run.app` as the public API URL. Set `VITE_API_URL` and `BETTER_AUTH_URL` to that `run.app` URL; defer the API custom domain.
+- **Alternatives**:
+  - Cloudflare Worker proxy at `api.kidplanner.app`: rejected in D-45 because of the EU processing boundary, cost and complexity.
+  - Cloud Run domain mapping: unavailable for the selected region.
+  - Global external Application Load Balancer: adds a fixed monthly fee.
+- **Consequences**:
+  - The API remains directly on Cloud Run with no WAF beyond Google defaults.
+  - Public invocation remains configured with `allUsers` as `run.invoker`, as in D-23; authentication and authorization continue to be enforced by the API.
+  - CORS is limited to `https://my.kidplanner.app`. CORS is a browser boundary only, not a security boundary.
+  - The API custom domain remains deferred. A global load balancer can be reconsidered in the future if the budget allows.

@@ -8,7 +8,7 @@ This directory contains the OpenTofu configuration for durable production infras
 - `modules/`: reusable modules, one concern per module.
 - `envs/prod/`: production root with state isolated from bootstrap.
 
-The scaffold intentionally creates no cloud resources. Bootstrap inputs and provider credentials are pending owner configuration.
+The OpenTofu scaffold intentionally creates no cloud resources. Web Worker deployment remains a release/owner operation. Bootstrap inputs and provider credentials are pending owner configuration.
 
 ## State, secrets, and credentials
 
@@ -97,7 +97,7 @@ pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
 
 The Cloudflare API token must be scoped to the Workers/Pages deploy permission for this account. Do not commit the token. The generated `*.workers.dev` origin is recorded in the spec after the first real deploy.
 
-## Runtime secrets and config (T09, D-20, D-23, D-26, D-29)
+## Runtime secrets and config (T09, D-20, D-23, D-26, D-29, D-46)
 
 Secret containers exist in GCP Secret Manager (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TEM_SECRET_KEY`, `TEM_SENDER_EMAIL`). Values are not stored in infra state.
 
