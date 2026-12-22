@@ -760,7 +760,7 @@ Rules:
 - **Status**: accepted
 - **Date**: 2026-12-20
 - **Context**: D-43 makes `https://my.kidplanner.app` the web hostname served by the Cloudflare Worker `kidplanner-web`. The attachment of that custom domain was an untracked manual owner step in the Cloudflare dashboard. `apps/web/wrangler.jsonc` and `deploy-web.yml` do not create it, and `infra/` has no Cloudflare resource. The owner asked that this change be managed in infrastructure code.
-- **Decision**: manage the web custom domain in `infra/envs/prod` with the pinned provider `cloudflare/cloudflare` 5.28.1 (D-27) and the resource `cloudflare_workers_custom_domain`, with `hostname = "my.kidplanner.app"`, `service = "kidplanner-web"` and `environment = "production"`. The Cloudflare `account_id` and `zone_id` are non-secret inputs supplied as Terraform variables from GitHub Environment variables. The API token remains the existing `CLOUDFLARE_API_TOKEN` secret (D-26). The `workers.dev` fallback is unchanged.
+- **Decision**: manage the web custom domain in `infra/envs/prod` with the pinned provider `cloudflare/cloudflare` 5.28.1 (D-27) and the resource `cloudflare_workers_custom_domain`, with `account_id`, `zone_id`, `hostname = "my.kidplanner.app"` and `service = "kidplanner-web"`. The Cloudflare `account_id` and `zone_id` are non-secret inputs supplied as Terraform variables from GitHub Environment variables. The API token remains the existing `CLOUDFLARE_API_TOKEN` secret (D-26). The `workers.dev` fallback is unchanged.
 - **Alternatives**:
   - `routes` with `custom_domain: true` in `apps/web/wrangler.jsonc`: a small change, but the domain would be defined by the app deploy rather than infra, contrary to the owner's direction.
   - Keep it manual in the dashboard: not versioned and not reproducible.
@@ -768,5 +768,6 @@ Rules:
   - `infra-plan` and `infra-apply` also need the Cloudflare provider and the `account_id`/`zone_id` inputs. The secrets and workflow environment boundaries in D-42 and D-26 are unchanged.
   - The Worker script `kidplanner-web` must exist before the custom domain is attached. On a fresh account, run the web release (`deploy-web.yml`) before `infra-apply.yml` or the apply fails; this ordering is documented in the spec.
   - Cloudflare provider v5 resource names are reviewed with `tofu plan`, as noted in the provider risk of D-27.
+  - Named Wrangler environments are not used; `environment` is omitted because the Worker has no such environment (Cloudflare 10092) and the attribute is deprecated.
   - Cloudflare issues the certificate for the hostname; no certificate is handled by hand (D-43).
   - The API custom domain stays deferred (D-46).
