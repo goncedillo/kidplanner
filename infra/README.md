@@ -97,6 +97,12 @@ pnpm exec wrangler deploy --config apps/web/wrangler.jsonc
 
 The Cloudflare API token must be scoped to the Workers/Pages deploy permission for this account. Do not commit the token. The generated `*.workers.dev` origin is recorded in the spec after the first real deploy.
 
+### Web custom domain (D-47)
+
+OpenTofu manages the `my.kidplanner.app` custom domain for the `kidplanner-web` Worker through `cloudflare_workers_custom_domain` in `infra/envs/prod`. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID` as GitHub Environment variables (not secrets) in both `infra-plan` and `production`; the existing `CLOUDFLARE_API_TOKEN` remains a secret.
+
+On a fresh account, run `deploy-web.yml` so the `kidplanner-web` Worker exists before `infra-apply.yml` attaches the custom domain. Cloudflare issues and manages the hostname certificate.
+
 ## Runtime secrets and config (T09, D-20, D-23, D-26, D-29, D-46)
 
 Secret containers exist in GCP Secret Manager (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TEM_SECRET_KEY`, `TEM_SENDER_EMAIL`). Values are not stored in infra state.

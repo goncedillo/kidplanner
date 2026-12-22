@@ -19,6 +19,26 @@ variable "neon_org_id" {
   type        = string
 }
 
+variable "cloudflare_account_id" {
+  description = "Cloudflare account ID (non-secret identifier)."
+  type        = string
+
+  validation {
+    condition     = length(trimspace(var.cloudflare_account_id)) > 0
+    error_message = "cloudflare_account_id must not be empty."
+  }
+}
+
+variable "cloudflare_zone_id" {
+  description = "Cloudflare zone ID for kidplanner.app (non-secret identifier)."
+  type        = string
+
+  validation {
+    condition     = length(trimspace(var.cloudflare_zone_id)) > 0
+    error_message = "cloudflare_zone_id must not be empty."
+  }
+}
+
 variable "billing_account" {
   description = "GCP billing account ID for the budget. Pass at runtime; do not commit."
   type        = string

@@ -2,7 +2,7 @@
 
 - **Spec**: [spec.md](./spec.md)
 - **Status**: draft
-- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44, D-45, D-46
+- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44, D-45, D-46, D-47
 
 ## Technical approach
 
@@ -62,7 +62,7 @@ Owner rollout steps:
 1. Review the credentialed `infra-plan` output for the PR and confirm it enables only the intended secret references; do not run a plan with credentials from an offline coding session.
 2. `DIRECT_DATABASE_URL` is configured in the GitHub Environment `production`, and T06/D-41 are closed with controlled migration evidence. Merge reviewed changes into `main`; this triggers `migrate.yml`, which uses the `production` environment and waits for production approval if required reviewers are configured, and `infra-apply.yml`. The database was empty per the owner when the controlled T06 migration was recorded; verify subsequent migration results in the migration log.
 3. Approve the production environment for the `infra-apply.yml` plan job and again for the apply job, which applies only the `prod.tfplan` artifact produced by the plan job.
-4. Configure the Cloudflare Worker custom domain for `my.kidplanner.app` and verify that `workers.dev` remains only fallback.
+4. Apply the web custom domain for `my.kidplanner.app` through `infra/envs/prod` (`cloudflare_workers_custom_domain`, D-47) after the `kidplanner-web` Worker exists (run `deploy-web.yml` first on a fresh account), and verify that `workers.dev` remains only fallback.
 5. Add Google OAuth authorized JavaScript origins `https://my.kidplanner.app` and `http://localhost:4200`.
 6. Set production `frontend_origin`, `VITE_API_URL` and `BETTER_AUTH_URL` as specified in D-46, then verify CORS, OAuth and `GET https://kidplanner-api-rj6udkkfjq-no.a.run.app/api/health`.
 
@@ -120,6 +120,7 @@ The direct runtime dependencies (`better-auth`, `express`, `kysely`, `pg`) appea
 ## Risks and open questions
 
 - D-28: `kislerdm/neon` provider compatibility with OpenTofu; gate with `init/plan`, fallback to manual Neon + TF only for provider.
+- Production web domain is managed by OpenTofu (D-47) and requires the Worker to exist before apply; owner verifies DNS/TLS after apply.
 - Production web domain requires owner DNS verification. Cloudflare must expose the web Worker at `my.kidplanner.app`; `workers.dev` remains fallback (D-43). The API uses its Cloud Run `run.app` URL and its custom domain is deferred (D-46).
 - Google OAuth authorized origins must be exactly `https://my.kidplanner.app` and `http://localhost:4200`; TEM sender/domain verification still requires owner completion and should be checked before smoke testing (D-29, D-43).
 - `DIRECT_DATABASE_URL` is configured and the D-41 strict-migration closure is evidenced in T06; protect the production secret from accidental removal.
