@@ -11,6 +11,10 @@ terraform {
       source  = "kislerdm/neon"
       version = "0.18.0"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "5.28.1"
+    }
   }
 
   # D-24: remote state in the private versioned GCS bucket (NFR-06).
