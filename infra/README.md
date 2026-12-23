@@ -86,7 +86,7 @@ Public invocation (`allUsers` as `run.invoker`) is granted on the API service on
 
 ## Web deploy (T08, D-21, D-23, D-25)
 
-`apps/web/wrangler.jsonc` configures the Worker Static Assets deployment (`kidplanner-web`, SPA fallback). CI or the maintainer deploys with:
+`apps/web/wrangler.jsonc` configures the Worker Static Assets deployment (`kidplanner-web`, SPA fallback). Wrangler is a pinned root dev dependency. CI or the maintainer deploys with:
 
 ```bash
 set -a; source .env.local; set +a
