@@ -21,8 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      # Keep aligned with apps/web configuration and infra/envs/prod runtime.tf.
+      # Keep web build variables aligned with apps/web configuration and production secrets.
       VITE_API_URL: https://kidplanner-api-rj6udkkfjq-no.a.run.app
+      VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
