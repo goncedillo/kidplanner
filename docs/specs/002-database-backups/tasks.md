@@ -1,5 +1,7 @@
 # Tasks 002: Database backups
 
+Status: deferred (2026-12-26). Do not start until reactivated.
+
 - **Spec**: [spec.md](./spec.md)
 - **Plan**: [plan.md](./plan.md)
 
