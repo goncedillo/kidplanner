@@ -117,6 +117,10 @@ resource "google_project_iam_custom_role" "secret_container_admin" {
   ]
 }
 
+data "google_project" "current" {
+  project_id = var.gcp_project_id
+}
+
 # D-48: provider v8.10.0 GETs the SecretVersion after creation and during refresh.
 # Keep read-back metadata access separate from container administration and scoped to one secret.
 resource "google_project_iam_custom_role" "google_client_id_version_reader" {
@@ -130,7 +134,7 @@ resource "google_project_iam_custom_role" "google_client_id_version_reader" {
 }
 
 # D-48: the project-level binding can exist before the prod root creates the secret.
-# Its condition limits version creation and metadata read-back to GOOGLE_CLIENT_ID only.
+# Its conditions use the project number and limit version creation and metadata read-back to GOOGLE_CLIENT_ID only.
 resource "google_project_iam_member" "tf_apply_google_client_id_version_adder" {
   project = var.gcp_project_id
   role    = "roles/secretmanager.secretVersionAdder"
@@ -139,7 +143,7 @@ resource "google_project_iam_member" "tf_apply_google_client_id_version_adder" {
   condition {
     title       = "google-client-id-secret-only"
     description = "Adds versions only to the GOOGLE_CLIENT_ID secret (D-48)."
-    expression  = "resource.name == 'projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID/versions/')"
+    expression  = "resource.name == 'projects/${data.google_project.current.number}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${data.google_project.current.number}/secrets/GOOGLE_CLIENT_ID/')"
   }
 }
 
@@ -151,7 +155,7 @@ resource "google_project_iam_member" "tf_apply_google_client_id_version_reader" 
   condition {
     title       = "google-client-id-version-metadata-only"
     description = "Reads metadata only for GOOGLE_CLIENT_ID versions (D-48)."
-    expression  = "resource.name == 'projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID/versions/')"
+    expression  = "resource.name == 'projects/${data.google_project.current.number}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${data.google_project.current.number}/secrets/GOOGLE_CLIENT_ID/')"
   }
 }
 
