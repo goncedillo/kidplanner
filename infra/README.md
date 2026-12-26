@@ -10,6 +10,12 @@ This directory contains the OpenTofu configuration for durable production infras
 
 The OpenTofu scaffold intentionally creates no cloud resources. Web Worker deployment remains a release/owner operation. Bootstrap inputs and provider credentials are pending owner configuration.
 
+## Operational notes
+
+- Any IAM change in `infra/bootstrap` is applied manually by the owner before the next infrastructure apply, because the apply service account cannot change its own bootstrap IAM.
+- Do not push directly to `main`; changes go through a PR so CI, the infrastructure plan job and reviews run.
+- Apply plans can become stale if another run changes state between planning and approval. Relaunch with a fresh plan instead of re-running the apply job.
+
 ## State, secrets, and credentials
 
 - Never commit state (`*.tfstate*`), secret variable files (`*.tfvars`), provider credentials, API keys, or private keys.
