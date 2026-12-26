@@ -127,4 +127,4 @@ After all versions exist, enable wiring in Cloud Run and review the plan:
 tofu -chdir=infra/envs/prod plan -var enable_runtime_secrets=true ...
 ```
 
-Set `frontend_origin` to the real `*.workers.dev` URL once deployed (T08). `BETTER_AUTH_URL` is currently the Cloud Run URL. CORS stays origin-locked in the API (D-23).
+Production defaults `frontend_origin` to `https://my.kidplanner.app`; local development keeps `http://localhost:4200` in the root `.env` (`FRONTEND_ORIGIN`). `BETTER_AUTH_URL` is currently the Cloud Run URL. CORS stays origin-locked in the API (D-23).
