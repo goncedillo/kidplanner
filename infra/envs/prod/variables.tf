@@ -58,9 +58,9 @@ variable "api_max_instances" {
 }
 
 variable "frontend_origin" {
-  description = "Allowed frontend origin for CORS and Better Auth (D-23). Replace when the workers.dev URL is known."
+  description = "Production frontend origin for CORS and Better Auth (D-23, D-43). Local development uses http://localhost:4200 through the API .env file."
   type        = string
-  default     = "http://localhost:4200"
+  default     = "https://my.kidplanner.app"
 }
 
 variable "tem_endpoint" {
