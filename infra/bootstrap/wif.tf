@@ -117,6 +117,44 @@ resource "google_project_iam_custom_role" "secret_container_admin" {
   ]
 }
 
+# D-48: provider v8.10.0 GETs the SecretVersion after creation and during refresh.
+# Keep read-back metadata access separate from container administration and scoped to one secret.
+resource "google_project_iam_custom_role" "google_client_id_version_reader" {
+  project     = var.gcp_project_id
+  role_id     = "kidplanner_google_client_id_version_reader"
+  title       = "KidPlanner Google Client ID Version Reader"
+  description = "Reads version metadata for the Terraform-managed GOOGLE_CLIENT_ID secret (D-48)."
+  permissions = [
+    "secretmanager.versions.get",
+  ]
+}
+
+# D-48: the project-level binding can exist before the prod root creates the secret.
+# Its condition limits version creation and metadata read-back to GOOGLE_CLIENT_ID only.
+resource "google_project_iam_member" "tf_apply_google_client_id_version_adder" {
+  project = var.gcp_project_id
+  role    = "roles/secretmanager.secretVersionAdder"
+  member  = "serviceAccount:${google_service_account.tf_apply.email}"
+
+  condition {
+    title       = "google-client-id-secret-only"
+    description = "Adds versions only to the GOOGLE_CLIENT_ID secret (D-48)."
+    expression  = "resource.name == 'projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID/versions/')"
+  }
+}
+
+resource "google_project_iam_member" "tf_apply_google_client_id_version_reader" {
+  project = var.gcp_project_id
+  role    = google_project_iam_custom_role.google_client_id_version_reader.name
+  member  = "serviceAccount:${google_service_account.tf_apply.email}"
+
+  condition {
+    title       = "google-client-id-version-metadata-only"
+    description = "Reads metadata only for GOOGLE_CLIENT_ID versions (D-48)."
+    expression  = "resource.name == 'projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID' || resource.name.startsWith('projects/${var.gcp_project_id}/secrets/GOOGLE_CLIENT_ID/versions/')"
+  }
+}
+
 # Apply manages only the runtime resource classes owned by infra/envs/prod.
 # Project scope is retained only where this graph has no supported narrower resource binding.
 resource "google_project_iam_member" "tf_apply_roles" {
