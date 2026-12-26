@@ -19,6 +19,17 @@ variable "neon_org_id" {
   type        = string
 }
 
+variable "google_client_id" {
+  description = "Public Google OAuth Client ID supplied from the GitHub Environment variable (D-48)."
+  type        = string
+  sensitive   = false
+
+  validation {
+    condition     = can(regex("^[0-9]+-[a-z0-9]+\\.apps\\.googleusercontent\\.com$", var.google_client_id))
+    error_message = "google_client_id must match a Google OAuth web client ID."
+  }
+}
+
 variable "cloudflare_account_id" {
   description = "Cloudflare account ID (non-secret identifier)."
   type        = string

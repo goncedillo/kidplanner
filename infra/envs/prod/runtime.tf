@@ -74,6 +74,10 @@ resource "google_cloud_run_v2_service" "api" {
 
   template {
     service_account = google_service_account.api_runtime.email
+    # D-48: force a Cloud Run revision when the public OAuth client ID changes.
+    annotations = {
+      "kidplanner.app/google-client-id-sha256" = sha256(var.google_client_id)
+    }
 
     scaling {
       min_instance_count = 0
@@ -125,7 +129,7 @@ resource "google_cloud_run_v2_service" "api" {
   depends_on = [google_project_service.runtime]
 }
 
-# Secret containers only. Values are added in T09 and never stored in state here.
+# Secret containers only. Values other than GOOGLE_CLIENT_ID are added outside OpenTofu.
 locals {
   runtime_secrets = toset([
     "DATABASE_URL",
@@ -152,6 +156,13 @@ resource "google_secret_manager_secret" "runtime" {
   }
 
   depends_on = [google_project_service.runtime]
+}
+
+# D-48: the public Client ID is materialized from the GitHub Environment variable.
+# This version is unconditional; enable_runtime_secrets only gates Cloud Run references.
+resource "google_secret_manager_secret_version" "google_client_id" {
+  secret      = google_secret_manager_secret.runtime["GOOGLE_CLIENT_ID"].id
+  secret_data = var.google_client_id
 }
 
 resource "google_secret_manager_secret_iam_member" "api_reads" {
