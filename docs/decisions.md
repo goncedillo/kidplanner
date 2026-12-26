@@ -787,4 +787,5 @@ Rules:
   - The value is stored in OpenTofu state. The state bucket remains private and versioned (D-24, NFR-06); this is acceptable only because a Google OAuth Client ID is public and already shipped in the web bundle.
   - The existing manually-created GCP secret version is superseded as infrastructure applies a Terraform-managed latest version. Old versions remain in Secret Manager history and may be disabled or retained according to operational policy.
   - Bootstrap grants the apply service account version-adder and required version-metadata read permissions only for `GOOGLE_CLIENT_ID`, using project IAM conditions so the grant exists before the prod root creates the secret; other secrets remain out of scope.
+  - IAM conditions for Secret Manager use the project number (`projects/<NUMBER>/...`), not the project ID.
   - The Client Secret remains outside OpenTofu state and retains the existing secret handling.
