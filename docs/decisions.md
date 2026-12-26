@@ -789,3 +789,4 @@ Rules:
   - Terraform's apply SA holds `roles/secretmanager.secretVersionManager` on `GOOGLE_CLIENT_ID` only (project-number condition). It cannot read secret values.
   - IAM conditions for Secret Manager use the project number (`projects/<NUMBER>/...`), not the project ID.
   - The Client Secret remains outside OpenTofu state and retains the existing secret handling.
+  - Bootstrap IAM is applied manually; see `infra/README.md` operational notes.

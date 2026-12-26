@@ -1,6 +1,6 @@
 # Spec 010: Infrastructure as code (prod bootstrap)
 
-- **Status**: approved
+- **Status**: in-progress
 - **Date**: 2026-12-08
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: NFR-06, NFR-07, NFR-09
