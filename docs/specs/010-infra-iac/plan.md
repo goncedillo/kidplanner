@@ -2,7 +2,7 @@
 
 - **Spec**: [spec.md](./spec.md)
 - **Status**: draft
-- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44, D-45, D-46, D-47
+- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-44, D-45, D-46, D-47, D-48
 
 ## Technical approach
 
@@ -38,7 +38,7 @@ None (deployment/config only). Production CORS/trusted origins must include `htt
 
 ## Frontend changes
 
-No UI feature changes. Build/deploy config: API base URL and allowed origin.
+No UI feature changes. Build/deploy config: API base URL, allowed origin, and the public `VITE_GOOGLE_CLIENT_ID` sourced from the GitHub Environment variable `GOOGLE_CLIENT_ID`. The same variable is passed to OpenTofu as `TF_VAR_google_client_id` and materialized as the GCP Secret Manager `GOOGLE_CLIENT_ID` version used by the API (D-48).
 
 ## Slice plan
 
@@ -92,10 +92,10 @@ Cancelled by D-46 on 2026-12-20. The API remains deployed to Cloud Run in Madrid
 
 ### Required GitHub Environment configuration (owner action)
 
-| Environment  | Variables                                                                                                                           | Secrets                                                                                                                                     | Notes                                                                                                                                                                                                                                                        |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `infra-plan` | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_TF_PLAN_SERVICE_ACCOUNT`, `NEON_ORG_ID` = `org-aged-shadow-48263960`                         | `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BILLING_ACCOUNT`                                                                                   | Deployment branches: **No restriction**; required reviewer `goncedillo`. The workflow `if` limits credentials to same-repository, owner-actor PRs.                                                                                                           |
-| `production` | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_TF_APPLY_SERVICE_ACCOUNT`, `GCP_SERVICE_ACCOUNT`, `NEON_ORG_ID` = `org-aged-shadow-48263960` | Current production secrets: `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BILLING_ACCOUNT`, plus the application values already configured today | `GCP_SERVICE_ACCOUNT` must be `kidplanner-api-deploy@kidplanner-prod.iam.gserviceaccount.com`, replacing the old `kidplanner-ci` value. Remove the duplicate `production` **secret** named `GCP_SERVICE_ACCOUNT`; only the environment **variable** is used. |
+| Environment  | Variables                                                                                                                                               | Secrets                                                                                                                                     | Notes                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infra-plan` | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_TF_PLAN_SERVICE_ACCOUNT`, `NEON_ORG_ID` = `org-aged-shadow-48263960`, `GOOGLE_CLIENT_ID`                         | `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BILLING_ACCOUNT`                                                                                   | Deployment branches: **No restriction**; required reviewer `goncedillo`. The workflow `if` limits credentials to same-repository, owner-actor PRs.                                                                                                                                                                    |
+| `production` | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_TF_APPLY_SERVICE_ACCOUNT`, `GCP_SERVICE_ACCOUNT`, `NEON_ORG_ID` = `org-aged-shadow-48263960`, `GOOGLE_CLIENT_ID` | Current production secrets: `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `BILLING_ACCOUNT`, plus the application values already configured today | `GCP_SERVICE_ACCOUNT` must be `kidplanner-api-deploy@kidplanner-prod.iam.gserviceaccount.com`, replacing the old `kidplanner-ci` value. Remove the duplicate `production` **secret** named `GCP_SERVICE_ACCOUNT`; only the environment **variable** is used. The public Client ID is a variable, not a secret (D-48). |
 
 The production apply plan is uploaded as a run-scoped artifact and consumed only by the second approval-gated apply job. Artifact contents can include provider/state-derived values, so access remains GitHub Actions-read constrained, retention is one day, and no plan is committed. This is less durable than local state but still requires the same trusted-repository controls as the run.
 
@@ -103,12 +103,13 @@ The direct runtime dependencies (`better-auth`, `express`, `kysely`, `pg`) appea
 
 ## Secrets model
 
-| Location                        | Values                                                                                              | Notes                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------- |
-| Personal secret manager         | Neon API key, Cloudflare token, `age` private key, recovery notes                                   | Human source of truth     |
-| GitHub Environment `production` | `DIRECT_DATABASE_URL` (now), `CLOUDFLARE_API_TOKEN`, `NEON_API_KEY` only if needed, R2 scoped creds | CI-only; no GCP JSON key  |
-| GCP Secret Manager              | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `TEM_*`, `age` private key             | Runtime + ops (D-19/D-26) |
-| Repo                            | names/examples only (`.env.example`), never values; public `age` key allowed                        | D-20                      |
+| Location                                        | Values                                                                                                      | Notes                                                                 |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Personal secret manager                         | Neon API key, Cloudflare token, `age` private key, recovery notes                                           | Human source of truth                                                 |
+| GitHub Environments `production` / `infra-plan` | Public `GOOGLE_CLIENT_ID` variable; runtime values and provider credentials remain environment-scoped       | Single public source for web and infra; no GCP JSON key (D-48)        |
+| GitHub Environment `production`                 | `DIRECT_DATABASE_URL` (now), `CLOUDFLARE_API_TOKEN`, `NEON_API_KEY` only if needed, R2 scoped creds         | CI-only; no GCP JSON key                                              |
+| GCP Secret Manager                              | `DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `TEM_*`, `age` private key | Runtime + ops; Client ID version managed by OpenTofu (D-19/D-26/D-48) |
+| Repo                                            | names/examples only (`.env.example`), never values; public `age` key allowed                                | D-20                                                                  |
 
 ## Testing plan
 

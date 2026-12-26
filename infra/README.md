@@ -15,7 +15,7 @@ The OpenTofu scaffold intentionally creates no cloud resources. Web Worker deplo
 - Never commit state (`*.tfstate*`), secret variable files (`*.tfvars`), provider credentials, API keys, or private keys.
 - Only non-secret examples ending in `*.tfvars.example` may be committed. The checked-in example contains variable names only.
 - Never commit `.terraform/`; provider installations are reproducible from the committed `.terraform.lock.hcl` files.
-- Production state must ultimately use a private, versioned GCS bucket (D-24).
+- Production state uses a private, versioned GCS bucket (D-24). The public Google Client ID is stored in that state because OpenTofu manages its Secret Manager version; this is acceptable only because the Client ID ships in the browser bundle (D-48, NFR-06).
 - Keep provider credentials in approved credential stores or short-lived local/CI authentication, not in configuration files.
 
 ## Per-root checks
@@ -60,7 +60,9 @@ Store these values as GitHub Environment `production` variables (not secrets; th
 - `GCP_WORKLOAD_IDENTITY_PROVIDER`: output `wif_provider`.
 - `GCP_SERVICE_ACCOUNT`: output `ci_service_account`.
 
-Read them with `tofu -chdir=infra/bootstrap output`.
+Store the public `GOOGLE_CLIENT_ID` as a GitHub Environment **variable**, not a secret, in both `production` and `infra-plan` (D-48). Both environments use the same value: infrastructure planning/apply receives it as `TF_VAR_google_client_id`, while the production web build receives it as `VITE_GOOGLE_CLIENT_ID`.
+
+Read the GCP identifiers with `tofu -chdir=infra/bootstrap output`.
 
 ## Neon database (T05, D-07, D-18, D-28)
 
@@ -76,7 +78,7 @@ Connection URIs contain passwords. They are not exposed as outputs yet; moving t
 
 ## GCP runtime (T07, D-08, D-24, D-25)
 
-`infra/envs/prod/runtime.tf` creates the Artifact Registry repository `kidplanner`, the Cloud Run service `kidplanner-api` (`europe-southwest1`, `min=0`, `max=3`), the runtime service account `kidplanner-api`, the Secret Manager containers without values, IAM for the dedicated `kidplanner-api-deploy` image/deploy identity, and the monthly budget (5 EUR, alert at 90%). The separate `kidplanner-tf-plan` and `kidplanner-tf-apply` identities manage read-only planning and infrastructure apply respectively; the apply identity uses `kidplanner_secret_container_admin` with no direct secret value access.
+`infra/envs/prod/runtime.tf` creates the Artifact Registry repository `kidplanner`, the Cloud Run service `kidplanner-api` (`europe-southwest1`, `min=0`, `max=3`), the runtime service account `kidplanner-api`, the Secret Manager containers, IAM for the dedicated `kidplanner-api-deploy` image/deploy identity, and the monthly budget (5 EUR, alert at 90%). OpenTofu also creates a `GOOGLE_CLIENT_ID` secret version from the public GitHub Environment variable (D-48); all other values remain outside OpenTofu state. The separate `kidplanner-tf-plan` and `kidplanner-tf-apply` identities manage read-only planning and infrastructure apply respectively; the apply identity uses `kidplanner_secret_container_admin` with no direct secret value access.
 
 The image field and the client metadata are ignored after creation: CI deploys revisions (D-25). The service starts with a public Google placeholder image until the first CI release.
 
@@ -105,9 +107,9 @@ On a fresh account, run `deploy-web.yml` so the `kidplanner-web` Worker exists b
 
 ## Runtime secrets and config (T09, D-20, D-23, D-26, D-29, D-46)
 
-Secret containers exist in GCP Secret Manager (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TEM_SECRET_KEY`, `TEM_SENDER_EMAIL`). Values are not stored in infra state.
+Secret containers exist in GCP Secret Manager (`DATABASE_URL`, `DIRECT_DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TEM_SECRET_KEY`, `TEM_SENDER_EMAIL`). OpenTofu manages only the public `GOOGLE_CLIENT_ID` version from the GitHub Environment variable (D-48); its previously hand-added version is superseded as the managed latest version. Do not add another manual copy. All other values remain outside infra state.
 
-Load values manually (example for one secret; repeat for each):
+Load non-Client-ID values manually (example for one secret; repeat for each):
 
 ```bash
 printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --data-file=- --project kidplanner-prod
@@ -118,7 +120,8 @@ Required values:
 - `DATABASE_URL`: pooled Neon connection string (API runtime).
 - `DIRECT_DATABASE_URL`: direct Neon connection string (migrations/ops).
 - `BETTER_AUTH_SECRET`: random secret (do not reuse across environments).
-- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: Google OAuth client for the real frontend origin.
+- `GOOGLE_CLIENT_ID`: public Google OAuth Client ID supplied as the `GOOGLE_CLIENT_ID` GitHub Environment variable in `production` and `infra-plan`; OpenTofu manages the GCP secret version (D-48).
+- `GOOGLE_CLIENT_SECRET`: Google OAuth Client Secret, supplied through the existing manual secret process and never stored in OpenTofu state.
 - `TEM_SECRET_KEY` / `TEM_SENDER_EMAIL`: Scaleway TEM.
 
 After all versions exist, enable wiring in Cloud Run and review the plan:

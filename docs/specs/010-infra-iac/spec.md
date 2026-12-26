@@ -4,7 +4,7 @@
 - **Date**: 2026-12-08
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: NFR-06, NFR-07, NFR-09
-- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-45, D-46, D-47
+- **ADRs**: D-07, D-08, D-12, D-18, D-19, D-20, D-21, D-22, D-23, D-24, D-25, D-26, D-27, D-28, D-29, D-41, D-43, D-45, D-46, D-47, D-48
 
 ## Problem and context
 
@@ -114,4 +114,4 @@ Generated origins (`*.run.app`, `*.workers.dev`) will be recorded when the servi
 
 - `requirements.md`: no ID changes (NFR-06/NFR-07/NFR-09 already cover this).
 - `domain-model.md`: no change.
-- `decisions.md`: D-41 closed by a follow-up change when migrations are strict; new ADR only if a concrete choice deviates (e.g. Neon provider fallback). OpenTofu patch pin alignment recorded in this spec; escalate to ADR only if tool version policy changes.
+- `decisions.md`: D-41 closed by a follow-up change when migrations are strict; D-48 records the GitHub-variable source of truth for the public Google OAuth Client ID and Terraform-managed Secret Manager version. OpenTofu patch pin alignment is recorded in this spec; escalate to ADR only if tool version policy changes.

@@ -63,6 +63,7 @@ Rules:
 | [D-45](#d-45-api-custom-domain-through-a-cloudflare-worker-proxy)          | API custom domain through a Cloudflare Worker proxy          | rejected           |
 | [D-46](#d-46-api-at-cloud-run-runapp-url-reinstates-d-23)                  | API at Cloud Run run.app URL (reinstates D-23)               | accepted           |
 | [D-47](#d-47-web-custom-domain-managed-by-opentofu)                        | Web custom domain managed by OpenTofu                        | accepted           |
+| [D-48](#d-48-google-oauth-client-id-from-a-github-variable)                | Google OAuth Client ID from a GitHub variable                | accepted           |
 
 ---
 
@@ -771,3 +772,18 @@ Rules:
   - Named Wrangler environments are not used; `environment` is omitted because the Worker has no such environment (Cloudflare 10092) and the attribute is deprecated.
   - Cloudflare issues the certificate for the hostname; no certificate is handled by hand (D-43).
   - The API custom domain stays deferred (D-46).
+
+## D-48: Google OAuth Client ID from a GitHub variable
+
+- **Status**: accepted
+- **Date**: 2026-12-26
+- **Context**: the Google OAuth Client ID was maintained in two manual copies: the web bundle received the correct public value from a GitHub secret, while the API read a hand-created GCP Secret Manager version. The copies drifted and Better Auth rejected Google ID tokens because the configured audience did not match. The Client ID is public because it is shipped to every browser, unlike the Client Secret.
+- **Decision**: store the Google OAuth Client ID as the GitHub Environment variable `GOOGLE_CLIENT_ID` in both `production` and `infra-plan`. Pass it to `infra/envs/prod` as `TF_VAR_google_client_id`; OpenTofu materializes each configured value as a new version of the GCP Secret Manager `GOOGLE_CLIENT_ID` secret. The web build reads the same environment variable as `VITE_GOOGLE_CLIENT_ID`. The Google Client Secret remains a secret and is unchanged. A Cloud Run template annotation contains only a SHA-256 digest of the Client ID so a value change creates a new API revision without exposing the raw ID in resource metadata.
+- **Alternatives**:
+  - Keep two manual copies: rejected because they can drift; this duplication already caused an invalid-ID-token failure.
+  - Read Secret Manager during the web build: rejected because it would require additional Workload Identity Federation access for the web build and add a needless runtime dependency for public configuration.
+- **Consequences**:
+  - `GOOGLE_CLIENT_ID` has one change point for the web build and API runtime, in the GitHub Environment variables for `production` and `infra-plan`.
+  - The value is stored in OpenTofu state. The state bucket remains private and versioned (D-24, NFR-06); this is acceptable only because a Google OAuth Client ID is public and already shipped in the web bundle.
+  - The existing manually-created GCP secret version is superseded as infrastructure applies a Terraform-managed latest version. Old versions remain in Secret Manager history and may be disabled or retained according to operational policy.
+  - The Client Secret remains outside OpenTofu state and retains the existing secret handling.
