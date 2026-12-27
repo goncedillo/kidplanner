@@ -26,6 +26,7 @@ A User may belong to several groups through `GroupMembership`. Children are not 
 - `id`
 - `name`
 - `code` (generated, read-only, shareable)
+- `periodType` (`daily` | `weekly` | `monthly`, default `weekly`, Q-08)
 - `createdBy` → User
 
 ### GroupMembership
@@ -67,10 +68,6 @@ Rotating the login code deletes all sessions of the child (BR-06). Sign-out dele
 - `groupId` → Group
 - `startsAt`, `endsAt` (length given by `Group.periodType`, Q-08)
 - `status` (`open` | `closed`)
-
-### Group settings
-
-- `periodType` (`daily` | `weekly` | `monthly`, default `weekly`, Q-08)
 
 ### Task
 
