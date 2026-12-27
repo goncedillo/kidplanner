@@ -6,10 +6,12 @@ function response(code = 'A1B2C3D4') {
   return { id: 'group-1', name: 'Casa', code, periodType: 'weekly' as const };
 }
 
-function databaseDouble(options: {
-  failures?: Array<unknown | undefined>;
-  membershipFailure?: unknown;
-} = {}) {
+function databaseDouble(
+  options: {
+    failures?: Array<unknown | undefined>;
+    membershipFailure?: unknown;
+  } = {},
+) {
   const failures = [...(options.failures ?? [])];
   const memberships: unknown[] = [];
   const groups: unknown[] = [];
@@ -39,7 +41,9 @@ function databaseDouble(options: {
   };
   const database = {
     transaction: () => ({
-      execute: async (callback: (tx: typeof transaction) => Promise<unknown>) => {
+      execute: async (
+        callback: (tx: typeof transaction) => Promise<unknown>,
+      ) => {
         const start = groups.length;
         const membershipStart = memberships.length;
         transactions.push(transaction);
@@ -64,9 +68,9 @@ describe('GroupsService.create', () => {
     await expect(service.create({ name: '' }, 'user-1')).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    await expect(service.create({ name: '   ' }, 'user-1')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.create({ name: '   ' }, 'user-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects client-controlled code, owner and period fields', async () => {
@@ -90,9 +94,9 @@ describe('GroupsService.create', () => {
     const generator = jest.fn(() => 'PERSISTENT1');
     const service = new GroupsService(database as never, generator);
 
-    await expect(service.create({ name: '  Casa  ' }, 'user-1')).resolves.toEqual(
-      response('PERSISTENT1'),
-    );
+    await expect(
+      service.create({ name: '  Casa  ' }, 'user-1'),
+    ).resolves.toEqual(response('PERSISTENT1'));
     expect(transactions).toHaveLength(1);
     expect(groups).toEqual([
       expect.objectContaining({
@@ -111,7 +115,10 @@ describe('GroupsService.create', () => {
     // FR-G03: database uniqueness wins and collisions use a fresh generated code.
     const collision = Object.assign(new Error('duplicate'), { code: '23505' });
     const { database } = databaseDouble({ failures: [collision] });
-    const generator = jest.fn().mockReturnValueOnce('COLLISION').mockReturnValueOnce('NEWCODE');
+    const generator = jest
+      .fn()
+      .mockReturnValueOnce('COLLISION')
+      .mockReturnValueOnce('NEWCODE');
     const service = new GroupsService(database as never, generator);
 
     await expect(service.create({ name: 'Casa' }, 'user-1')).resolves.toEqual(
@@ -127,7 +134,9 @@ describe('GroupsService.create', () => {
     });
     const service = new GroupsService(database as never, () => 'CODE');
 
-    await expect(service.create({ name: 'Casa' }, 'user-1')).rejects.toBe(failure);
+    await expect(service.create({ name: 'Casa' }, 'user-1')).rejects.toBe(
+      failure,
+    );
     expect(groups).toHaveLength(0);
     expect(memberships).toHaveLength(0);
   });

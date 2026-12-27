@@ -35,7 +35,9 @@ function memoryDatabase() {
                   createdAt: String(groups.length),
                 } as StoredGroup;
                 if (groups.some((item) => item.code === group.code)) {
-                  throw Object.assign(new Error('duplicate'), { code: '23505' });
+                  throw Object.assign(new Error('duplicate'), {
+                    code: '23505',
+                  });
                 }
                 groups.push(group);
                 return group;
@@ -70,7 +72,9 @@ function memoryDatabase() {
         execute: async () =>
           memberships
             .filter((membership) => membership.userId === memberUserId)
-            .map((membership) => groups.find((group) => group.id === membership.groupId)!),
+            .map((membership) =>
+              groups.find((group) => group.id === membership.groupId)!,
+            ),
       };
       expect(table).toBe('groupMembership');
       return select;
@@ -109,7 +113,8 @@ describe('groups HTTP integration', () => {
     })
       .overrideProvider(GroupsService)
       .useFactory({
-        factory: () => new GroupsService(database as never, () => `CODE000${++nextCode}`),
+        factory: () =>
+          new GroupsService(database as never, () => `CODE000${++nextCode}`),
       })
       .compile();
     app = module.createNestApplication();
@@ -173,8 +178,12 @@ describe('groups HTTP integration', () => {
 
   it('lists two created groups and a seeded membership only for their user', async () => {
     // FR-G02 scenario 1b and Q-04: membership, not creator id, filters the list.
-    expect((await request('user-1', 'POST', { name: 'Casa' })).status).toBe(201);
-    expect((await request('user-1', 'POST', { name: 'Verano' })).status).toBe(201);
+    expect((await request('user-1', 'POST', { name: 'Casa' })).status).toBe(
+      201,
+    );
+    expect((await request('user-1', 'POST', { name: 'Verano' })).status).toBe(
+      201,
+    );
     database.groups.push({
       id: 'seeded-group',
       name: 'Familia de Ana',
@@ -197,7 +206,9 @@ describe('groups HTTP integration', () => {
         role: 'owner',
       },
     );
-    expect((await request('user-2', 'POST', { name: 'Privado' })).status).toBe(201);
+    expect((await request('user-2', 'POST', { name: 'Privado' })).status).toBe(
+      201,
+    );
 
     const own = await (await request('user-1')).json();
     const other = await (await request('user-2')).json();

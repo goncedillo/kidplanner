@@ -11,9 +11,10 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       column.notNull().references('user.id').onDelete('restrict'),
     )
     .addColumn('periodType', 'text', (column) =>
-      column.notNull().defaultTo('weekly').check(
-        sql`"periodType" in ('daily', 'weekly', 'monthly')`,
-      ),
+      column
+        .notNull()
+        .defaultTo('weekly')
+        .check(sql`"periodType" in ('daily', 'weekly', 'monthly')`),
     )
     .addColumn('createdAt', 'timestamptz', (column) =>
       column.notNull().defaultTo(sql`now()`),

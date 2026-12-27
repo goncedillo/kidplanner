@@ -38,30 +38,32 @@ export class GroupsService {
       const groupId = randomUUID();
       const code = this.generateCode();
       try {
-        return await this.database.transaction().execute(async (transaction) => {
-          const group = await transaction
-            .insertInto('group')
-            .values({
-              id: groupId,
-              name,
-              code,
-              creatorId: userId,
-              periodType: 'weekly',
-            })
-            .returning(['id', 'name', 'code', 'periodType'])
-            .executeTakeFirstOrThrow();
+        return await this.database
+          .transaction()
+          .execute(async (transaction) => {
+            const group = await transaction
+              .insertInto('group')
+              .values({
+                id: groupId,
+                name,
+                code,
+                creatorId: userId,
+                periodType: 'weekly',
+              })
+              .returning(['id', 'name', 'code', 'periodType'])
+              .executeTakeFirstOrThrow();
 
-          await transaction
-            .insertInto('groupMembership')
-            .values({
-              id: randomUUID(),
-              userId,
-              groupId,
-              role: 'owner',
-            })
-            .execute();
-          return group;
-        });
+            await transaction
+              .insertInto('groupMembership')
+              .values({
+                id: randomUUID(),
+                userId,
+                groupId,
+                role: 'owner',
+              })
+              .execute();
+            return group;
+          });
       } catch (error) {
         if (this.isUniqueViolation(error) && attempt < CODE_ATTEMPTS - 1) {
           continue;

@@ -32,8 +32,10 @@ export async function listGroups(): Promise<Group[]> {
 
 export async function createGroup(name: string): Promise<Group> {
   // FR-G03, BR-04: only the name is sent; code and weekly period stay server-owned.
-  return (await groupsFetch({
-    method: 'POST',
-    body: JSON.stringify({ name }),
-  })).json() as Promise<Group>;
+  return (
+    await groupsFetch({
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    })
+  ).json() as Promise<Group>;
 }
