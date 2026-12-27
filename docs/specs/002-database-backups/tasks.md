@@ -7,6 +7,8 @@ Status: deferred (2026-12-26). Do not start until reactivated.
 
 Ordered checklist. Each task references what it implements.
 
+Backup work from spec 010 T10 is now tracked here (deferred), owner decision 2026-12-27.
+
 ## Tasks
 
 - [ ] T01 Create the `infra/` scaffold needed for the backup resources (D-24, NFR-08)
