@@ -2,6 +2,7 @@ name: Infrastructure plan
 
 on:
   pull_request:
+    paths: ['infra/**']
 
 permissions:
   contents: read
