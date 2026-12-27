@@ -12,6 +12,36 @@
     "title": "Panel de administración",
     "placeholder": "Próximamente: grupos, niños y tareas"
   },
+  "groups": {
+    "title": "Mis grupos",
+    "createAction": "Crear grupo",
+    "emptyTitle": "Aún no tienes grupos",
+    "emptyDescription": "Crea tu primer grupo para organizar las tareas familiares.",
+    "loadingLabel": "Cargando grupos",
+    "listLabel": "Lista de grupos",
+    "nameLabel": "Nombre del grupo",
+    "namePlaceholder": "Casa",
+    "nameRequired": "Escribe un nombre para el grupo.",
+    "periodLabel": "Periodo",
+    "period": {
+      "daily": "Diario",
+      "weekly": "Semanal",
+      "monthly": "Mensual"
+    },
+    "periodReadOnlyDescription": "El periodo se muestra aquí como información.",
+    "codeLabel": "Código del grupo",
+    "codeReadOnlyDescription": "Este código es de solo lectura.",
+    "createModalTitle": "Crear un grupo",
+    "createSubmit": "Crear grupo",
+    "creating": "Creando grupo",
+    "createSuccessTitle": "Grupo creado",
+    "createSuccessDescription": "El grupo {{name}} se ha creado correctamente.",
+    "requestErrorTitle": "No se pudieron cargar los grupos",
+    "createRequestErrorTitle": "No se pudo crear el grupo",
+    "requestErrorDescription": "Inténtalo de nuevo. Si el problema continúa, vuelve a intentarlo más tarde.",
+    "retry": "Reintentar",
+    "close": "Cerrar"
+  },
   "auth": {
     "audience": "Tipo de acceso",
     "title": "Tareas y recompensas, en familia",
