@@ -676,6 +676,7 @@ Rules:
   - Full plan on every PR with secrets (rejected: exposes credentials to untrusted code).
   - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
 - **Consequences**:
+  - **Amended (2026-12-27)**: the credentialed PR plan runs only when `infra/**` changes; the same-repository and owner-actor guard remains unchanged.
   - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
   - **Amended by D-49**: the main apply runs in the single approved `release.yml` job after a fresh locked plan and fail-closed guards, rather than in a separate `infra-apply.yml` job. The credential boundaries and owner-reviewed PR plan remain unchanged.
   - Narrows the unconditional PR-plan wording of D-26 to the owner-actor, same-repository case. D-26 and D-42 remain accepted.
