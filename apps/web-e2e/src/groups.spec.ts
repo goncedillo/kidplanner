@@ -1,0 +1,182 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const TOKEN_KEY = 'kidplanner.session-token';
+const TOKEN = 'e2e-groups-token';
+const corsHeaders = {
+  'access-control-allow-headers': 'Authorization, Content-Type',
+  'access-control-allow-origin': 'http://localhost:4300',
+};
+
+type Group = {
+  id: string;
+  name: string;
+  code: string;
+  periodType: 'weekly';
+};
+
+async function setSession(page: Page) {
+  await page.addInitScript(
+    ([key, token]) => sessionStorage.setItem(key, token),
+    [TOKEN_KEY, TOKEN],
+  );
+}
+
+async function mockGroupsNetwork(
+  page: Page,
+  options: { listFails?: boolean; createFails?: boolean } = {},
+) {
+  const groups: Group[] = [];
+  let listFails = options.listFails ?? false;
+
+  await page.route('**/api/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/api/me') {
+      await route.fulfill({
+        status: 200,
+        headers: corsHeaders,
+        json: { id: 'e2e-admin', email: 'admin@example.test', name: 'Admin' },
+      });
+      return;
+    }
+
+    if (pathname === '/api/groups' && request.method() === 'GET') {
+      if (listFails) {
+        await route.fulfill({ status: 503, headers: corsHeaders, json: {} });
+        return;
+      }
+      await route.fulfill({ status: 200, headers: corsHeaders, json: groups });
+      return;
+    }
+
+    if (pathname === '/api/groups' && request.method() === 'POST') {
+      if (options.createFails) {
+        await route.fulfill({ status: 503, headers: corsHeaders, json: {} });
+        return;
+      }
+      const body = request.postDataJSON() as { name: string };
+      const group: Group = {
+        id: `group-${groups.length + 1}`,
+        name: body.name,
+        code: `GROUP-${groups.length + 1}-READONLY`,
+        periodType: 'weekly',
+      };
+      groups.push(group);
+      await route.fulfill({ status: 201, headers: corsHeaders, json: group });
+      return;
+    }
+
+    await route.abort('failed');
+  });
+
+  return {
+    recoverList() {
+      listFails = false;
+    },
+  };
+}
+
+async function openCreateModal(page: Page) {
+  await page.getByRole('button', { name: 'Crear grupo' }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+async function expectReadOnlyGroup(page: Page, name: string, code: string) {
+  const card = page
+    .getByRole('heading', { name, level: 2 })
+    .locator('..')
+    .locator('..');
+  await expect(card.getByText(code)).toBeVisible();
+  await expect(card.getByText('Semanal')).toBeVisible();
+  await expect(card.getByRole('textbox')).toHaveCount(0);
+  await expect(card.getByRole('button', { name: /copiar/i })).toHaveCount(0);
+}
+
+test('FR-G02, FR-G03, BR-04: creates two persistent read-only weekly groups', async ({
+  page,
+}) => {
+  // Mock only HTTP so the real auth restore, groups client and modal remain exercised.
+  await setSession(page);
+  await mockGroupsNetwork(page);
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible();
+  await expect(page.getByText('Aún no tienes grupos')).toBeVisible();
+
+  await openCreateModal(page);
+  await page.getByLabel('Nombre del grupo').fill('Casa');
+  await page.getByLabel('Nombre del grupo').press('Enter');
+  await expect(
+    page.getByText('El grupo Casa se ha creado correctamente.'),
+  ).toBeVisible();
+
+  await openCreateModal(page);
+  await page.getByLabel('Nombre del grupo').fill('Verano');
+  await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+  await expect(
+    page.getByRole('heading', { name: 'Verano', level: 2 }),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Casa', level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Verano', level: 2 }),
+  ).toBeVisible();
+  await expectReadOnlyGroup(page, 'Casa', 'GROUP-1-READONLY');
+  await expectReadOnlyGroup(page, 'Verano', 'GROUP-2-READONLY');
+});
+
+test('FR-G02, NFR-04: empty, validation and request errors are recoverable', async ({
+  page,
+}) => {
+  await setSession(page);
+  const network = await mockGroupsNetwork(page, { listFails: true });
+  await page.goto('/admin');
+  await expect(
+    page.getByText('No se pudieron cargar los grupos'),
+  ).toBeVisible();
+
+  network.recoverList();
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText('Aún no tienes grupos')).toBeVisible();
+
+  await openCreateModal(page);
+  await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+  await expect(
+    page.getByText('Escribe un nombre para el grupo.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+  await page.unroute('**/api/**');
+  await mockGroupsNetwork(page, { createFails: true });
+  await openCreateModal(page);
+  await page.getByLabel('Nombre del grupo').fill('Conservar nombre');
+  await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+  await expect(page.getByText('No se pudo crear el grupo')).toBeVisible();
+  await expect(page.getByLabel('Nombre del grupo')).toHaveValue(
+    'Conservar nombre',
+  );
+});
+
+test('FR-G02, NFR-03, NFR-04: modal manages keyboard focus', async ({
+  page,
+}) => {
+  await setSession(page);
+  await mockGroupsNetwork(page);
+  await page.goto('/admin');
+  await expect(page.getByText('Aún no tienes grupos')).toBeVisible();
+
+  const trigger = page.getByRole('button', { name: 'Crear grupo' }).first();
+  await trigger.focus();
+  await trigger.press('Enter');
+  await expect(page.getByLabel('Nombre del grupo')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});

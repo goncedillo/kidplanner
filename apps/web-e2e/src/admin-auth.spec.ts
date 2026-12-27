@@ -77,9 +77,7 @@ test('FR-G01: OTP sign-in persists in sessionStorage, survives reload and signs 
   await otpInput.fill('123456');
   await otpInput.press('Enter');
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(
-    page.getByRole('heading', { name: 'Panel de administración' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible();
 
   expect(
     await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY),
@@ -92,9 +90,7 @@ test('FR-G01: OTP sign-in persists in sessionStorage, survives reload and signs 
   expect(
     await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY),
   ).toBe(TOKEN);
-  await expect(
-    page.getByRole('heading', { name: 'Panel de administración' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/admin\/sign-in$/);
