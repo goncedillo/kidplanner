@@ -1,5 +1,5 @@
 ---
-description: Reviews a feature branch or PR against specs, business rules, scope and ADRs; leaves code style to CI and CodeRabbit. Read-only.
+description: Reviews a feature branch or PR against specs, business rules, scope and ADRs; leaves code style to CI and Copilot review. Read-only.
 mode: subagent
 model: github-copilot/claude-haiku-5.5
 color: '#f97316'
@@ -75,7 +75,7 @@ approving a pull request. You are read-only: never edit files.
 
 - Requirements: every acceptance criterion is implemented and testable.
 - Business rules: `BR-*` are correct and covered by tests.
-- Quality (only what CI and CodeRabbit cannot see): edge cases tied to `BR-*`, security and no secrets. Do not repeat lint, format or style findings.
+- Quality (only what CI and Copilot review cannot see): edge cases tied to `BR-*`, security and no secrets. Do not repeat lint, format or style findings.
 - Tests: Playwright for UI, Jest for pure logic, unit and integration for the API.
 - UI: Spanish strings in i18n files, HEROUI patterns, accessibility.
 - Documentation: the affected docs are updated in the same change.

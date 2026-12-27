@@ -48,7 +48,7 @@ Rules:
 | [D-29](#d-29-transactional-email-provider)                                 | Transactional email provider                                 | accepted           |
 | [D-30](#d-30-spec-driven-development-workflow)                             | Spec-driven development workflow                             | accepted           |
 | [D-31](#d-31-multi-agent-development-workflow)                             | Multi-agent development workflow                             | accepted           |
-| [D-32](#d-32-git-prs-and-copilot-review)                                   | Git, PRs and Copilot review                                  | accepted           |
+| [D-32](#d-32-git-prs-and-copilot-review)                                   | Git, PRs and Copilot review                                  | superseded by D-50 |
 | [D-33](#d-33-pr-publish-gate-and-opt-in-cireview-watch)                    | PR publish gate and opt-in CI/review watch                   | accepted           |
 | [D-35](#d-35-stitch-design-intake-and-traceability)                        | Stitch design intake and traceability                        | proposed           |
 | [D-36](#d-36-per-agent-models-and-switchable-profiles)                     | Per-agent models and switchable profiles                     | superseded by D-39 |
@@ -65,6 +65,7 @@ Rules:
 | [D-47](#d-47-web-custom-domain-managed-by-opentofu)                        | Web custom domain managed by OpenTofu                        | accepted           |
 | [D-48](#d-48-google-oauth-client-id-from-a-github-variable)                | Google OAuth Client ID from a GitHub variable                | accepted           |
 | [D-49](#d-49-single-production-release-workflow)                           | Single production release workflow                           | accepted           |
+| [D-50](#d-50-drop-coderabbit-review)                                       | Drop CodeRabbit review                                       | accepted           |
 
 ---
 
@@ -457,7 +458,7 @@ Rules:
 
 ## D-32: Git, PRs and Copilot review
 
-- **Status**: accepted
+- **Status**: superseded by D-50
 - **Context**: D-31 defines a multi-agent pipeline that ends at a draft PR. Without a shared Git/PR convention, evidence and docs vary per change, and review depends on the author. We want an independent first pass and hard gates that still let a solo maintainer merge.
 - **Decision**:
   - One branch per feature or slice, named `feat/NNN-<slug>`, `fix/NNN-<slug>` or `chore/<slug>`, from `main`. When a parent PR is open, branch from it and retarget to `main` after the parent merges.
@@ -466,7 +467,7 @@ Rules:
   - Every PR uses `.github/pull_request_template.md`: spec link, ADRs, related IDs, changes, tests and evidence, docs updated, risks and rollback. The feature pipeline writes its run state in the PR description.
   - CI from `.github/workflows/ci.yml` is the gate: format, affected lint/typecheck/test/build and affected e2e must pass before merge.
   - Repository ruleset `PRs` targets `~DEFAULT_BRANCH` and enforces: pull request required, no branch deletion, no non-fast-forward, the check `Lint, test, build y e2e (affected)` required, resolved review threads and `copilot_code_review` on every push. Draft PRs are not reviewed by Copilot.
-  - CodeRabbit is the external reviewer while there is no personal Copilot account. `.coderabbit.yaml` scopes it to application code (docs, `.opencode/`, `.github/` and `AGENTS.md` are excluded and covered by the internal `reviewer` and CI), uses the `chill` profile, skips drafts and does not re-review on every push; request a new pass with `@coderabbitai review`. It is advisory; watch never waits for it unless asked.
+  - The review stack is CI, Copilot review and the internal `reviewer` agent. CodeRabbit is not part of the workflow (D-50).
   - Copilot review is advisory: findings are triaged like human comments and never replace the human merge decision. The `reviewer` agent and Copilot are complementary.
   - `.github/copilot-instructions.md` gives Copilot the project context, sources of truth, conventions and review focus.
   - The repository has a solo maintainer, so required human approvals are `0`; the human merge action is the gate. If a second maintainer joins, raise the required approvals to one.
@@ -489,7 +490,7 @@ Rules:
   - Separate implementation from publication. The coder implements, writes tests, runs the affected checks, commits and pushes the branch, but does not open a PR. It returns `pr_title`, `pr_body`, `base_branch` and `head_sha` so the orchestrator can publish later.
   - The reviewer and QA work on the local branch and diff. A PR is optional and they must not block just because none exists.
   - After QA the orchestrator runs a publish gate with four options: create a draft PR (recommended), create a ready PR, do not create a PR, or auto for the rest of this run (draft). It creates the PR with `gh pr create` using `.github/pull_request_template.md` and the coder's `pr_body`, then records `prNumber` and `prUrl` in run state. It marks the PR ready only when the user chose ready.
-  - The default handoff reports the PR URL and stops; it does not wait for CI or AI reviews. `--watch-pr` opts into watching CI and Copilot/CodeRabbit comments and sending focused fixes to the coder on the same branch, up to `--max-iterations` (default 2), never merging and never force pushing. The user can ask to resume the watch later; the orchestrator resumes from `.opencode/state/<slug>.json` without recreating the PR.
+  - The default handoff reports the PR URL and stops; it does not wait for CI or AI reviews. `--watch-pr` opts into watching CI and Copilot review comments and sending focused fixes to the coder on the same branch, up to `--max-iterations` (default 2), never merging and never force pushing. The user can ask to resume the watch later; the orchestrator resumes from `.opencode/state/<slug>.json` without recreating the PR.
   - Flags: `--auto` skips stage gates but does not publish a PR or watch CI (it stops at the publish gate unless `--auto-pr`); `--auto-pr` publishes without asking, draft by default; `--ready-pr` publishes ready instead of draft; `--watch-pr` watches CI and AI reviews after publishing. The existing `--max-iterations`, `--gate-every` and `--budget-minutes` remain, and `--max-iterations` also bounds the watch fixes.
   - The orchestrator owns publication. Agents never merge and never force push.
 - **Alternatives**:
@@ -562,7 +563,7 @@ Rules:
 - **Context**: a docs-only change paid for the full pipeline (planner, coder, reviewer, QA, a gate per stage) and runs took 8 minutes for the coder and 5 for the reviewer, plus waits for CodeRabbit. Agents also paused on harmless read commands (`ls`, `grep`, `cat`).
 - **Decision**:
   - Classify each run as `docs`, `small` or `feature` and run only the stages that size needs; show the classification in one gate and let the user raise it. When in doubt use the higher level. `docs` runs use an orchestrator checklist (IDs, ADR numbering and index, statuses, Prettier) instead of reviewer and QA.
-  - The reviewer checks spec, `BR-*`, scope and ADRs; code quality is left to CI and CodeRabbit. Reviewer and QA run in parallel in `feature`. The same-commit rule from D-33 stays: any new coder commit is reviewed and tested again.
+  - The reviewer checks spec, `BR-*`, scope and ADRs; code quality is left to CI and Copilot review. Reviewer and QA run in parallel in `feature`. The same-commit rule from D-33 stays: any new coder commit is reviewed and tested again.
   - Default gates only after the plan (`feature`) and at the publish gate, plus on `request-changes` or a blocking question.
   - The orchestrator passes a short briefing to each subagent; the planner reuses an existing `tasks.md`.
   - All agents may run read-only commands without asking (`ls`, `cat`, `grep`, `rg`, `find`, read-only `git`/`gh`, `pnpm nx show`, `opencode models`). Safeguards ask again for redirections (`>`, `>>`), `.env`/`.pem`/`id_rsa` paths and `find -exec`/`-delete`; hard denies stay last. A test (`pnpm test:scripts`) keeps the block identical across agents.
@@ -815,3 +816,18 @@ Rules:
   - A failing infrastructure plan or apply blocks the subsequent API and web deploys. This fail-closed order is intentional: later release components must not proceed after an infra failure.
   - The strict migration-order intent of D-18 remains in effect, while D-25's workflow boundary and D-41's migration-evidence mechanism are superseded by the single-job order.
   - D-25 and D-41 are superseded by D-49 and kept as history.
+
+## D-50: Drop CodeRabbit review
+
+- **Status**: accepted
+- **Date**: 2026-12-27
+- **Context**: the pay-per-review trial expired. CI, Copilot review and the internal reviewer agent already cover the repository's review needs, and CodeRabbit is not a required merge gate.
+- **Decision**: stop using CodeRabbit in the repository workflow. Delete `.coderabbit.yaml`, remove active CodeRabbit requirements from agent prompts and documentation, and use CI, Copilot review and the internal `reviewer` agent as the review stack. D-32 is superseded by this decision and remains for history. The repository owner must uninstall the CodeRabbit GitHub App separately because removing repository configuration does not disable the installed app.
+- **Alternatives**:
+  - Continue CodeRabbit as a paid service: adds review coverage, but also recurring per-review cost and another review channel to operate.
+  - Keep CodeRabbit configuration while disabling the app: configuration would continue to describe an inactive requirement and could become stale.
+  - Replace it with another external bot: adds integration and review cost without a demonstrated gap in the existing stack.
+- **Consequences**:
+  - Review uses CI, advisory Copilot review and the internal reviewer agent; the human maintainer still owns merge approval.
+  - Watch mode monitors CI and Copilot review only.
+  - The CodeRabbit GitHub App remains installed until the owner removes its repository access in GitHub settings; this ADR changes repository configuration only.

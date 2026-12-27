@@ -32,7 +32,7 @@ bounded iterations and the documentation updated in the same change.
   HEROUI components and tokens.
 - As the maintainer, I want to control whether and how the PR is published, so that the
   pipeline never opens it before I approve.
-- As the maintainer, I want to opt into CI and Copilot/CodeRabbit monitoring with
+- As the maintainer, I want to opt into CI and Copilot review monitoring with
   `--watch-pr`, so that the default handoff is fast and I decide when to wait.
 - As the maintainer, I want CI and Copilot review on every PR so that quality checks are
   consistent and independent.
@@ -145,7 +145,7 @@ bounded iterations and the documentation updated in the same change.
 - **Given** no `--watch-pr`
 - **When** the PR is published
 - **Then** the orchestrator reports the URL and stops without waiting for CI or reviews;
-  with `--watch-pr` it watches CI and Copilot/CodeRabbit and fixes up to the limit (D-33)
+  with `--watch-pr` it watches CI and Copilot review comments and fixes up to the limit (D-33)
 
 ### Scenario 13: Resume watch
 
