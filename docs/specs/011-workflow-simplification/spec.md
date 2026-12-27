@@ -1,6 +1,6 @@
 # Spec 011: Workflow simplification
 
-- **Status**: in-progress
+- **Status**: done
 - **Date**: 2026-12-26
 - **Owner**: Kidplanner
 - **Requirements**: none (workflow change; no `FR-*`/`BR-*`/`NFR-*` applies)
