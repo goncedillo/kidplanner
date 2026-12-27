@@ -108,7 +108,7 @@ Use the `task` tool with these subagent types, in order:
    branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branch` and
    `head_sha`.
 4. `reviewer` (parallel with `qa` in `feature`): review the branch/diff against the spec,
-   `BR-*`, scope and ADRs; code quality is left to CI and CodeRabbit. A PR is optional.
+   `BR-*`, scope and ADRs; code quality is left to CI and Copilot review. A PR is optional.
 5. `qa`: validate the branch/diff as a user with Playwright and the e2e suite, including
    regression. A PR is optional.
 6. Publish gate: ask before creating the PR (draft, ready, no PR, or auto this run). When
@@ -116,7 +116,7 @@ Use the `task` tool with these subagent types, in order:
    template, include the run state summary in the PR description, then record `prNumber`
    and `prUrl`.
 7. Watch (optional): only with `--watch-pr` or an explicit user request. Watch CI and
-   Copilot/CodeRabbit, send fixes to `coder`, apply the same-commit rule (reviewer and QA
+   Copilot review comments, send fixes to `coder`, apply the same-commit rule (reviewer and QA
    on every new commit) and stop after `--max-iterations`.
 
 ## Failures, boosts and flags

@@ -64,7 +64,7 @@ numbers are unique and the index is updated, statuses are consistent, Prettier p
   the budget is exhausted.
 - `--auto-pr`: publish the PR without asking, draft by default.
 - `--ready-pr`: publish the PR ready instead of draft.
-- `--watch-pr`: after publishing, watch CI and Copilot/CodeRabbit comments and send fixes
+- `--watch-pr`: after publishing, watch CI and Copilot review comments and send fixes
   to the coder up to `--max-iterations`.
 - `--max-iterations`: per-loop limit, default 2; it also bounds the watch fixes.
 - `--gate-every`: forced gate interval in auto, default 3.
@@ -116,7 +116,7 @@ the branch. It does not open a PR; it returns `pr_title`, `pr_body`, `base_branc
 ### 4. Reviewer (parallel with QA in `feature`)
 
 The reviewer focuses on spec, `BR-*`, scope and ADRs; code style and quality are left to
-CI and CodeRabbit. In `feature`, spawn `reviewer` and `qa` in parallel (both are
+CI and Copilot review. In `feature`, spawn `reviewer` and `qa` in parallel (both are
 read-only). In `small`, allow one correction round. Spawn `reviewer` with the spec id, the branch or diff and the coder's `base_branch`. A PR
 is optional; the reviewer works on the local branch/diff against `base_branch` (not
 always `main`, for stacked branches) and reads the coder result when no PR exists. If the
@@ -156,12 +156,12 @@ URL and stops; it does not wait for CI or reviews.
 ### 7. Watch (optional)
 
 Run only with `--watch-pr` or an explicit user request after handoff. Watch CI and the
-Copilot/CodeRabbit comments on the PR. On failures, send focused fixes to `coder`, push to
+Copilot review comments on the PR. On failures, send focused fixes to `coder`, push to
 the same branch, then apply the same-commit rule (reviewer and QA on the new commit)
 before re-checking CI and comments. Count the `pr_watch` iterations, maximum
 `--max-iterations`. Stop and report when any of these happens: CI is green and no
 unresolved review threads remain; the limit is reached; or a draft PR gets no AI review
-(Copilot and CodeRabbit do not review drafts), in which case report CI only and do not
+(Copilot does not review drafts), in which case report CI only and do not
 wait for comments. Never merge and never force push.
 
 ## Gate protocol
@@ -194,7 +194,7 @@ Stop and ask when:
 - The budget is exhausted.
 - An action is destructive (force push, data migration, deleting files or resources).
 - A gap is blocking.
-- CI or Copilot/CodeRabbit still fails after the allowed watch iterations.
+- CI or Copilot review still fails after the allowed watch iterations.
 
 ## Guardrails
 
@@ -280,7 +280,7 @@ tuned with data.
   (`--ready-pr` for ready). The body includes the spec link, the IDs, the commands run and
   their results, the assumptions, the risks and the docs updated.
 - Do not wait for CI or reviews by default; the human owns the PR after handoff.
-  `--watch-pr` opts into CI and Copilot/CodeRabbit monitoring.
+  `--watch-pr` opts into CI and Copilot review monitoring.
 - Stacked PRs: branch from the parent while it is open. When the parent merges, merge it
   into the child with a merge commit; if the parent was squashed, merge `main` into the
   child or rebase before retargeting and merging.
