@@ -37,6 +37,7 @@ while IFS= read -r path; do
   case "$path" in
     apps/api/*|libs/*) api=true ;;
     apps/web/*) web=true ;;
+    infra/*.md|infra/**/*.md) ;;
     infra/*) infra=true ;;
     package.json|pnpm-lock.yaml|pnpm-workspace.yaml|nx.json|tsconfig.json|tsconfig.*.json|.npmrc)
       api=true
