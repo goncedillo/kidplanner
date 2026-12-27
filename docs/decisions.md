@@ -41,7 +41,7 @@ Rules:
 | [D-22](#d-22-dns-and-tls)                                                  | DNS and TLS                                                  | superseded by D-43 |
 | [D-23](#d-23-api-url-without-custom-domain)                                | API URL without custom domain                                | superseded by D-43 |
 | [D-24](#d-24-infrastructure-as-code)                                       | Infrastructure as code                                       | accepted           |
-| [D-25](#d-25-boundary-between-infrastructure-and-releases)                 | Boundary between infrastructure and releases                 | accepted           |
+| [D-25](#d-25-boundary-between-infrastructure-and-releases)                 | Boundary between infrastructure and releases                 | superseded by D-49 |
 | [D-26](#d-26-ci-authentication-without-long-lived-keys)                    | CI authentication without long-lived keys                    | accepted           |
 | [D-27](#d-27-opentofu-instead-of-terraform)                                | OpenTofu instead of Terraform                                | accepted           |
 | [D-28](#d-28-neon-terraform-provider)                                      | Neon Terraform provider                                      | accepted           |
@@ -56,7 +56,7 @@ Rules:
 | [D-38](#d-38-quota-failures-and-per-agent-model-switch)                    | Quota failures and per-agent model switch                    | proposed           |
 | [D-39](#d-39-copilot-only-models-with-base-and-boost-profiles)             | Copilot-only models with base and boost profiles             | proposed           |
 | [D-40](#d-40-budget-counts-active-work-not-wall-clock)                     | Budget counts active work, not wall-clock                    | proposed           |
-| [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | accepted           |
+| [D-41](#d-41-temporary-migration-skip-when-direct-database-url-is-missing) | Temporary migration skip when DIRECT_DATABASE_URL is missing | superseded by D-49 |
 | [D-42](#d-42-credential-boundaries-for-infrastructure-pr-plans)            | Credential boundaries for infrastructure PR plans            | accepted           |
 | [D-43](#d-43-production-domains-and-public-urls)                           | Production domains and public URLs                           | accepted           |
 | [D-44](#d-44-backup-runner-and-transient-dump-storage)                     | Backup runner and transient dump storage                     | accepted           |
@@ -64,6 +64,7 @@ Rules:
 | [D-46](#d-46-api-at-cloud-run-runapp-url-reinstates-d-23)                  | API at Cloud Run run.app URL (reinstates D-23)               | accepted           |
 | [D-47](#d-47-web-custom-domain-managed-by-opentofu)                        | Web custom domain managed by OpenTofu                        | accepted           |
 | [D-48](#d-48-google-oauth-client-id-from-a-github-variable)                | Google OAuth Client ID from a GitHub variable                | accepted           |
+| [D-49](#d-49-single-production-release-workflow)                           | Single production release workflow                           | accepted           |
 
 ---
 
@@ -360,7 +361,7 @@ Rules:
 
 ## D-25: Boundary between infrastructure and releases
 
-- **Status**: accepted
+- **Status**: superseded by D-49
 - **Decision**: infrastructure code (D-27) owns infrastructure. CI owns releases:
   - Container image: built and pushed to Artifact Registry by CI; the IaC ignores the image field of the Cloud Run service after creation, and CI deploys the new revision.
   - Frontend assets: built by Nx and deployed by CI with `wrangler deploy`. The IaC manages the Worker's domain and settings, not its code.
@@ -646,7 +647,7 @@ Rules:
 
 ## D-41: Temporary migration skip when DIRECT_DATABASE_URL is missing
 
-- **Status**: accepted (closed 2026-12-14 after controlled production migration evidence; T06)
+- **Status**: superseded by D-49 (closed 2026-12-14 after controlled production migration evidence; T06)
 - **Date**: 2026-12-08
 - **Context**: `Database migration` workflow (`.github/workflows/migrate.yml`) runs on `main` and fails when `DIRECT_DATABASE_URL` is not configured in the GitHub `production` environment. The database/infra for `kidplanner-prod` did not exist when this temporary workaround was chosen, so the secret could not be set then.
 - **Decision**:
@@ -675,6 +676,7 @@ Rules:
   - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
 - **Consequences**:
   - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
+  - Amended by D-49: the main apply runs in the single approved `release.yml` job after a fresh locked plan and fail-closed guards, rather than in a separate `infra-apply.yml` job. The credential boundaries and owner-reviewed PR plan remain unchanged.
   - Narrows the unconditional PR-plan wording of D-26 to the owner-actor, same-repository case. D-26 and D-42 remain accepted.
   - Owner acceptance of project-level IAM scope for the apply identity (single maintainer), recorded 2026-12-09: `roles/run.admin`, `roles/artifactregistry.admin` and `roles/iam.serviceAccountCreator` at project scope. Narrowing remains a later option; spec 010 `plan.md` cites this entry.
   - Updated by owner decision on 2026-12-10: the apply identity uses the project-level custom role `kidplanner_secret_container_admin` instead of `roles/secretmanager.secretAdmin`, with exactly `secretmanager.secrets.create`, `secretmanager.secrets.get`, `secretmanager.secrets.list`, `secretmanager.secrets.update`, `secretmanager.secrets.delete`, `secretmanager.secrets.getIamPolicy` and `secretmanager.secrets.setIamPolicy`. It explicitly excludes `secretmanager.versions.access`, so the identity cannot read secret values directly. Known residual risk, accepted by the owner on 2026-12-10 (option A): `secretmanager.secrets.setIamPolicy` lets the identity grant itself `roles/secretmanager.secretAccessor` on a secret and then read its value. This path also existed with the replaced `secretmanager.secretAdmin`. Mitigations: the identity runs only from `main` with `production` approval, and the plan is reviewed before each apply. The bootstrap state was not moved.
@@ -790,3 +792,25 @@ Rules:
   - IAM conditions for Secret Manager use the project number (`projects/<NUMBER>/...`), not the project ID.
   - The Client Secret remains outside OpenTofu state and retains the existing secret handling.
   - Bootstrap IAM is applied manually; see `infra/README.md` operational notes.
+
+## D-49: Single production release workflow
+
+- **Status**: accepted
+- **Date**: 2026-12-27
+- **Context**: production releases ask the owner for up to six approvals per push to `main`. `migrate.yml`, `infra-apply.yml`, `deploy-api.yml` and `deploy-web.yml` have no `paths:` filters, so every push runs all of them. `deploy-api` waits on `workflow_run` from `migrate`; if migrations are skipped by a path filter, the API release is blocked (D-25, D-26, D-41, D-42, spec 011).
+- **Decision**:
+  - One workflow, `release.yml`, runs on push to `main` and on manual dispatch.
+  - A `changes` job detects which components changed: API, web and infra. Each component has a clear path list.
+  - One `release` job uses the `production` environment, so the owner approves once per release. Its steps run in order: migrations (always, before the API deploy, because they are idempotent and this keeps the schema ahead of the code even after a failed or superseded run), infra (only if infra changed), API deploy (only if API changed), and web deploy (only if web changed).
+  - A manual dispatch (`workflow_dispatch`) runs the whole release (migrations, API, web and infra), with the same guards and the same `production` approval. It is the recovery path.
+  - Ordering is inside one job, not through `workflow_run`. The exact-SHA migration evidence gate is no longer needed, because migration and deploy share the same run and SHA.
+  - Infrastructure joins the release job. It plans on `main`, publishes the plan in the job summary, fails on `destroy` or unexpected IAM/secret changes, and applies that plan. The owner's reviewed PR plan (D-42) is the first review; the release approval is the second.
+- **Alternatives**:
+  - Keep separate workflows and add only `paths:` filters: smaller change, but still three to four approvals and a `workflow_run` ordering trap.
+  - Infrastructure outside the release job: two approvals whenever infra changes, with no added protection, since the PR plan already reviews it.
+- **Consequences**:
+  - Fewer approvals and fewer redundant runs; the workflow reads top to bottom.
+  - Amends D-42: the apply runs in the release job after the plan guards, not in a separate `infra-apply` workflow. The PR plan stays owner-only.
+  - Residual risk: the `main` plan can differ from the reviewed PR plan if state changes in between; the plan guards and the summary reduce it.
+  - The strict migration-order intent of D-18 remains in effect, while D-25's workflow boundary and D-41's migration-evidence mechanism are superseded by the single-job order.
+  - D-25 and D-41 are superseded by D-49 and kept as history.
