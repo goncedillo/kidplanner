@@ -1,6 +1,6 @@
 # Spec 011: Workflow simplification
 
-- **Status**: done
+- **Status**: in-progress
 - **Date**: 2026-12-26
 - **Owner**: Kidplanner
 - **Requirements**: none (workflow change; no `FR-*`/`BR-*`/`NFR-*` applies)
@@ -54,6 +54,7 @@ Use fewer approvals per release, run workflows only for affected paths, and remo
 - `migrate.yml`, `deploy-api.yml` and `deploy-web.yml` are replaced by `release.yml`. The `workflow_run` trigger is removed.
 - Infrastructure joins the release job. The release plans infra on `main`, prints the plan in the job summary, fails on `destroy` or unexpected IAM/secret changes, and applies that plan. The owner's reviewed PR plan (D-42) is the first review; the release approval is the second.
 - `infra-apply.yml` is replaced by `release.yml`.
+- The owner-only controlled production run is pending. It remains required post-merge evidence, but is not a close gate for this implementation.
 
 ## Decided
 

@@ -676,7 +676,7 @@ Rules:
   - Another reviewed trust mechanism for every PR (not chosen; more process for a single maintainer).
 - **Consequences**:
   - Fork PRs get no provider-backed plan; the maintainer must run a trusted plan before apply.
-  - Amended by D-49: the main apply runs in the single approved `release.yml` job after a fresh locked plan and fail-closed guards, rather than in a separate `infra-apply.yml` job. The credential boundaries and owner-reviewed PR plan remain unchanged.
+  - **Amended by D-49**: the main apply runs in the single approved `release.yml` job after a fresh locked plan and fail-closed guards, rather than in a separate `infra-apply.yml` job. The credential boundaries and owner-reviewed PR plan remain unchanged.
   - Narrows the unconditional PR-plan wording of D-26 to the owner-actor, same-repository case. D-26 and D-42 remain accepted.
   - Owner acceptance of project-level IAM scope for the apply identity (single maintainer), recorded 2026-12-09: `roles/run.admin`, `roles/artifactregistry.admin` and `roles/iam.serviceAccountCreator` at project scope. Narrowing remains a later option; spec 010 `plan.md` cites this entry.
   - Updated by owner decision on 2026-12-10: the apply identity uses the project-level custom role `kidplanner_secret_container_admin` instead of `roles/secretmanager.secretAdmin`, with exactly `secretmanager.secrets.create`, `secretmanager.secrets.get`, `secretmanager.secrets.list`, `secretmanager.secrets.update`, `secretmanager.secrets.delete`, `secretmanager.secrets.getIamPolicy` and `secretmanager.secrets.setIamPolicy`. It explicitly excludes `secretmanager.versions.access`, so the identity cannot read secret values directly. Known residual risk, accepted by the owner on 2026-12-10 (option A): `secretmanager.secrets.setIamPolicy` lets the identity grant itself `roles/secretmanager.secretAccessor` on a secret and then read its value. This path also existed with the replaced `secretmanager.secretAdmin`. Mitigations: the identity runs only from `main` with `production` approval, and the plan is reviewed before each apply. The bootstrap state was not moved.
@@ -769,7 +769,7 @@ Rules:
   - Keep it manual in the dashboard: not versioned and not reproducible.
 - **Consequences**:
   - `infra-plan` and `infra-apply` also need the Cloudflare provider and the `account_id`/`zone_id` inputs. The secrets and workflow environment boundaries in D-42 and D-26 are unchanged.
-  - The Worker script `kidplanner-web` must exist before the custom domain is attached. On a fresh account, run the web release (`deploy-web.yml`) before `infra-apply.yml` or the apply fails; this ordering is documented in the spec.
+  - The Worker script `kidplanner-web` must exist before the custom domain is attached. On a fresh account, perform a one-time manual web Worker bootstrap before the first `release.yml` run that applies the custom domain. After that bootstrap, normal releases retain the D-49 infra-before-web order.
   - Cloudflare provider v5 resource names are reviewed with `tofu plan`, as noted in the provider risk of D-27.
   - Named Wrangler environments are not used; `environment` is omitted because the Worker has no such environment (Cloudflare 10092) and the attribute is deprecated.
   - Cloudflare issues the certificate for the hostname; no certificate is handled by hand (D-43).

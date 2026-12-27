@@ -70,10 +70,10 @@ SHA="$(git rev-parse HEAD)"
 assert_components 'api=true infra=false web=true ' multi-commit
 
 base="$SHA"
-printf 'docker\n' > Dockerfile
-git add -f . && git commit -qm 'root Dockerfile'
+printf 'nested tsconfig\n' > apps/web/tsconfig.app.json
+git add -f . && git commit -qm 'nested web tsconfig'
 SHA="$(git rev-parse HEAD)"
-assert_components 'api=true infra=false web=false ' root-dockerfile
+assert_components 'api=false infra=false web=true ' nested-web-tsconfig
 
 base="$SHA"
 git rm -q apps/api/one.ts
@@ -87,7 +87,7 @@ git commit -qm 'rename infra file'
 SHA="$(git rev-parse HEAD)"
 assert_components 'api=false infra=true web=false ' renamed-infra
 
-for build_input in package.json pnpm-lock.yaml nx.json tsconfig.base.json tsconfig.build.json .npmrc; do
+for build_input in package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.json tsconfig.base.json tsconfig.build.json .npmrc; do
   base="$SHA"
   printf '%s\n' "$build_input" > "$build_input"
   git add -f . && git commit -qm "root build input $build_input"

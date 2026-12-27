@@ -35,10 +35,10 @@ web=false
 infra=false
 while IFS= read -r path; do
   case "$path" in
-    apps/api/*|libs/*|Dockerfile) api=true ;;
+    apps/api/*|libs/*) api=true ;;
     apps/web/*) web=true ;;
     infra/*) infra=true ;;
-    package.json|pnpm-lock.yaml|nx.json|tsconfig*.json|.npmrc)
+    package.json|pnpm-lock.yaml|pnpm-workspace.yaml|nx.json|tsconfig.json|tsconfig.*.json|.npmrc)
       api=true
       web=true
       ;;

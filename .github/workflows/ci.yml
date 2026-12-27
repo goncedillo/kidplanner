@@ -36,6 +36,11 @@ jobs:
       - name: Comprobar formato
         run: pnpm format:check
 
+      - name: Probar scripts de release
+        run: |
+          python3 .github/scripts/test_guard_infra_plan.py
+          bash .github/scripts/test_release_components.sh
+
       - name: Lint, typecheck, test y build afectados
         run: pnpm nx affected -t lint typecheck test build --parallel=3
 
