@@ -68,4 +68,4 @@ Use fewer approvals per release, run workflows only for affected paths, and remo
 
 - `requirements.md`: no change; no requirement reference.
 - `domain-model.md`: no change.
-- `decisions.md`: D-49 is accepted; it supersedes D-25 and D-41 and amends the apply step of D-42 (apply runs in the release job after plan guards).
+- `decisions.md`: D-49 was added as accepted; it supersedes D-25 and D-41 and amends the apply step of D-42 (apply runs in the release job after plan guards).

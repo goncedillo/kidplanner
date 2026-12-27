@@ -42,6 +42,7 @@ while IFS= read -r path; do
       api=true
       web=true
       ;;
+    .dockerignore) api=true ;;
   esac
   if [[ "$path" == libs/* ]]; then
     web=true

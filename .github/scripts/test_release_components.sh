@@ -76,6 +76,12 @@ SHA="$(git rev-parse HEAD)"
 assert_components 'api=false infra=false web=true ' nested-web-tsconfig
 
 base="$SHA"
+printf 'ignore\n' > .dockerignore
+git add -f . && git commit -qm 'root dockerignore'
+SHA="$(git rev-parse HEAD)"
+assert_components 'api=true infra=false web=false ' root-dockerignore
+
+base="$SHA"
 git rm -q apps/api/one.ts
 git commit -qm 'delete api file'
 SHA="$(git rev-parse HEAD)"

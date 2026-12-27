@@ -12,7 +12,7 @@ Replace the four production workflows (`migrate.yml`, `deploy-api.yml`, `deploy-
 
 - Triggers: push to `main` and `workflow_dispatch`. Production runs only from `main`.
 - `changes` job: API, web and infra changes across the entire push range (adds, modifies, renames, deletes). If the range cannot be determined, fail instead of reporting no changes.
-- API paths: `apps/api/**`, `libs/**`, root `Dockerfile` (migration files live under `apps/api/**`, so they trigger an API release).
+- API paths: `apps/api/**`, `libs/**`, and root build inputs (migration files and the API Dockerfile live under `apps/api/**`, so they trigger an API release).
 - Web paths: `apps/web/**`, `libs/**`.
 - Infra paths: `infra/**`.
 - No migration-specific detection: migrations run on every release (D-49).

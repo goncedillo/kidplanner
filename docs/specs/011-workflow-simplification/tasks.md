@@ -13,7 +13,7 @@
 - [x] T06 API: WIF deploy, immutable digest, existing smoke test; verify reauthentication and failure propagation. (Scenarios 1–3; D-49)
 - [x] T07 Web: build and deploy with existing variables and secrets; verify API-only, web-only, infra-only and shared-lib paths. (Scenarios 1–3; D-49)
 - [x] T08 Remove the four replaced workflows and `workflow_run` wiring; confirm `infra-pr.yml` and `infra-plan.yml` are unchanged. (Scenarios 1–3; D-42, D-49)
-- [x] T09 At close: spec status `done`, index updated, docs listed. (D-30, D-49)
+- [ ] T09 At close: spec status `done`, index updated, docs listed. Complete after the owner-only controlled production run evidence is recorded. (D-30, D-49)
 
 ## Verification
 
