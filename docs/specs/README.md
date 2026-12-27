@@ -55,7 +55,7 @@ Every spec has a `Status` in `spec.md`:
 | ID                                                            | Title                                   | Status      | Requirements                                                  |
 | ------------------------------------------------------------- | --------------------------------------- | ----------- | ------------------------------------------------------------- |
 | [001-admin-auth](./001-admin-auth/)                           | Admin auth                              | done        | FR-G01, Q-10, D-09, D-29, NFR-06                              |
-| [002-database-backups](./002-database-backups/)               | Database backups                        | draft       | NFR-06, NFR-07, NFR-09, D-19                                  |
+| [002-database-backups](./002-database-backups/)               | Database backups                        | deferred    | NFR-06, NFR-07, NFR-09, D-19                                  |
 | [003-dev-workflow](./003-dev-workflow/)                       | Multi-agent development workflow        | done        | D-31, D-32, D-33                                              |
 | [004-board-stitch-intake](./004-board-stitch-intake/)         | Board and Stitch intake                 | draft       | D-34, D-35                                                    |
 | [005-groups](./005-groups/)                                   | Groups                                  | draft       | FR-G02 to FR-G07, BR-07, Q-04, Q-05, Q-08, Q-09               |

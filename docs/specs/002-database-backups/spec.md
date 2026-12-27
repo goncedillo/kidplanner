@@ -1,10 +1,12 @@
 # Spec 002: Database backups
 
-- **Status**: draft
+- **Status**: deferred
 - **Date**: 2026-12-06
 - **Owner**: Kidplanner
 - **Requirements**: NFR-06, NFR-07, NFR-09
 - **ADRs**: D-12, D-18, D-19, D-24, D-26
+
+Deferred on 2026-12-26 by owner decision: no users or real data yet. Reactivate before real user data enters production; until then no backup exists beyond Neon's 6-hour history. Plan (plan.md) and tasks (tasks.md) stay as the reference.
 
 ## Problem and context
 
