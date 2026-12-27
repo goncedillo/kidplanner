@@ -44,6 +44,29 @@ export interface VerificationTable {
   updatedAt: Date;
 }
 
+export interface GroupTable {
+  id: string;
+  name: string;
+  code: string;
+  creatorId: string;
+  periodType: 'daily' | 'weekly' | 'monthly';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface GroupMembershipTable {
+  id: string;
+  userId: string;
+  groupId: string;
+  role: 'owner' | 'admin';
+  createdAt: Date;
+}
+
+export interface AppDatabase extends AuthDatabase {
+  group: GroupTable;
+  groupMembership: GroupMembershipTable;
+}
+
 export interface AuthDatabase {
   user: UserTable;
   session: SessionTable;

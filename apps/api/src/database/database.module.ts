@@ -1,7 +1,7 @@
 import { Global, Inject, Module, OnApplicationShutdown } from '@nestjs/common';
 import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
-import { AuthDatabase } from './database.types';
+import { AppDatabase } from './database.types';
 
 export const DATABASE_POOL = Symbol('DATABASE_POOL');
 export const DATABASE = Symbol('DATABASE');
@@ -27,7 +27,7 @@ export const DATABASE = Symbol('DATABASE');
       provide: DATABASE,
       inject: [DATABASE_POOL],
       useFactory: (pool: Pool) =>
-        new Kysely<AuthDatabase>({
+        new Kysely<AppDatabase>({
           dialect: new PostgresDialect({ pool }),
         }),
     },
@@ -36,7 +36,7 @@ export const DATABASE = Symbol('DATABASE');
 })
 export class DatabaseModule implements OnApplicationShutdown {
   constructor(
-    @Inject(DATABASE) private readonly database: Kysely<AuthDatabase>,
+    @Inject(DATABASE) private readonly database: Kysely<AppDatabase>,
   ) {}
 
   async onApplicationShutdown() {
