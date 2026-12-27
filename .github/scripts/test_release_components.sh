@@ -43,10 +43,17 @@ SHA="$(git rev-parse HEAD)"
 assert_components 'api=false infra=false web=true ' web
 
 base="$SHA"
-printf 'infra\n' > infra/main.tf
-git add -f . && git commit -qm 'infra only'
+printf 'infra docs\n' > infra/README.md
+git add -f . && git commit -qm 'infra docs only'
 SHA="$(git rev-parse HEAD)"
-assert_components 'api=false infra=true web=false ' infra
+assert_components 'api=false infra=false web=false ' infra-docs
+
+base="$SHA"
+mkdir -p infra/envs/prod
+printf 'infra\n' > infra/envs/prod/main.tf
+git add -f . && git commit -qm 'nested infra only'
+SHA="$(git rev-parse HEAD)"
+assert_components 'api=false infra=true web=false ' nested-infra
 
 base="$SHA"
 printf 'shared\n' > libs/shared/util.ts
@@ -88,7 +95,7 @@ SHA="$(git rev-parse HEAD)"
 assert_components 'api=true infra=false web=false ' deleted-api
 
 base="$SHA"
-git mv infra/main.tf infra/main.tofu
+git mv infra/envs/prod/main.tf infra/envs/prod/main.tofu
 git commit -qm 'rename infra file'
 SHA="$(git rev-parse HEAD)"
 assert_components 'api=false infra=true web=false ' renamed-infra
