@@ -71,17 +71,35 @@ class GuardInfraPlanTests(unittest.TestCase):
                 )
                 self.assertFalse(ok)
 
-    def test_iam_change_is_rejected(self):
-        ok, _ = self.run_guard(
-            {"resource_changes": [change("google_project_iam_member.owner", "google_project_iam_member", ["create"])]}
+    def test_unchanged_or_read_sensitive_resources_are_allowed(self):
+        resources = (
+            ("google_project_iam_member.owner", "google_project_iam_member"),
+            ("google_secret_manager_secret.token", "google_secret_manager_secret"),
         )
-        self.assertFalse(ok)
+        for actions in (["no-op"], ["read"]):
+            for address, resource_type in resources:
+                with self.subTest(actions=actions, resource_type=resource_type):
+                    ok, summary = self.run_guard(
+                        {"resource_changes": [change(address, resource_type, actions)]}
+                    )
+                    self.assertTrue(ok)
+                    self.assertIn("No infrastructure changes", summary)
 
-    def test_secret_change_is_rejected(self):
-        ok, _ = self.run_guard(
-            {"resource_changes": [change("google_secret_manager_secret.token", "google_secret_manager_secret", ["update"])]}
-        )
-        self.assertFalse(ok)
+    def test_iam_changes_are_rejected(self):
+        for actions in (["create"], ["update"], ["delete"], ["delete", "create"]):
+            with self.subTest(actions=actions):
+                ok, _ = self.run_guard(
+                    {"resource_changes": [change("google_project_iam_member.owner", "google_project_iam_member", actions)]}
+                )
+                self.assertFalse(ok)
+
+    def test_secret_changes_are_rejected(self):
+        for actions in (["create"], ["update"], ["delete"], ["delete", "create"]):
+            with self.subTest(actions=actions):
+                ok, _ = self.run_guard(
+                    {"resource_changes": [change("google_secret_manager_secret.token", "google_secret_manager_secret", actions)]}
+                )
+                self.assertFalse(ok)
 
     def test_malformed_plan_is_rejected(self):
         for content in ("not-json", {}, {"resource_changes": [{}]}):

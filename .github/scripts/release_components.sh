@@ -38,6 +38,10 @@ while IFS= read -r path; do
     apps/api/*|libs/*|Dockerfile) api=true ;;
     apps/web/*) web=true ;;
     infra/*) infra=true ;;
+    package.json|pnpm-lock.yaml|nx.json|tsconfig*.json|.npmrc)
+      api=true
+      web=true
+      ;;
   esac
   if [[ "$path" == libs/* ]]; then
     web=true

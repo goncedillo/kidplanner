@@ -812,5 +812,6 @@ Rules:
   - Fewer approvals and fewer redundant runs; the workflow reads top to bottom.
   - Amends D-42: the apply runs in the release job after the plan guards, not in a separate `infra-apply` workflow. The PR plan stays owner-only.
   - Residual risk: the `main` plan can differ from the reviewed PR plan if state changes in between; the plan guards and the summary reduce it.
+  - A failing infrastructure plan or apply blocks the subsequent API and web deploys. This fail-closed order is intentional: later release components must not proceed after an infra failure.
   - The strict migration-order intent of D-18 remains in effect, while D-25's workflow boundary and D-41's migration-evidence mechanism are superseded by the single-job order.
   - D-25 and D-41 are superseded by D-49 and kept as history.

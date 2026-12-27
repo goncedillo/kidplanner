@@ -111,7 +111,7 @@ The Cloudflare API token must be scoped to the Workers/Pages deploy permission f
 
 OpenTofu manages the `my.kidplanner.app` custom domain for the `kidplanner-web` Worker through `cloudflare_workers_custom_domain` in `infra/envs/prod`. The resource sets the `account_id`, `zone_id`, hostname and service, but omits `environment`: named Wrangler environments are not used, the Worker has no such environment, and the provider attribute is deprecated. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ZONE_ID` as GitHub Environment variables (not secrets) in both `infra-plan` and `production`; the existing `CLOUDFLARE_API_TOKEN` remains a secret.
 
-On a fresh account, run `deploy-web.yml` so the `kidplanner-web` Worker exists before `infra-apply.yml` attaches the custom domain. Cloudflare issues and manages the hostname certificate.
+On a fresh account, manually dispatch `release.yml` from `main` so it deploys the `kidplanner-web` Worker and then applies the custom domain. Cloudflare issues and manages the hostname certificate.
 
 ## Runtime secrets and config (T09, D-20, D-23, D-26, D-29, D-46)
 

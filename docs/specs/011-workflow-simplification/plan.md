@@ -44,6 +44,7 @@ A failed migration, guard, deploy or smoke test stops later steps. Skipped compo
 ### Per-file changes
 
 - Add `.github/workflows/release.yml`.
+- Add `.github/scripts/release_components.sh` for full-range path selection and `.github/scripts/guard_infra_plan.py` for fail-closed OpenTofu plan validation and sanitized summaries. Keep their fixture tests beside them; these are workflow helpers, not Nx application projects.
 - Delete `migrate.yml`, `deploy-api.yml`, `deploy-web.yml`, `infra-apply.yml` after transferring their behaviour.
 - Keep `infra-pr.yml` and `infra-plan.yml` unchanged.
 - `docs/decisions.md`: D-49 accepted; D-25 and D-41 marked superseded by D-49.

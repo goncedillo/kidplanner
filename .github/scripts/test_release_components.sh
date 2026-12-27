@@ -87,6 +87,14 @@ git commit -qm 'rename infra file'
 SHA="$(git rev-parse HEAD)"
 assert_components 'api=false infra=true web=false ' renamed-infra
 
+for build_input in package.json pnpm-lock.yaml nx.json tsconfig.base.json tsconfig.build.json .npmrc; do
+  base="$SHA"
+  printf '%s\n' "$build_input" > "$build_input"
+  git add -f . && git commit -qm "root build input $build_input"
+  SHA="$(git rev-parse HEAD)"
+  assert_components 'api=true infra=false web=true ' "root-build-$build_input"
+done
+
 : > "$fixture/output"
 REF=refs/heads/main EVENT_NAME=workflow_dispatch BEFORE= AFTER= SHA="$SHA" GITHUB_OUTPUT="$fixture/output" \
   bash "$SCRIPT" >/dev/null

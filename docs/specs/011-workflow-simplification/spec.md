@@ -50,7 +50,7 @@ Use fewer approvals per release, run workflows only for affected paths, and remo
 
 - One workflow, `release.yml`, for push to `main` and manual dispatch.
 - A `changes` job decides which components changed: API, web and infra.
-- One `release` job in the `production` environment runs, in order: migrations on every release, infra (if changed), API deploy (if changed), and web deploy (if changed). One approval per release.
+- One `release` job in the `production` environment runs, in order: migrations (always, on every release), infra (if changed), API deploy (if changed), and web deploy (if changed). One approval per release.
 - `migrate.yml`, `deploy-api.yml` and `deploy-web.yml` are replaced by `release.yml`. The `workflow_run` trigger is removed.
 - Infrastructure joins the release job. The release plans infra on `main`, prints the plan in the job summary, fails on `destroy` or unexpected IAM/secret changes, and applies that plan. The owner's reviewed PR plan (D-42) is the first review; the release approval is the second.
 - `infra-apply.yml` is replaced by `release.yml`.

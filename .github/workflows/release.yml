@@ -14,8 +14,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-dispatch:
+    name: Validate production release ref
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject non-main manual dispatch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo '::error::Production workflow_dispatch runs must use the main branch.'
+          exit 1
+
   changes:
     name: Detect release components
+    needs: validate-dispatch
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -28,6 +39,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Select affected components
         id: paths
@@ -69,6 +81,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Set up pnpm 11.17.0
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5

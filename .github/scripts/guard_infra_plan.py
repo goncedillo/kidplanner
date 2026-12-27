@@ -52,6 +52,9 @@ def guard(plan_path: Path, summary_path: Path) -> None:
         unknown = sorted(set(actions) - ALLOWED_ACTIONS)
         if unknown:
             fail("Unexpected infrastructure action")
+        # D-42, D-49: unchanged/data reads do not mutate IAM or secret resources.
+        if all(action in {"no-op", "read"} for action in actions):
+            continue
         if "delete" in actions:
             fail(f"Destructive infrastructure change is not allowed: {safe_address}")
         if SENSITIVE_RESOURCE.search(resource_type) or SENSITIVE_RESOURCE.search(address):
