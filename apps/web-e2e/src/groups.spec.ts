@@ -185,9 +185,7 @@ test('FR-G02, NFR-04: empty, validation and request errors are recoverable', asy
   await openCreateModal(page);
   dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
   const eightyCharacters = 'a'.repeat(80);
-  await dialog
-    .getByLabel('Nombre del grupo')
-    .fill(`${eightyCharacters}a`);
+  await dialog.getByLabel('Nombre del grupo').fill(`${eightyCharacters}a`);
   await dialog.getByLabel('Nombre del grupo').press('Enter');
   await expect(
     dialog.getByText('El nombre no puede superar los 80 caracteres.'),
