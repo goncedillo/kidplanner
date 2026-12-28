@@ -23,6 +23,8 @@ function memoryDatabase() {
     groupId: string;
     role: 'owner' | 'admin';
   }> = [];
+  let membershipFailure: Error | undefined;
+  let collisionOnCode: string | undefined;
   const transaction = {
     insertInto(table: string) {
       return {
@@ -34,9 +36,14 @@ function memoryDatabase() {
                   ...value,
                   createdAt: String(groups.length),
                 } as StoredGroup;
-                if (groups.some((item) => item.code === group.code)) {
+                if (
+                  groups.some((item) => item.code === group.code) ||
+                  group.code === collisionOnCode
+                ) {
+                  collisionOnCode = undefined;
                   throw Object.assign(new Error('duplicate'), {
                     code: '23505',
+                    constraint: 'group_code_unique',
                   });
                 }
                 groups.push(group);
@@ -44,7 +51,10 @@ function memoryDatabase() {
               },
             }),
             execute: async () => {
-              if (table === 'groupMembership') memberships.push(value);
+              if (table === 'groupMembership') {
+                if (membershipFailure) throw membershipFailure;
+                memberships.push(value);
+              }
             },
           };
         },
@@ -56,9 +66,26 @@ function memoryDatabase() {
     groups,
     memberships,
     transaction: () => ({
-      execute: async (callback: (tx: typeof transaction) => Promise<unknown>) =>
-        callback(transaction),
+      execute: async (
+        callback: (tx: typeof transaction) => Promise<unknown>,
+      ) => {
+        const groupStart = groups.length;
+        const membershipStart = memberships.length;
+        try {
+          return await callback(transaction);
+        } catch (error) {
+          groups.splice(groupStart);
+          memberships.splice(membershipStart);
+          throw error;
+        }
+      },
     }),
+    failMembershipInsert(error: Error) {
+      membershipFailure = error;
+    },
+    collideOnNextCode(code: string) {
+      collisionOnCode = code;
+    },
     selectFrom: (table: string) => {
       let memberUserId = '';
       const select = {
@@ -151,6 +178,29 @@ describe('groups HTTP integration', () => {
       groupId: database.groups[0].id,
       role: 'owner',
     });
+  });
+
+  it('retries a 23505 group-code violation and persists only the successful transaction', async () => {
+    // FR-G03, D-51: a unique code collision retries with a freshly generated code.
+    database.collideOnNextCode('CODE0001');
+
+    const response = await request('user-1', 'POST', { name: 'Casa' });
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({ code: 'CODE0002' });
+    expect(database.groups).toHaveLength(1);
+    expect(database.memberships).toHaveLength(1);
+  });
+
+  it('rolls back the group when the membership insert fails', async () => {
+    // FR-G02, D-51: group and owner membership creation are atomic.
+    database.failMembershipInsert(new Error('membership insert failed'));
+
+    const response = await request('user-1', 'POST', { name: 'Casa' });
+
+    expect(response.status).toBe(500);
+    expect(database.groups).toHaveLength(0);
+    expect(database.memberships).toHaveLength(0);
   });
 
   it.each([
