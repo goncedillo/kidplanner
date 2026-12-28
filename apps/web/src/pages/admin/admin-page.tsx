@@ -237,10 +237,12 @@ export function AdminPage() {
                     isRequired
                     isInvalid={nameError !== null}
                     fullWidth
+                    className="min-h-11"
                   >
                     <Label>{t('groups.nameLabel')}</Label>
                     <Input
                       autoFocus
+                      className="min-h-11"
                       placeholder={t('groups.namePlaceholder')}
                     />
                     {nameError && (

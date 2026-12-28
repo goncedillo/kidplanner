@@ -220,6 +220,11 @@ test('FR-G02, FR-G03, BR-04, NFR-04: groups layout is responsive', async ({
     { width: 768, height: 844, columns: 2 },
   ]) {
     await page.setViewportSize(viewport);
+    await openCreateModal(page);
+    const nameInput = page.getByLabel('Nombre del grupo');
+    expect((await nameInput.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+
     const heading = page.getByRole('heading', { name: 'Mis grupos' });
     const createButton = page
       .getByRole('button', { name: 'Crear grupo' })
