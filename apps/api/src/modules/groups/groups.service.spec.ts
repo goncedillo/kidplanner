@@ -2,8 +2,8 @@ import { jest } from '@jest/globals';
 import { BadRequestException } from '@nestjs/common';
 import { GroupsService } from './groups.service';
 
-function response(code = 'A1B2C3D4') {
-  return { id: 'group-1', name: 'Casa', code, periodType: 'weekly' as const };
+function response(code = 'A1B2C3D4', name = 'Casa') {
+  return { id: 'group-1', name, code, periodType: 'weekly' as const };
 }
 
 function databaseDouble(
@@ -27,7 +27,8 @@ function databaseDouble(
               executeTakeFirstOrThrow: async () => {
                 const failure = failures.shift();
                 if (failure) throw failure;
-                return response((value as { code: string }).code);
+                const inserted = value as { code: string; name: string };
+                return response(inserted.code, inserted.name);
               },
             }),
             execute: async () => {
@@ -71,6 +72,19 @@ describe('GroupsService.create', () => {
     await expect(
       service.create({ name: '   ' }, 'user-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects a trimmed group name longer than 80 characters', async () => {
+    // FR-G02: group names are capped after trimming client whitespace.
+    const { database } = databaseDouble();
+    const service = new GroupsService(database as never, () => 'CODE');
+
+    await expect(
+      service.create({ name: `  ${'a'.repeat(81)}  ` }, 'user-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ name: `  ${'a'.repeat(80)}  ` }, 'user-1'),
+    ).resolves.toMatchObject({ name: 'a'.repeat(80) });
   });
 
   it('rejects client-controlled code, owner and period fields', async () => {

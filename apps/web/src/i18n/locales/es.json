@@ -22,6 +22,7 @@
     "nameLabel": "Nombre del grupo",
     "namePlaceholder": "Casa",
     "nameRequired": "Escribe un nombre para el grupo.",
+    "nameTooLong": "El nombre no puede superar los 80 caracteres.",
     "periodLabel": "Periodo",
     "period": {
       "daily": "Diario",

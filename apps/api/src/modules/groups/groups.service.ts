@@ -11,6 +11,7 @@ import type { AppDatabase } from '../../database/database.types';
 
 export const GROUP_CODE_GENERATOR = Symbol('GROUP_CODE_GENERATOR');
 const CODE_ATTEMPTS = 5;
+const GROUP_NAME_MAX_LENGTH = 80;
 
 export type GroupResponse = Pick<
   AppDatabase['group'],
@@ -33,6 +34,11 @@ export class GroupsService {
     }
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) throw new BadRequestException('Group name is required');
+    if (name.length > GROUP_NAME_MAX_LENGTH) {
+      throw new BadRequestException(
+        'Group name must be 80 characters or fewer',
+      );
+    }
 
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
       const groupId = randomUUID();

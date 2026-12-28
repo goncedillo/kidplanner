@@ -28,7 +28,9 @@ export function AdminPage() {
   const [listError, setListError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
-  const [nameError, setNameError] = useState(false);
+  const [nameError, setNameError] = useState<'required' | 'tooLong' | null>(
+    null,
+  );
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(false);
   const [createdName, setCreatedName] = useState('');
@@ -51,7 +53,7 @@ export function AdminPage() {
   }, [loadGroups]);
 
   const openModal = () => {
-    setNameError(false);
+    setNameError(null);
     setCreateError(false);
     setModalOpen(true);
   };
@@ -60,10 +62,14 @@ export function AdminPage() {
   const submit = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setNameError(true);
+      setNameError('required');
       return;
     }
-    setNameError(false);
+    if (trimmedName.length > 80) {
+      setNameError('tooLong');
+      return;
+    }
+    setNameError(null);
     setCreateError(false);
     setCreating(true);
     try {
@@ -223,19 +229,26 @@ export function AdminPage() {
                     value={name}
                     onChange={(value) => {
                       setName(value);
-                      setNameError(false);
+                      setNameError(null);
                     }}
                     isRequired
-                    isInvalid={nameError}
+                    isInvalid={nameError !== null}
                     fullWidth
                   >
                     <Label>{t('groups.nameLabel')}</Label>
                     <Input
                       autoFocus
+                      maxLength={80}
                       placeholder={t('groups.namePlaceholder')}
                     />
                     {nameError && (
-                      <FieldError>{t('groups.nameRequired')}</FieldError>
+                      <FieldError>
+                        {t(
+                          nameError === 'required'
+                            ? 'groups.nameRequired'
+                            : 'groups.nameTooLong',
+                        )}
+                      </FieldError>
                     )}
                   </TextField>
                   <Surface variant="secondary" className="rounded-xl p-4">
