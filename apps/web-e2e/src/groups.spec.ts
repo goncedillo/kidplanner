@@ -107,6 +107,7 @@ async function seedGroups(page: Page, names = ['Casa', 'Verano']) {
     await page.getByLabel('Nombre del grupo').fill(name);
     await page.getByRole('button', { name: 'Crear grupo' }).last().click();
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+    await expect(page.getByRole('dialog')).not.toBeVisible();
   }
   return network;
 }
@@ -180,6 +181,7 @@ test('FR-G02, NFR-04: empty, validation and request errors are recoverable', asy
   await expect(
     page.getByRole('heading', { name: eightyCharacters, level: 2 }),
   ).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
 
   await page.unroute('**/api/**');
   await mockGroupsNetwork(page, { createFails: true });

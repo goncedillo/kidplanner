@@ -840,7 +840,7 @@ Rules:
 - **Context**: FR-G02 requires listing the groups an admin belongs to, including joined ones (Q-04). FR-G03 requires a generated, read-only code. The creator becomes the owner (Q-05).
 - **Decision**:
   - Create the group and its owner membership in one database transaction.
-  - Generate the code on the server with a secure random source; persist it for later display.
+  - Generate the code on the server as a 32-bit random value (4 bytes in hex) from a secure random source; persist it for later display.
   - Enforce code uniqueness in the database, with bounded collision retries in the application.
   - List groups through memberships, never through the creator id alone.
 - **Alternatives**:
