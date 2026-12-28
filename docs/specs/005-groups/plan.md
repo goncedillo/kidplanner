@@ -51,7 +51,7 @@ Protected admin groups page using existing routing and session patterns. Name fo
 
 - Only a deferred settings mockup exists for the create/list layout; design judgement is needed and will be reviewed.
 - Existing code, schema and migration conventions were inspected in T01 and the implementation follows them.
-- Codes are visible to members and will serve joins later; the join slice must define its own abuse protection.
+- Codes are visible to members and will serve joins later. The generated group code uses 32 bits (D-51), so the join slice must define abuse protection (including rate limiting, expiry or another accepted control).
 
 ## Rollout
 
