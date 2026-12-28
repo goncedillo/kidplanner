@@ -173,9 +173,12 @@ export function AdminPage() {
             className="grid gap-4 md:grid-cols-2"
           >
             {groups.map((group) => (
-              <Card key={group.id} className="shadow-surface">
-                <Card.Header>
-                  <Card.Title render={(props) => <h2 {...props} />}>
+              <Card key={group.id} className="min-w-0 shadow-surface">
+                <Card.Header className="min-w-0">
+                  <Card.Title
+                    className="min-w-0 wrap-anywhere"
+                    render={(props) => <h2 {...props} />}
+                  >
                     {group.name}
                   </Card.Title>
                 </Card.Header>
@@ -186,7 +189,7 @@ export function AdminPage() {
                     </span>
                     <Surface
                       variant="secondary"
-                      className="rounded-xl p-3 font-mono tabular-nums"
+                      className="min-w-0 rounded-xl p-3 font-mono wrap-anywhere tabular-nums"
                     >
                       <span>{group.code}</span>
                     </Surface>

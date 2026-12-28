@@ -212,7 +212,8 @@ test('FR-G02, NFR-03, NFR-04: modal manages keyboard focus', async ({
 test('FR-G02, FR-G03, BR-04, NFR-04: groups layout is responsive', async ({
   page,
 }) => {
-  await seedGroups(page);
+  const longName = 'a'.repeat(80);
+  await seedGroups(page, [longName, 'Verano']);
 
   for (const viewport of [
     { width: 390, height: 844, columns: 1 },
@@ -225,13 +226,19 @@ test('FR-G02, FR-G03, BR-04, NFR-04: groups layout is responsive', async ({
       .first();
     const cards = page
       .getByRole('heading', { level: 2 })
-      .filter({ hasText: /^(Casa|Verano)$/ })
+      .filter({ hasText: new RegExp(`^(${longName}|Verano)$`) })
       .locator('..')
       .locator('..');
 
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-      .toBeLessThanOrEqual(viewport.width);
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(0);
 
     const headingBox = await heading.boundingBox();
     const buttonBox = await createButton.boundingBox();
