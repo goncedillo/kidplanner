@@ -1,11 +1,9 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
-import type { AuthenticatedRequest } from '../auth/auth.guard';
+import type { AuthenticatedRequest, SessionAuth } from '../auth/auth.guard';
 import { AuthGuard } from '../auth/auth.guard';
 import { GroupsService } from './groups.service';
 
-type GroupRequest = AuthenticatedRequest & {
-  auth: { session: unknown; user: { id: string } };
-};
+type GroupRequest = AuthenticatedRequest & { auth: SessionAuth };
 
 @Controller('groups')
 @UseGuards(AuthGuard)

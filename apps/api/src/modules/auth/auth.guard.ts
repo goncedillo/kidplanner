@@ -7,11 +7,13 @@ import {
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
 
+export interface SessionAuth {
+  session: unknown;
+  user: { id: string };
+}
+
 export interface AuthenticatedRequest extends Request {
-  auth?: {
-    session: unknown;
-    user: unknown;
-  };
+  auth?: SessionAuth;
 }
 
 @Injectable()
