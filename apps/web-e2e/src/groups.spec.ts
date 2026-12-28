@@ -167,6 +167,20 @@ test('FR-G02, NFR-04: empty, validation and request errors are recoverable', asy
   ).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
+  await openCreateModal(page);
+  const eightyCharacters = 'a'.repeat(80);
+  await page.getByLabel('Nombre del grupo').fill(`${eightyCharacters}a`);
+  await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+  await expect(
+    page.getByText('El nombre no puede superar los 80 caracteres.'),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByLabel('Nombre del grupo').fill(eightyCharacters);
+  await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+  await expect(
+    page.getByRole('heading', { name: eightyCharacters, level: 2 }),
+  ).toBeVisible();
+
   await page.unroute('**/api/**');
   await mockGroupsNetwork(page, { createFails: true });
   await openCreateModal(page);

@@ -238,7 +238,6 @@ export function AdminPage() {
                     <Label>{t('groups.nameLabel')}</Label>
                     <Input
                       autoFocus
-                      maxLength={80}
                       placeholder={t('groups.namePlaceholder')}
                     />
                     {nameError && (
