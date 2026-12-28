@@ -97,6 +97,20 @@ async function expectReadOnlyGroup(page: Page, name: string, code: string) {
   await expect(card.getByRole('button', { name: /copiar/i })).toHaveCount(0);
 }
 
+async function seedGroups(page: Page, names = ['Casa', 'Verano']) {
+  await setSession(page);
+  const network = await mockGroupsNetwork(page);
+  await page.goto('/admin');
+  await expect(page.getByText('Aún no tienes grupos')).toBeVisible();
+  for (const name of names) {
+    await openCreateModal(page);
+    await page.getByLabel('Nombre del grupo').fill(name);
+    await page.getByRole('button', { name: 'Crear grupo' }).last().click();
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+  }
+  return network;
+}
+
 test('FR-G02, FR-G03, BR-04: creates two persistent read-only weekly groups', async ({
   page,
 }) => {
@@ -179,4 +193,58 @@ test('FR-G02, NFR-03, NFR-04: modal manages keyboard focus', async ({
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect(trigger).toBeFocused();
+});
+
+test('FR-G02, FR-G03, BR-04, NFR-04: groups layout is responsive', async ({
+  page,
+}) => {
+  await seedGroups(page);
+
+  for (const viewport of [
+    { width: 390, height: 844, columns: 1 },
+    { width: 768, height: 844, columns: 2 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const heading = page.getByRole('heading', { name: 'Mis grupos' });
+    const createButton = page
+      .getByRole('button', { name: 'Crear grupo' })
+      .first();
+    const cards = page
+      .getByRole('heading', { level: 2 })
+      .filter({ hasText: /^(Casa|Verano)$/ })
+      .locator('..')
+      .locator('..');
+
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(viewport.width);
+
+    const headingBox = await heading.boundingBox();
+    const buttonBox = await createButton.boundingBox();
+    expect(headingBox).not.toBeNull();
+    expect(buttonBox).not.toBeNull();
+    if (viewport.columns === 1) {
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(
+        headingBox!.y + headingBox!.height,
+      );
+    } else {
+      expect(buttonBox!.y).toBeLessThan(headingBox!.y + headingBox!.height);
+    }
+    expect(buttonBox!.height).toBeGreaterThanOrEqual(44);
+
+    const boxes = await cards.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y, width } = element.getBoundingClientRect();
+        return { x, y, width };
+      }),
+    );
+    expect(boxes).toHaveLength(2);
+    if (viewport.columns === 1) {
+      expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+    } else {
+      expect(boxes[1].y).toBeCloseTo(boxes[0].y, 0);
+      expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+    }
+    expect(boxes[0].width).toBeLessThan(viewport.width);
+  }
 });
