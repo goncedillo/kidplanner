@@ -78,5 +78,6 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 ## Documentation impact
 
 - `requirements.md`: no change; FR-G02 to FR-G07 and BR-07 cover the rules.
+- `admin-auth.spec.ts`: the intentional groups-page heading is now "Mis grupos" instead of the former generic "Panel de administración".
 - `domain-model.md`: group, admin membership and owner role (check during Plan).
 - `decisions.md`: D-35 for designs.
