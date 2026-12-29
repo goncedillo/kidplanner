@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { betterAuth } from 'better-auth';
+import type { Session, User } from 'better-auth';
 import { bearer } from 'better-auth/plugins/bearer';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { oneTap } from 'better-auth/plugins/one-tap';
@@ -17,7 +18,7 @@ export interface BetterAuthInstance {
   api: {
     getSession(options: {
       headers: Headers;
-    }): Promise<{ session: unknown; user: unknown } | null>;
+    }): Promise<{ session: Session; user: User } | null>;
   };
 }
 
