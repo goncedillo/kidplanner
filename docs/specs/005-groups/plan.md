@@ -1,7 +1,7 @@
 # Plan 005: Groups — slice 1
 
 - **Spec**: [spec.md](./spec.md)
-- **Status**: in-progress (slice 1 implementation complete; verification pending)
+- **Status**: in-progress (slice 1 implementation complete and verified)
 - **ADRs**: D-35 (designs), D-51 (atomic creation and persistent group codes)
 
 ## Technical approach
