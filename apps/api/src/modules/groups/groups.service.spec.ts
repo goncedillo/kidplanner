@@ -130,7 +130,7 @@ describe('GroupsService.create', () => {
     const collision = Object.assign(new Error('duplicate'), { code: '23505' });
     const { database } = databaseDouble({ failures: [collision] });
     const generator = jest
-      .fn()
+      .fn<() => string>()
       .mockReturnValueOnce('COLLISION')
       .mockReturnValueOnce('NEWCODE');
     const service = new GroupsService(database as never, generator);

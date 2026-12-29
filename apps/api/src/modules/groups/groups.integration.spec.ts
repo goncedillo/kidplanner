@@ -228,7 +228,7 @@ describe('groups HTTP integration', () => {
                   return {
                     ...insert,
                     values: (value: Record<string, unknown>) =>
-                      insert.values({ ...value, userId: userIds[2] }),
+                      insert.values({ ...value, userId: userIds[2] } as never),
                   };
                 },
               } as never),
