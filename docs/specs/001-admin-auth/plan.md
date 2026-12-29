@@ -81,3 +81,7 @@ Migrations must match the Better Auth schema version pinned in `package.json` an
 3. Out of scope here: deploy the API with `/api/auth/*` mounted.
 4. Out of scope here: build and deploy the SPA with the API URL and Google client ID.
 5. Smoke test Google and email sign-in, reload persistence and sign-out (local or preview).
+
+## Note (spec 005 type change)
+
+- Auth table types (`UserTable`, `SessionTable`, `AccountTable`, `VerificationTable`) mark `createdAt` and `updatedAt` as `Generated<Date>`, matching the `now()` defaults in `202612080001_better_auth`. No migration or runtime change (see spec 005).

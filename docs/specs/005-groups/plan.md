@@ -67,3 +67,8 @@ Apply the forward migration before deploying API and web. Smoke test: sign-in, c
 - A11y: focus moves to the name input on open, Escape closes and focus returns to the trigger; touch targets at least 44px.
 - Deferred (not mapped): join, period editing, admin management, delete, children, settings icon, copy-code, role badges.
 - i18n keys: `groups.*` in Spanish locale files (title, createAction, emptyTitle/Description, loadingLabel, listLabel, nameLabel/Placeholder/Required, periodLabel/Weekly/ReadOnlyDescription, codeLabel/ReadOnlyDescription, createModalTitle, createSubmit/Creating, createSuccess*, requestErrorTitle, createRequestErrorTitle, requestErrorDescription, retry, close).
+
+## Technical notes (type changes)
+
+- `createdAt` and `updatedAt` are typed `Generated<Date>` on `group`, `groupMembership` and the Better Auth tables. This matches the `now()` defaults in the migrations; no migration was changed and no runtime behaviour changed.
+- The Better Auth table types were touched in this slice (cross-spec, see 001-admin-auth). `SessionAuth.session` in `auth.guard.ts` is still loosely typed; accepted for slice 1, since the groups code only reads `user.id`.
