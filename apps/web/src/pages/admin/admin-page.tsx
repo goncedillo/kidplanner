@@ -110,10 +110,10 @@ export function AdminPage() {
         </header>
 
         {createdName && (
-          <Alert status="success">
-            <Alert.Content>
+          <Alert status="success" className="min-w-0">
+            <Alert.Content className="min-w-0">
               <Alert.Title>{t('groups.createSuccessTitle')}</Alert.Title>
-              <Alert.Description>
+              <Alert.Description className="min-w-0 wrap-anywhere">
                 {t('groups.createSuccessDescription', { name: createdName })}
               </Alert.Description>
             </Alert.Content>

@@ -159,6 +159,34 @@ test('FR-G02, FR-G03, BR-04: creates two persistent read-only weekly groups', as
   await expectReadOnlyGroup(page, 'Verano', 'GROUP-2-READONLY');
 });
 
+test('FR-G02, FR-G03, D-51, NFR-04: long success name does not overflow', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setSession(page);
+  await mockGroupsNetwork(page);
+  await page.goto('/admin');
+  await expect(page.getByText('Aún no tienes grupos')).toBeVisible();
+
+  const longName = 'a'.repeat(80);
+  await openCreateModal(page);
+  const dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
+  await dialog.getByLabel('Nombre del grupo').fill(longName);
+  await dialog.getByLabel('Nombre del grupo').press('Enter');
+  await expect(
+    page.getByText(`El grupo ${longName} se ha creado correctamente.`),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
+});
+
 test('FR-G02, NFR-04: empty, validation and request errors are recoverable', async ({
   page,
 }) => {
