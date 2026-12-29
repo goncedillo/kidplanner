@@ -16,15 +16,16 @@ const userIds = [
   'user-groups-postgres-missing',
 ];
 
-const postgresIt = postgresUrl
-  ? it
-  : process.env.CI
-    ? () => {
-        throw new Error(
-          'TEST_DATABASE_URL is required for PostgreSQL-backed group tests in CI',
-        );
-      }
-    : it.skip;
+function requirePostgresInCi() {
+  if (!postgresUrl && process.env.CI) {
+    throw new Error(
+      'TEST_DATABASE_URL is required for PostgreSQL-backed group tests in CI',
+    );
+  }
+  return postgresUrl ? it : it.skip;
+}
+
+const postgresIt = requirePostgresInCi();
 
 function postgresDatabase() {
   if (!postgresUrl) {
@@ -78,7 +79,10 @@ describe('groups HTTP integration', () => {
       .deleteFrom('groupMembership')
       .where('userId', 'in', userIds)
       .execute();
-    await database.deleteFrom('group').where('creatorId', 'in', userIds).execute();
+    await database
+      .deleteFrom('group')
+      .where('creatorId', 'in', userIds)
+      .execute();
     await database.deleteFrom('user').where('id', 'in', userIds).execute();
   }
 
@@ -155,7 +159,9 @@ describe('groups HTTP integration', () => {
       const response = await request(userIds[0], 'POST', { name: 'Casa' });
 
       expect(response.status).toBe(201);
-      await expect(response.json()).resolves.toMatchObject({ code: 'CODE0002' });
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'CODE0002',
+      });
       const created = await database
         .selectFrom('group')
         .selectAll()
@@ -272,9 +278,9 @@ describe('groups HTTP integration', () => {
     'lists two created groups and a seeded membership only for their user',
     async () => {
       // FR-G02 scenario 1b and Q-04: membership, not creator id, filters the list.
-      expect(
-        (await request(userIds[0], 'POST', { name: 'Casa' })).status,
-      ).toBe(201);
+      expect((await request(userIds[0], 'POST', { name: 'Casa' })).status).toBe(
+        201,
+      );
       expect(
         (await request(userIds[0], 'POST', { name: 'Verano' })).status,
       ).toBe(201);
