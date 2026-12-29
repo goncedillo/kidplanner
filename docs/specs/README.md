@@ -63,5 +63,5 @@ Every spec has a `Status` in `spec.md`:
 | [007-tasks](./007-tasks/)                                     | Tasks                                   | draft       | FR-T01 to FR-T05, BR-02, BR-03, Q-01                          |
 | [008-period-history](./008-period-history/)                   | Period closing and history              | draft       | FR-P01 to FR-P04, BR-01, BR-04, BR-08, Q-01, Q-02, Q-07, Q-08 |
 | [009-kids-app](./009-kids-app/)                               | Kids app                                | draft       | FR-K01 to FR-K06, BR-03, NFR-01                               |
-| [010-infra-iac](./010-infra-iac/)                             | Infrastructure as code (prod bootstrap) | draft       | NFR-06, NFR-07, NFR-09, D-24, D-41                            |
-| [011-workflow-simplification](./011-workflow-simplification/) | Workflow simplification                 | in-progress | D-25, D-26, D-41, D-42, D-49                                  |
+| [010-infra-iac](./010-infra-iac/)                             | Infrastructure as code (prod bootstrap) | done        | NFR-06, NFR-07, NFR-09, D-24, D-41                            |
+| [011-workflow-simplification](./011-workflow-simplification/) | Workflow simplification                 | done        | D-25, D-26, D-41, D-42, D-49                                  |
