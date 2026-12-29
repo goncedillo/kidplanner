@@ -9,97 +9,22 @@ import { AuthService } from '../auth/auth.service';
 import { GroupsController } from './groups.controller';
 import { GroupsService } from './groups.service';
 
-interface StoredGroup {
-  id: string;
-  name: string;
-  code: string;
-  periodType: 'weekly';
-  creatorId: string;
-  createdAt: string;
-}
-
-function memoryDatabase() {
-  const groups: StoredGroup[] = [];
-  const memberships: Array<{
-    id: string;
-    userId: string;
-    groupId: string;
-    role: 'owner' | 'admin';
-  }> = [];
-  const transaction = {
-    insertInto(table: string) {
-      return {
-        values(value: StoredGroup & { id: string }) {
-          return {
-            returning: () => ({
-              executeTakeFirstOrThrow: async () => {
-                const group = {
-                  ...value,
-                  createdAt: String(groups.length),
-                } as StoredGroup;
-                if (groups.some((item) => item.code === group.code)) {
-                  throw Object.assign(new Error('duplicate'), {
-                    code: '23505',
-                    constraint: 'group_code_unique',
-                  });
-                }
-                groups.push(group);
-                return group;
-              },
-            }),
-            execute: async () => {
-              if (table === 'groupMembership') {
-                memberships.push(value);
-              }
-            },
-          };
-        },
-      };
-    },
-  };
-
-  return {
-    groups,
-    memberships,
-    transaction: () => ({
-      execute: async (
-        callback: (tx: typeof transaction) => Promise<unknown>,
-      ) => {
-        const groupStart = groups.length;
-        const membershipStart = memberships.length;
-        try {
-          return await callback(transaction);
-        } catch (error) {
-          groups.splice(groupStart);
-          memberships.splice(membershipStart);
-          throw error;
-        }
-      },
-    }),
-    selectFrom: (table: string) => {
-      let memberUserId = '';
-      const select = {
-        innerJoin: () => select,
-        select: () => select,
-        where: (_column: string, _operator: string, value: string) => {
-          memberUserId = value;
-          return select;
-        },
-        orderBy: () => select,
-        execute: async () =>
-          memberships
-            .filter((membership) => membership.userId === memberUserId)
-            .map((membership) =>
-              groups.find((group) => group.id === membership.groupId)!,
-            ),
-      };
-      expect(table).toBe('groupMembership');
-      return select;
-    },
-  };
-}
-
 const postgresUrl = process.env.TEST_DATABASE_URL;
+const userIds = [
+  'user-groups-integration-1',
+  'user-groups-integration-2',
+  'user-groups-postgres-missing',
+];
+
+const postgresIt = postgresUrl
+  ? it
+  : process.env.CI
+    ? () => {
+        throw new Error(
+          'TEST_DATABASE_URL is required for PostgreSQL-backed group tests in CI',
+        );
+      }
+    : it.skip;
 
 function postgresDatabase() {
   if (!postgresUrl) {
@@ -108,29 +33,53 @@ function postgresDatabase() {
     );
   }
   const pool = new Pool({ connectionString: postgresUrl });
-  return {
-    database: new Kysely<AppDatabase>({
-      dialect: new PostgresDialect({ pool }),
-    }),
-  };
+  return new Kysely<AppDatabase>({ dialect: new PostgresDialect({ pool }) });
 }
 
 describe('groups HTTP integration', () => {
-  let app: INestApplication;
+  let app: INestApplication | undefined;
   let url: string;
-  let database: ReturnType<typeof memoryDatabase>;
+  let database: Kysely<AppDatabase>;
   let nextCode: number;
 
   beforeEach(async () => {
-    database = memoryDatabase();
+    database = postgresDatabase();
     nextCode = 0;
-    await startApp(new GroupsService(database as never, nextGeneratedCode));
+    await cleanDatabase();
+    await database
+      .insertInto('user')
+      .values([
+        ...userIds.slice(0, 2).map((id, index) => ({
+          id,
+          name: `Groups Test ${index + 1}`,
+          email: `${id}@example.test`,
+          emailVerified: false,
+          image: null,
+        })),
+      ])
+      .execute();
+    await startApp(new GroupsService(database, nextGeneratedCode));
   });
 
-  afterEach(async () => app?.close());
+  afterEach(async () => {
+    await app?.close();
+    if (database) {
+      await cleanDatabase();
+      await database.destroy();
+    }
+  });
 
   function nextGeneratedCode() {
     return `CODE000${++nextCode}`;
+  }
+
+  async function cleanDatabase() {
+    await database
+      .deleteFrom('groupMembership')
+      .where('userId', 'in', userIds)
+      .execute();
+    await database.deleteFrom('group').where('creatorId', 'in', userIds).execute();
+    await database.deleteFrom('user').where('id', 'in', userIds).execute();
   }
 
   async function startApp(groups: GroupsService) {
@@ -167,105 +116,92 @@ describe('groups HTTP integration', () => {
     });
   }
 
-  it('creates an authenticated group with an owner membership and weekly default', async () => {
-    // FR-G02, FR-G03, BR-04 scenario 1: server-owned code, owner and period.
-    const response = await request('user-1', 'POST', { name: '  Casa  ' });
-    expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toMatchObject({
-      id: expect.any(String),
-      name: 'Casa',
-      code: 'CODE0001',
-      periodType: 'weekly',
-    });
-    expect(database.memberships[0]).toMatchObject({
-      userId: 'user-1',
-      groupId: database.groups[0].id,
-      role: 'owner',
-    });
-  });
-
-  const postgresIt = postgresUrl ? it : it.skip;
+  postgresIt(
+    'creates an authenticated group with an owner membership and weekly default',
+    async () => {
+      // FR-G02, FR-G03, BR-04 scenario 1: server-owned code, owner and period.
+      const response = await request(userIds[0], 'POST', { name: '  Casa  ' });
+      expect(response.status).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({
+        id: expect.any(String),
+        name: 'Casa',
+        code: 'CODE0001',
+        periodType: 'weekly',
+      });
+      const membership = await database
+        .selectFrom('groupMembership')
+        .selectAll()
+        .where('userId', '=', userIds[0])
+        .executeTakeFirstOrThrow();
+      expect(membership.role).toBe('owner');
+    },
+  );
 
   postgresIt(
     'retries a real 23505 group-code violation and persists only the successful transaction',
     async () => {
       // FR-G03, D-51: PostgreSQL uniqueness retries with a freshly generated code.
-      await app.close();
-      const { database: postgres } = postgresDatabase();
-      const userId = 'user-postgres-collision';
-      await postgres
-        .deleteFrom('groupMembership')
-        .where('userId', '=', userId)
+      await database
+        .insertInto('group')
+        .values({
+          id: 'existing-collision-group',
+          name: 'Existing',
+          code: 'CODE0001',
+          creatorId: userIds[0],
+          periodType: 'weekly',
+        })
         .execute();
-      await postgres
-        .deleteFrom('group')
-        .where((eb) =>
-          eb.or([
-            eb('id', '=', 'existing-collision-group'),
-            eb('code', '=', 'CODE0001'),
-            eb('creatorId', '=', userId),
-          ]),
-        )
+
+      const response = await request(userIds[0], 'POST', { name: 'Casa' });
+
+      expect(response.status).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({ code: 'CODE0002' });
+      const created = await database
+        .selectFrom('group')
+        .selectAll()
+        .where('name', '=', 'Casa')
         .execute();
-      await postgres.deleteFrom('user').where('id', '=', userId).execute();
-      try {
-        await postgres
-          .insertInto('user')
-          .values({
-            id: userId,
-            name: 'Collision Test',
-            email: `${userId}@example.test`,
-            emailVerified: false,
-            image: null,
-          })
-          .execute();
-        await postgres
+      expect(created).toHaveLength(1);
+      expect(
+        await database
+          .selectFrom('groupMembership')
+          .selectAll()
+          .where('groupId', '=', created[0].id)
+          .execute(),
+      ).toHaveLength(1);
+    },
+  );
+
+  postgresIt(
+    'exposes real PostgreSQL 23505 and 23514 constraint violations',
+    async () => {
+      // FR-G03, D-51: the database enforces code uniqueness and period validity.
+      const group = {
+        id: 'constraint-group',
+        name: 'Constraints',
+        code: 'CONSTRAIN',
+        creatorId: userIds[0],
+        periodType: 'weekly' as const,
+      };
+      await database.insertInto('group').values(group).execute();
+
+      await expect(
+        database
+          .insertInto('group')
+          .values({ ...group, id: 'duplicate-code', name: 'Duplicate' })
+          .execute(),
+      ).rejects.toMatchObject({ code: '23505' });
+      await expect(
+        database
           .insertInto('group')
           .values({
-            id: 'existing-collision-group',
-            name: 'Existing',
-            code: 'CODE0001',
-            creatorId: userId,
-            periodType: 'weekly',
+            ...group,
+            id: 'invalid-period',
+            code: 'PERIOD001',
+            periodType: 'yearly' as never,
           })
-          .execute();
-        const service = new GroupsService(postgres, nextGeneratedCode);
-        await startApp(service);
-
-        const response = await request(userId, 'POST', {
-          name: 'Casa',
-        });
-
-        expect(response.status).toBe(201);
-        await expect(response.json()).resolves.toMatchObject({
-          code: 'CODE0002',
-        });
-        const created = await postgres
-          .selectFrom('group')
-          .selectAll()
-          .where('name', '=', 'Casa')
-          .execute();
-        expect(created).toHaveLength(1);
-        expect(
-          await postgres
-            .selectFrom('groupMembership')
-            .selectAll()
-            .where('groupId', '=', created[0].id)
-            .execute(),
-        ).toHaveLength(1);
-      } finally {
-        await app?.close();
-        await postgres
-          .deleteFrom('groupMembership')
-          .where('userId', '=', userId)
-          .execute();
-        await postgres
-          .deleteFrom('group')
-          .where('creatorId', '=', userId)
-          .execute();
-        await postgres.deleteFrom('user').where('id', '=', userId).execute();
-        await postgres.destroy();
-      }
+          .execute(),
+      ).rejects.toMatchObject({ code: '23514' });
     },
   );
 
@@ -273,30 +209,12 @@ describe('groups HTTP integration', () => {
     'rolls back the group on a real membership FK failure',
     async () => {
       // FR-G02, D-51: a PostgreSQL membership FK failure rolls back the group row.
-      await app.close();
-      const { database: postgres } = postgresDatabase();
-      const userId = 'user-postgres-rollback';
       const groupName = 'Rollback Casa';
-      await postgres
-        .deleteFrom('group')
-        .where('name', '=', groupName)
-        .execute();
-      await postgres.deleteFrom('user').where('id', '=', userId).execute();
-      await postgres
-        .insertInto('user')
-        .values({
-          id: userId,
-          name: 'Rollback Test',
-          email: `${userId}@example.test`,
-          emailVerified: false,
-          image: null,
-        })
-        .execute();
       const failingDatabase = {
-        ...postgres,
+        ...database,
         transaction: () => ({
           execute: (callback: (transaction: never) => Promise<unknown>) =>
-            postgres.transaction().execute(async (transaction) =>
+            database.transaction().execute(async (transaction) =>
               callback({
                 insertInto: (table: 'group' | 'groupMembership') => {
                   const insert = transaction.insertInto(table);
@@ -304,7 +222,7 @@ describe('groups HTTP integration', () => {
                   return {
                     ...insert,
                     values: (value: Record<string, unknown>) =>
-                      insert.values({ ...value, userId: 'missing-user' }),
+                      insert.values({ ...value, userId: userIds[2] }),
                   };
                 },
               } as never),
@@ -312,43 +230,34 @@ describe('groups HTTP integration', () => {
         }),
       } as unknown as Kysely<AppDatabase>;
 
-      try {
-        await startApp(new GroupsService(failingDatabase, nextGeneratedCode));
-        const response = await request(userId, 'POST', { name: groupName });
+      await app?.close();
+      await startApp(new GroupsService(failingDatabase, nextGeneratedCode));
+      const response = await request(userIds[0], 'POST', { name: groupName });
 
-        expect(response.status).toBe(500);
-        expect(
-          await postgres
-            .selectFrom('group')
-            .selectAll()
-            .where('name', '=', groupName)
-            .execute(),
-        ).toHaveLength(0);
-      } finally {
-        await app?.close();
-        await postgres
-          .deleteFrom('group')
+      expect(response.status).toBe(500);
+      expect(
+        await database
+          .selectFrom('group')
+          .selectAll()
           .where('name', '=', groupName)
-          .execute();
-        await postgres.deleteFrom('user').where('id', '=', userId).execute();
-        await postgres.destroy();
-      }
+          .execute(),
+      ).toHaveLength(0);
     },
   );
 
-  it.each([
+  postgresIt.each([
     {},
     { name: '' },
     { name: 'Casa', code: 'CLIENT' },
-    { name: 'Casa', creatorId: 'user-2' },
+    { name: 'Casa', creatorId: userIds[1] },
     { name: 'Casa', periodType: 'daily' },
   ])('rejects invalid or client-controlled fields: %p', async (body) => {
     // FR-G03, BR-04: clients cannot provide persisted server-controlled fields.
-    const response = await request('user-1', 'POST', body);
+    const response = await request(userIds[0], 'POST', body);
     expect(response.status).toBe(400);
   });
 
-  it('rejects unauthenticated requests', async () => {
+  postgresIt('rejects unauthenticated requests', async () => {
     const get = await fetch(`${url}/api/groups`);
     const post = await fetch(`${url}/api/groups`, {
       method: 'POST',
@@ -359,55 +268,63 @@ describe('groups HTTP integration', () => {
     expect(post.status).toBe(401);
   });
 
-  it('lists two created groups and a seeded membership only for their user', async () => {
-    // FR-G02 scenario 1b and Q-04: membership, not creator id, filters the list.
-    expect((await request('user-1', 'POST', { name: 'Casa' })).status).toBe(
-      201,
-    );
-    expect((await request('user-1', 'POST', { name: 'Verano' })).status).toBe(
-      201,
-    );
-    database.groups.push({
-      id: 'seeded-group',
-      name: 'Familia de Ana',
-      code: 'SEEDED01',
-      periodType: 'weekly',
-      creatorId: 'user-2',
-      createdAt: '0',
-    });
-    database.memberships.push(
-      {
-        id: 'seeded-membership-user-1',
-        userId: 'user-1',
-        groupId: 'seeded-group',
-        role: 'admin',
-      },
-      {
-        id: 'seeded-membership-user-2',
-        userId: 'user-2',
-        groupId: 'seeded-group',
-        role: 'owner',
-      },
-    );
-    expect((await request('user-2', 'POST', { name: 'Privado' })).status).toBe(
-      201,
-    );
+  postgresIt(
+    'lists two created groups and a seeded membership only for their user',
+    async () => {
+      // FR-G02 scenario 1b and Q-04: membership, not creator id, filters the list.
+      expect(
+        (await request(userIds[0], 'POST', { name: 'Casa' })).status,
+      ).toBe(201);
+      expect(
+        (await request(userIds[0], 'POST', { name: 'Verano' })).status,
+      ).toBe(201);
+      await database
+        .insertInto('group')
+        .values({
+          id: 'seeded-group',
+          name: 'Familia de Ana',
+          code: 'SEEDED01',
+          creatorId: userIds[1],
+          periodType: 'weekly',
+        })
+        .execute();
+      await database
+        .insertInto('groupMembership')
+        .values([
+          {
+            id: 'seeded-membership-user-1',
+            userId: userIds[0],
+            groupId: 'seeded-group',
+            role: 'admin',
+          },
+          {
+            id: 'seeded-membership-user-2',
+            userId: userIds[1],
+            groupId: 'seeded-group',
+            role: 'owner',
+          },
+        ])
+        .execute();
+      expect(
+        (await request(userIds[1], 'POST', { name: 'Privado' })).status,
+      ).toBe(201);
 
-    const own = (await (await request('user-1')).json()) as Array<{
-      name: string;
-    }>;
-    const other = (await (await request('user-2')).json()) as Array<{
-      name: string;
-    }>;
-    expect(own.map((group: { name: string }) => group.name)).toEqual([
-      'Casa',
-      'Verano',
-      'Familia de Ana',
-    ]);
-    expect(other.map((group: { name: string }) => group.name)).toEqual([
-      'Familia de Ana',
-      'Privado',
-    ]);
-    expect(JSON.stringify(own)).not.toContain('Privado');
-  });
+      const own = (await (await request(userIds[0])).json()) as Array<{
+        name: string;
+      }>;
+      const other = (await (await request(userIds[1])).json()) as Array<{
+        name: string;
+      }>;
+      expect(own.map((group) => group.name)).toEqual([
+        'Casa',
+        'Verano',
+        'Familia de Ana',
+      ]);
+      expect(other.map((group) => group.name)).toEqual([
+        'Familia de Ana',
+        'Privado',
+      ]);
+      expect(JSON.stringify(own)).not.toContain('Privado');
+    },
+  );
 });
