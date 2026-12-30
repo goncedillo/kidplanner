@@ -1,19 +1,21 @@
+import type { Generated } from 'kysely';
+
 export interface UserTable {
   id: string;
   name: string;
   email: string;
   emailVerified: boolean;
   image: string | null;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
 }
 
 export interface SessionTable {
   id: string;
   expiresAt: Date;
   token: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
   ipAddress: string | null;
   userAgent: string | null;
   userId: string;
@@ -31,8 +33,8 @@ export interface AccountTable {
   refreshTokenExpiresAt: Date | null;
   scope: string | null;
   password: string | null;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
 }
 
 export interface VerificationTable {
@@ -40,8 +42,31 @@ export interface VerificationTable {
   identifier: string;
   value: string;
   expiresAt: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
+}
+
+export interface GroupTable {
+  id: string;
+  name: string;
+  code: string;
+  creatorId: string;
+  periodType: 'daily' | 'weekly' | 'monthly';
+  createdAt: Generated<Date>;
+  updatedAt: Generated<Date>;
+}
+
+export interface GroupMembershipTable {
+  id: string;
+  userId: string;
+  groupId: string;
+  role: 'owner' | 'admin';
+  createdAt: Generated<Date>;
+}
+
+export interface AppDatabase extends AuthDatabase {
+  group: GroupTable;
+  groupMembership: GroupMembershipTable;
 }
 
 export interface AuthDatabase {

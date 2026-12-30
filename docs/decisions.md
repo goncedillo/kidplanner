@@ -832,3 +832,21 @@ Rules:
   - Review uses CI, advisory Copilot review and the internal reviewer agent; the human maintainer still owns merge approval.
   - Watch mode monitors CI and Copilot review only.
   - The CodeRabbit GitHub App remains installed until the owner removes its repository access in GitHub settings; this ADR changes repository configuration only.
+
+## D-51: Atomic group creation and persistent group codes
+
+- **Status**: accepted
+- **Date**: 2026-12-27
+- **Context**: FR-G02 requires listing the groups an admin belongs to, including joined ones (Q-04). FR-G03 requires a generated, read-only code. The creator becomes the owner (Q-05).
+- **Decision**:
+  - Create the group and its owner membership in one database transaction.
+  - Generate the code on the server as a 32-bit random value (4 bytes in hex) from a secure random source; persist it for later display.
+  - Enforce code uniqueness in the database, with bounded collision retries in the application.
+  - List groups through memberships, never through the creator id alone.
+- **Alternatives**:
+  - Separate writes: risk of orphaned groups or memberships.
+  - Application-only uniqueness check: races under concurrent creation.
+  - Listing by creator: excludes joined groups (Q-04).
+- **Consequences**:
+  - Creation and listing stay consistent and support future joins.
+  - The join slice must define its own abuse protection for codes.

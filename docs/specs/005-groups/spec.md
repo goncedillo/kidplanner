@@ -1,10 +1,10 @@
 # Spec 005: Groups
 
-- **Status**: draft
+- **Status**: in-progress
 - **Date**: 2026-12-07
 - **Owner**: Gonzalo Cedillo
-- **Requirements**: FR-G02, FR-G03, FR-G04, FR-G05, FR-G06, FR-G07, BR-07, Q-04, Q-05, Q-08, Q-09
-- **ADRs**: D-35
+- **Requirements**: FR-G02, FR-G03 (slice 1 of this spec; FR-G04 to FR-G07 and BR-07 are deferred to a follow-up slice), Q-04, Q-08
+- **ADRs**: D-35, D-51
 
 ## Problem and context
 
@@ -23,16 +23,16 @@ An admin can create a group, share its code, change its period and, as owner, re
 
 ## Scope
 
-### In scope
+### In scope (slice 1)
 
-- Create a group with name and generated code (FR-G02, FR-G03).
-- Join through a shared code with admin permissions (FR-G04, Q-05).
-- Owner removes other admins (FR-G05).
-- Change the period setting (FR-G07, Q-08).
-- Owner deletes the group with name confirmation and cascade (FR-G06, BR-07, Q-09).
+- Groups page: list the groups the admin belongs to and create a new group (FR-G02, Q-04).
+- Each group has a name and a generated, read-only code (FR-G03).
+- Period setting shown with its default `weekly` (Q-08, read only in this slice).
 
 ### Out of scope
 
+- Join through a shared code (FR-G04, Q-05): follow-up slice.
+- Owner removes admins (FR-G05), changing the period (FR-G07) and owner deletes the group with cascade (FR-G06, BR-07, Q-09): follow-up slices.
 - Children and tasks (specs 006 and 007).
 - Period closing and history (spec 008).
 
@@ -46,7 +46,13 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 - **When** they create a group named "Casa"
 - **Then** the group exists with a read-only code (FR-G02, FR-G03)
 
-### Scenario 2: Join with a shared code
+### Scenario 1b: Groups list
+
+- **Given** an admin who created two groups
+- **When** they open the groups page
+- **Then** both groups are listed with their names and codes (FR-G02, FR-G03, Q-04)
+
+### Scenario 2 (deferred to a follow-up slice): Join with a shared code
 
 - **Given** a group code
 - **When** another admin enters it
@@ -72,5 +78,6 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 ## Documentation impact
 
 - `requirements.md`: no change; FR-G02 to FR-G07 and BR-07 cover the rules.
+- `admin-auth.spec.ts`: the intentional groups-page heading is now "Mis grupos" instead of the former generic "Panel de administración".
 - `domain-model.md`: group, admin membership and owner role (check during Plan).
 - `decisions.md`: D-35 for designs.

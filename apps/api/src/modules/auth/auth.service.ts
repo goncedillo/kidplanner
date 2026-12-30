@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { betterAuth } from 'better-auth';
+import type { Session, User } from 'better-auth';
 import { bearer } from 'better-auth/plugins/bearer';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { oneTap } from 'better-auth/plugins/one-tap';
 import { DATABASE } from '../../database/database.module';
-import type { AuthDatabase } from '../../database/database.types';
+import type { AppDatabase, AuthDatabase } from '../../database/database.types';
 import type { AuthConfig } from './auth.config';
 import { EMAIL_TRANSPORT, type EmailTransport } from './email-transport';
 
@@ -17,7 +18,7 @@ export interface BetterAuthInstance {
   api: {
     getSession(options: {
       headers: Headers;
-    }): Promise<{ session: unknown; user: unknown } | null>;
+    }): Promise<{ session: Session; user: User } | null>;
   };
 }
 
@@ -54,7 +55,7 @@ export class AuthService {
 }
 
 export function createBetterAuth(
-  database: Kysely<AuthDatabase> | undefined,
+  database: Kysely<AuthDatabase | AppDatabase> | undefined,
   config: AuthConfig,
   email: EmailTransport,
 ): BetterAuthInstance {

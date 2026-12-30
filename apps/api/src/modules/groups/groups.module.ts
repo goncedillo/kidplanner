@@ -1,7 +1,18 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { GroupsController } from './groups.controller';
+import {
+  generateGroupCode,
+  GROUP_CODE_GENERATOR,
+  GroupsService,
+} from './groups.service';
 
 @Module({
-  providers: [],
-  exports: [],
+  imports: [AuthModule],
+  controllers: [GroupsController],
+  providers: [
+    GroupsService,
+    { provide: GROUP_CODE_GENERATOR, useValue: generateGroupCode },
+  ],
 })
 export class GroupsModule {}
