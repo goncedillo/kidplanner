@@ -306,7 +306,7 @@ describe('children HTTP integration', () => {
         {
           name: '  Ana María ',
           age: 10,
-          periodAmount: 12.5,
+          periodAmount: '12.50',
           currency: 'money',
         },
       );

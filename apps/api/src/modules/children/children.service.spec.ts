@@ -167,7 +167,15 @@ describe('ChildrenService', () => {
     { name: 'Ana', age: -1, periodAmount: null, currency: null },
     { name: 'Ana', age: 1.5, periodAmount: null, currency: null },
     { name: 'Ana', age: null, periodAmount: -1, currency: 'coins' },
-    { name: 'Ana', age: null, periodAmount: 1, currency: null },
+    { name: 'Ana', age: null, periodAmount: 1, currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: 1.25, currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '-1', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '1.234', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '1.', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '.5', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '1e2', currency: 'coins' },
+    { name: 'Ana', age: null, periodAmount: '1', currency: null },
     { name: 'Ana', age: null, periodAmount: null, currency: 'coins' },
     {
       name: 'Ana',
@@ -197,7 +205,7 @@ describe('ChildrenService', () => {
     );
     await expect(
       service.update(
-        { name: ' Ana ', age: 9, periodAmount: 12.5, currency: 'money' },
+        { name: ' Ana ', age: 9, periodAmount: '12.50', currency: 'money' },
         'group-1',
         'child-1',
         'user-1',
@@ -207,7 +215,7 @@ describe('ChildrenService', () => {
       'group-1',
       'child-1',
       'user-1',
-      { name: 'Ana', age: 9, periodAmount: '12.5', currency: 'money' },
+      { name: 'Ana', age: 9, periodAmount: '12.50', currency: 'money' },
     );
   });
 });

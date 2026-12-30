@@ -144,10 +144,11 @@ export class ChildrenService {
     const amount = body.periodAmount;
     if (
       amount !== null &&
-      (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0)
+      (typeof amount !== 'string' || !/^\d+(\.\d{1,2})?$/.test(amount))
     ) {
+      // FR-C03: exact decimal strings avoid JavaScript floating-point coercion.
       throw new BadRequestException(
-        'Period amount must be a non-negative number or null',
+        'Period amount must be a non-negative decimal with at most 2 places or null',
       );
     }
     const currency = body.currency;
@@ -162,7 +163,7 @@ export class ChildrenService {
     return {
       name: this.parseName(body.name),
       age: age as number | null,
-      periodAmount: amount === null ? null : String(amount),
+      periodAmount: amount as string | null,
       currency: currency as ChildCurrency | null,
     };
   }
