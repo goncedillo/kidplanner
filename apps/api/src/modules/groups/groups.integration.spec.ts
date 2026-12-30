@@ -1,12 +1,11 @@
 import { jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
-import type { AppDatabase } from '../../database/database.types';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { GroupsController } from './groups.controller';
+import { GroupsRepository } from './groups.repository';
 import { GroupsService } from './groups.service';
 
 const postgresUrl = process.env.TEST_DATABASE_URL;
@@ -27,46 +26,45 @@ function requirePostgresInCi() {
 
 const postgresIt = requirePostgresInCi();
 
-function postgresDatabase() {
+function postgresPool() {
   if (!postgresUrl) {
     throw new Error(
       'TEST_DATABASE_URL is required for PostgreSQL-backed group tests',
     );
   }
-  const pool = new Pool({ connectionString: postgresUrl });
-  return new Kysely<AppDatabase>({ dialect: new PostgresDialect({ pool }) });
+  return new Pool({ connectionString: postgresUrl });
 }
 
 describe('groups HTTP integration', () => {
   let app: INestApplication | undefined;
   let url: string;
-  let database: Kysely<AppDatabase>;
+  let pool: Pool;
   let nextCode: number;
 
   beforeEach(async () => {
-    database = postgresDatabase();
+    pool = postgresPool();
     nextCode = 0;
     await cleanDatabase();
-    await database
-      .insertInto('user')
-      .values([
-        ...userIds.slice(0, 2).map((id, index) => ({
-          id,
-          name: `Groups Test ${index + 1}`,
-          email: `${id}@example.test`,
-          emailVerified: false,
-          image: null,
-        })),
-      ])
-      .execute();
-    await startApp(new GroupsService(database, nextGeneratedCode));
+    await pool.query(
+      `INSERT INTO "user" (id, name, email, "emailVerified")
+       SELECT id, name, email, false
+       FROM UNNEST($1::text[], $2::text[], $3::text[]) AS users(id, name, email)`,
+      [
+        userIds.slice(0, 2),
+        userIds.slice(0, 2).map((_, index) => `Groups Test ${index + 1}`),
+        userIds.slice(0, 2).map((id) => `${id}@example.test`),
+      ],
+    );
+    await startApp(
+      new GroupsService(new GroupsRepository(pool), nextGeneratedCode),
+    );
   });
 
   afterEach(async () => {
     await app?.close();
-    if (database) {
+    if (pool) {
       await cleanDatabase();
-      await database.destroy();
+      await pool.end();
     }
   });
 
@@ -75,15 +73,13 @@ describe('groups HTTP integration', () => {
   }
 
   async function cleanDatabase() {
-    await database
-      .deleteFrom('groupMembership')
-      .where('userId', 'in', userIds)
-      .execute();
-    await database
-      .deleteFrom('group')
-      .where('creatorId', 'in', userIds)
-      .execute();
-    await database.deleteFrom('user').where('id', 'in', userIds).execute();
+    await pool.query(`DELETE FROM "groupMembership" WHERE "userId" = ANY($1)`, [
+      userIds,
+    ]);
+    await pool.query(`DELETE FROM "group" WHERE "creatorId" = ANY($1)`, [
+      userIds,
+    ]);
+    await pool.query(`DELETE FROM "user" WHERE id = ANY($1)`, [userIds]);
   }
 
   async function startApp(groups: GroupsService) {
@@ -132,12 +128,11 @@ describe('groups HTTP integration', () => {
         code: 'CODE0001',
         periodType: 'weekly',
       });
-      const membership = await database
-        .selectFrom('groupMembership')
-        .selectAll()
-        .where('userId', '=', userIds[0])
-        .executeTakeFirstOrThrow();
-      expect(membership.role).toBe('owner');
+      const membership = await pool.query(
+        `SELECT role FROM "groupMembership" WHERE "userId" = $1`,
+        [userIds[0]],
+      );
+      expect(membership.rows[0].role).toBe('owner');
     },
   );
 
@@ -145,16 +140,11 @@ describe('groups HTTP integration', () => {
     'retries a real 23505 group-code violation and persists only the successful transaction',
     async () => {
       // FR-G03, D-51: PostgreSQL uniqueness retries with a freshly generated code.
-      await database
-        .insertInto('group')
-        .values({
-          id: 'existing-collision-group',
-          name: 'Existing',
-          code: 'CODE0001',
-          creatorId: userIds[0],
-          periodType: 'weekly',
-        })
-        .execute();
+      await pool.query(
+        `INSERT INTO "group" (id, name, code, "creatorId", "periodType")
+         VALUES ($1, $2, $3, $4, 'weekly')`,
+        ['existing-collision-group', 'Existing', 'CODE0001', userIds[0]],
+      );
 
       const response = await request(userIds[0], 'POST', { name: 'Casa' });
 
@@ -162,19 +152,16 @@ describe('groups HTTP integration', () => {
       await expect(response.json()).resolves.toMatchObject({
         code: 'CODE0002',
       });
-      const created = await database
-        .selectFrom('group')
-        .selectAll()
-        .where('name', '=', 'Casa')
-        .execute();
-      expect(created).toHaveLength(1);
-      expect(
-        await database
-          .selectFrom('groupMembership')
-          .selectAll()
-          .where('groupId', '=', created[0].id)
-          .execute(),
-      ).toHaveLength(1);
+      const created = await pool.query(
+        `SELECT id FROM "group" WHERE name = $1`,
+        ['Casa'],
+      );
+      expect(created.rows).toHaveLength(1);
+      const memberships = await pool.query(
+        `SELECT id FROM "groupMembership" WHERE "groupId" = $1`,
+        [created.rows[0].id],
+      );
+      expect(memberships.rows).toHaveLength(1);
     },
   );
 
@@ -182,31 +169,32 @@ describe('groups HTTP integration', () => {
     'exposes real PostgreSQL 23505 and 23514 constraint violations',
     async () => {
       // FR-G03, D-51: the database enforces code uniqueness and period validity.
-      const group = {
-        id: 'constraint-group',
-        name: 'Constraints',
-        code: 'CONSTRAIN',
-        creatorId: userIds[0],
-        periodType: 'weekly' as const,
-      };
-      await database.insertInto('group').values(group).execute();
+      const values = [
+        'constraint-group',
+        'Constraints',
+        'CONSTRAIN',
+        userIds[0],
+        'weekly',
+      ];
+      await pool.query(
+        `INSERT INTO "group" (id, name, code, "creatorId", "periodType")
+         VALUES ($1, $2, $3, $4, $5)`,
+        values,
+      );
 
       await expect(
-        database
-          .insertInto('group')
-          .values({ ...group, id: 'duplicate-code', name: 'Duplicate' })
-          .execute(),
+        pool.query(
+          `INSERT INTO "group" (id, name, code, "creatorId", "periodType")
+           VALUES ($1, $2, $3, $4, $5)`,
+          ['duplicate-code', 'Duplicate', 'CONSTRAIN', userIds[0], 'weekly'],
+        ),
       ).rejects.toMatchObject({ code: '23505' });
       await expect(
-        database
-          .insertInto('group')
-          .values({
-            ...group,
-            id: 'invalid-period',
-            code: 'PERIOD001',
-            periodType: 'yearly' as never,
-          })
-          .execute(),
+        pool.query(
+          `INSERT INTO "group" (id, name, code, "creatorId", "periodType")
+           VALUES ($1, $2, $3, $4, $5)`,
+          ['invalid-period', 'Constraints', 'PERIOD001', userIds[0], 'yearly'],
+        ),
       ).rejects.toMatchObject({ code: '23514' });
     },
   );
@@ -214,40 +202,37 @@ describe('groups HTTP integration', () => {
   postgresIt(
     'rolls back the group on a real membership FK failure',
     async () => {
-      // FR-G02, D-51: a PostgreSQL membership FK failure rolls back the group row.
+      // FR-G02, D-51: a PostgreSQL membership trigger failure rolls back the group row.
       const groupName = 'Rollback Casa';
-      const failingDatabase = {
-        ...database,
-        transaction: () => ({
-          execute: (callback: (transaction: never) => Promise<unknown>) =>
-            database.transaction().execute(async (transaction) =>
-              callback({
-                insertInto: (table: 'group' | 'groupMembership') => {
-                  const insert = transaction.insertInto(table);
-                  if (table !== 'groupMembership') return insert;
-                  return {
-                    ...insert,
-                    values: (value: Record<string, unknown>) =>
-                      insert.values({ ...value, userId: userIds[2] } as never),
-                  };
-                },
-              } as never),
-            ),
-        }),
-      } as unknown as Kysely<AppDatabase>;
-
-      await app?.close();
-      await startApp(new GroupsService(failingDatabase, nextGeneratedCode));
-      const response = await request(userIds[0], 'POST', { name: groupName });
-
-      expect(response.status).toBe(500);
-      expect(
-        await database
-          .selectFrom('group')
-          .selectAll()
-          .where('name', '=', groupName)
-          .execute(),
-      ).toHaveLength(0);
+      await pool.query(
+        `CREATE OR REPLACE FUNCTION fail_group_membership_insert()
+         RETURNS trigger AS $$
+         BEGIN
+           RAISE EXCEPTION 'forced membership failure';
+         END;
+         $$ LANGUAGE plpgsql`,
+      );
+      await pool.query(
+        `CREATE TRIGGER fail_group_membership_insert_trigger
+         BEFORE INSERT ON "groupMembership"
+         FOR EACH ROW EXECUTE FUNCTION fail_group_membership_insert()`,
+      );
+      try {
+        const response = await request(userIds[0], 'POST', { name: groupName });
+        expect(response.status).toBe(500);
+      } finally {
+        await pool.query(
+          `DROP TRIGGER IF EXISTS fail_group_membership_insert_trigger ON "groupMembership"`,
+        );
+        await pool.query(
+          `DROP FUNCTION IF EXISTS fail_group_membership_insert()`,
+        );
+      }
+      const groups = await pool.query(
+        `SELECT id FROM "group" WHERE name = $1`,
+        [groupName],
+      );
+      expect(groups.rows).toHaveLength(0);
     },
   );
 
@@ -284,33 +269,22 @@ describe('groups HTTP integration', () => {
       expect(
         (await request(userIds[0], 'POST', { name: 'Verano' })).status,
       ).toBe(201);
-      await database
-        .insertInto('group')
-        .values({
-          id: 'seeded-group',
-          name: 'Familia de Ana',
-          code: 'SEEDED01',
-          creatorId: userIds[1],
-          periodType: 'weekly',
-        })
-        .execute();
-      await database
-        .insertInto('groupMembership')
-        .values([
-          {
-            id: 'seeded-membership-user-1',
-            userId: userIds[0],
-            groupId: 'seeded-group',
-            role: 'admin',
-          },
-          {
-            id: 'seeded-membership-user-2',
-            userId: userIds[1],
-            groupId: 'seeded-group',
-            role: 'owner',
-          },
-        ])
-        .execute();
+      await pool.query(
+        `INSERT INTO "group" (id, name, code, "creatorId", "periodType")
+         VALUES ($1, $2, $3, $4, 'weekly')`,
+        ['seeded-group', 'Familia de Ana', 'SEEDED01', userIds[1]],
+      );
+      await pool.query(
+        `INSERT INTO "groupMembership" (id, "userId", "groupId", role)
+         VALUES ($1, $2, $3, 'admin'), ($4, $5, $3, 'owner')`,
+        [
+          'seeded-membership-user-1',
+          userIds[0],
+          'seeded-group',
+          'seeded-membership-user-2',
+          userIds[1],
+        ],
+      );
       expect(
         (await request(userIds[1], 'POST', { name: 'Privado' })).status,
       ).toBe(201);
