@@ -290,6 +290,24 @@ describe('children HTTP integration', () => {
     },
   );
 
+  postgresIt('deleting a group cascades to all child rows', async () => {
+    // BR-07: group deletion removes all child data in the database cascade.
+    const response = await request(
+      `${groupIds[0]}/children`,
+      userIds[0],
+      'POST',
+      { names: ['Ana', 'Luis'] },
+    );
+    expect(response.status).toBe(201);
+
+    await pool.query(`DELETE FROM "group" WHERE id = $1`, [groupIds[0]]);
+
+    const rows = await pool.query(`SELECT id FROM child WHERE "groupId" = $1`, [
+      groupIds[0],
+    ]);
+    expect(rows.rows).toHaveLength(0);
+  });
+
   postgresIt(
     'lists and edits profiles without exposing code or hash',
     async () => {
@@ -315,7 +333,7 @@ describe('children HTTP integration', () => {
         expect.objectContaining({
           name: 'Ana María',
           age: 10,
-          periodAmount: '12.5',
+          periodAmount: '12.50',
           currency: 'money',
         }),
       );
