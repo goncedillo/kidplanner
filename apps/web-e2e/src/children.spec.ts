@@ -234,6 +234,17 @@ test('FR-C01, FR-C02, BR-05: navigate, create three names and reveal each one-ti
     );
   }
 
+  const displayedCodes = await codes.allTextContents();
+  const browserStorage = await page.evaluate(() =>
+    JSON.stringify({
+      localStorage: { ...localStorage },
+      sessionStorage: { ...sessionStorage },
+    }),
+  );
+  for (const code of displayedCodes) {
+    expect(browserStorage).not.toContain(code);
+  }
+
   await page.getByRole('button', { name: 'Copiar código' }).first().click();
   await expect(page.getByRole('status')).toHaveText('Código copiado.');
 
