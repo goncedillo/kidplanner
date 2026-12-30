@@ -1,6 +1,6 @@
 # Spec 006: Children
 
-- **Status**: approved
+- **Status**: in-progress
 - **Date**: 2026-12-07
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: FR-C01, FR-C02, FR-C03 (slice 1); FR-C04, BR-06 deferred to slice 2; BR-05, Q-02, Q-03, Q-06
