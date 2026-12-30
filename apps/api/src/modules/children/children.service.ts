@@ -20,6 +20,7 @@ export const CHILD_CODE_GENERATOR = Symbol('CHILD_CODE_GENERATOR');
 const CODE_ATTEMPTS = 5;
 const CHILD_NAME_MAX_LENGTH = 80;
 const BATCH_MAX_LENGTH = 50;
+const CHILD_AGE_MAX = 150;
 
 export interface CreatedChildProfile extends Omit<ChildProfile, 'groupId'> {
   code: string;
@@ -136,9 +137,15 @@ export class ChildrenService {
       throw new BadRequestException('Invalid child fields');
     }
     const age = body.age;
-    if (age !== null && (!Number.isInteger(age) || (age as number) < 0)) {
+    if (
+      age !== null &&
+      (!Number.isInteger(age) ||
+        (age as number) < 0 ||
+        (age as number) > CHILD_AGE_MAX)
+    ) {
+      // FR-C03: reject values PostgreSQL's integer column cannot safely accept.
       throw new BadRequestException(
-        'Age must be a non-negative integer or null',
+        'Age must be an integer between 0 and 150 or null',
       );
     }
     const amount = body.periodAmount;

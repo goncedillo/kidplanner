@@ -165,7 +165,10 @@ describe('ChildrenService', () => {
     {},
     { name: 'Ana' },
     { name: 'Ana', age: -1, periodAmount: null, currency: null },
+    { name: 'Ana', age: 151, periodAmount: null, currency: null },
+    { name: 'Ana', age: 2147483648, periodAmount: null, currency: null },
     { name: 'Ana', age: 1.5, periodAmount: null, currency: null },
+    { name: 'Ana', age: '9', periodAmount: null, currency: null },
     { name: 'Ana', age: null, periodAmount: -1, currency: 'coins' },
     { name: 'Ana', age: null, periodAmount: 1, currency: 'coins' },
     { name: 'Ana', age: null, periodAmount: 1.25, currency: 'coins' },
@@ -197,7 +200,7 @@ describe('ChildrenService', () => {
     expect(repository.updateInGroup).not.toHaveBeenCalled();
   });
 
-  it('updates valid nullable and configured profiles', async () => {
+  it.each([0, 150])('updates profiles with valid boundary age %i', async (age) => {
     const { repository } = repositoryDouble();
     const service = new ChildrenService(
       repository as never,
@@ -205,7 +208,7 @@ describe('ChildrenService', () => {
     );
     await expect(
       service.update(
-        { name: ' Ana ', age: 9, periodAmount: '12.50', currency: 'money' },
+        { name: ' Ana ', age, periodAmount: '12.50', currency: 'money' },
         'group-1',
         'child-1',
         'user-1',
@@ -215,7 +218,7 @@ describe('ChildrenService', () => {
       'group-1',
       'child-1',
       'user-1',
-      { name: 'Ana', age: 9, periodAmount: '12.50', currency: 'money' },
+      { name: 'Ana', age, periodAmount: '12.50', currency: 'money' },
     );
   });
 });
