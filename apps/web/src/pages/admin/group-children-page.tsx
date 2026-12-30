@@ -9,7 +9,7 @@ import {
   Surface,
   TextField,
 } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -41,6 +41,7 @@ export function GroupChildrenPage() {
   const [listError, setListError] = useState(false);
   const [names, setNames] = useState<string[]>(['']);
   const [nameErrors, setNameErrors] = useState<(NameError | null)[]>([null]);
+  const creatingRef = useRef(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(false);
   // FR-C02, D-10: one-time codes never leave component memory or enter navigation state.
@@ -85,9 +86,11 @@ export function GroupChildrenPage() {
   };
 
   const submitNames = async () => {
+    if (creatingRef.current) return;
     const errors = names.map(validateName);
     setNameErrors(errors);
     if (errors.some(Boolean)) return;
+    creatingRef.current = true;
     setCreateError(false);
     setCreating(true);
     try {
@@ -105,6 +108,7 @@ export function GroupChildrenPage() {
       // FR-C02, BR-05: an ambiguous failure may mean creation committed; never auto-retry.
       setCreateError(true);
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };
