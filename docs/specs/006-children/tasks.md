@@ -7,13 +7,13 @@ Ordered checklist. Each task references what it implements.
 
 ## Slice 1: add, list and edit children
 
-- [ ] T01 Inspect migrations, `pg.Pool`, auth guard, routing and the empty children module; record deviations (FR-C01, FR-C02, FR-C03, BR-05)
-- [ ] T02 Forward child migration with constraints and group index; verify against PostgreSQL (FR-C01, FR-C03, BR-05)
-- [ ] T03 D-10 code generation, normalization and hashing; unit tests; no plaintext logged or persisted (FR-C02, BR-05)
-- [ ] T04 Raw `pg` repository and atomic batch creation with scoped membership and bounded collision retries; unit tests for validation, rollback and retry (FR-C01, FR-C02, BR-05)
-- [ ] T05 Authenticated list and edit endpoints, group-scoped; no code or hash in responses; unit tests for invalid and unauthorized cases (FR-C01, FR-C03, BR-05)
-- [ ] T06 PostgreSQL integration tests: creation, collision, rollback, isolation, cross-group ids, list and edit; CI must not skip (FR-C01, FR-C02, FR-C03, BR-05)
-- [ ] T07 Affected API typecheck and tests through Nx (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T01 Inspect migrations, `pg.Pool`, auth guard, routing and the empty children module; record deviations (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T02 Forward child migration with constraints and group index; verify against PostgreSQL (FR-C01, FR-C03, BR-05)
+- [x] T03 D-10 code generation, normalization and hashing; unit tests; no plaintext logged or persisted (FR-C02, BR-05)
+- [x] T04 Raw `pg` repository and atomic batch creation with scoped membership and bounded collision retries; unit tests for validation, rollback and retry (FR-C01, FR-C02, BR-05)
+- [x] T05 Authenticated list and edit endpoints, group-scoped; no code or hash in responses; unit tests for invalid and unauthorized cases (FR-C01, FR-C03, BR-05)
+- [x] T06 PostgreSQL integration tests: creation, collision, rollback, isolation, cross-group ids, list and edit; CI must not skip (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T07 Affected API typecheck and tests through Nx (FR-C01, FR-C02, FR-C03, BR-05)
 - [ ] T08 Protected group navigation and children client on the existing session pattern (FR-C01, FR-C02, FR-C03)
 - [ ] T09 Names-list creation form and one-time reveal for every created code, copy feedback, errors, no automatic retry; Spanish locale (FR-C02, BR-05)
 - [ ] T10 Child list and accessible edit form for name, age, amount and currency, with loading, empty and error states; Spanish locale (FR-C01, FR-C03)
