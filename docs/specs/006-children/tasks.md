@@ -17,14 +17,16 @@ Ordered checklist. Each task references what it implements.
 - [x] T08 Protected group navigation and children client on the existing session pattern (FR-C01, FR-C02, FR-C03)
 - [x] T09 Names-list creation form and one-time reveal for every created code, copy feedback, errors, no automatic retry; Spanish locale (FR-C02, BR-05)
 - [x] T10 Child list and accessible edit form for name, age, amount and currency, with loading, empty and error states; Spanish locale (FR-C01, FR-C03)
-- [ ] T11 Playwright: three-child creation, copy, dismiss/reload, edit persistence, isolation and error states, responsive and keyboard (FR-C01, FR-C02, FR-C03, BR-05)
-- [ ] T12 Affected web typecheck and Playwright through Nx (FR-C01, FR-C02, FR-C03, BR-05)
-- [ ] T13 Update plan, tasks and domain-model child entity; record slice 1 without closing spec 006 (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T11 Playwright: three-child creation, copy, dismiss/reload, edit persistence, isolation and error states, responsive and keyboard (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T12 Affected web typecheck and Playwright through Nx (FR-C01, FR-C02, FR-C03, BR-05)
+- [x] T13 Update plan, tasks and domain-model child entity; record slice 1 without closing spec 006 (FR-C01, FR-C02, FR-C03, BR-05)
+
+Slice 1 is complete. Spec 006 remains in progress for slice 2: FR-C04 and BR-06 (code regeneration, session revocation and history).
 
 ## Verification
 
-- [ ] `pnpm nx affected -t lint typecheck test build`
-- [ ] `pnpm nx affected -t e2e`
-- [ ] PostgreSQL integration ran in CI, not skipped
-- [ ] `pnpm format:check` (ignore local QA artifacts)
-- [ ] Docs updated and listed
+- [x] `pnpm nx affected -t lint typecheck test build --skip-nx-cache --parallel=3`
+- [x] `pnpm nx affected -t e2e --skip-nx-cache`
+- [ ] PostgreSQL integration ran in CI, not skipped (CI-only gate)
+- [x] `pnpm format:check` (local `.playwright-mcp/` and `artifacts/` ignored)
+- [x] Docs updated and listed

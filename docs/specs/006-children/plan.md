@@ -1,7 +1,7 @@
 # Plan 006: Children — slice 1
 
 - **Spec**: [spec.md](./spec.md)
-- **Status**: draft (plan gate pending)
+- **Status**: slice 1 complete; spec remains in progress for slice 2
 - **ADRs**: D-10, D-18, D-35
 
 ## Technical approach
@@ -62,6 +62,7 @@ Each group card links to a protected children page under `/admin`. Desktop and m
 - API PostgreSQL integration (real database, required in CI, must fail rather than skip): three-name atomic creation, distinct hashes, no plaintext at rest, real uniqueness collision and rollback, membership isolation, cross-group child ids, unauthenticated requests, invalid input, list and edit without code or hash, same name in two groups as two identities.
 - Playwright: group navigation; create three names; one-time codes and copy feedback; dismiss, reload and reopen without codes; edit persistence; error and empty states; keyboard; desktop and mobile layout (44 px targets, no horizontal overflow with long names, incl. the success message).
 - Reference FR-C01, FR-C02, FR-C03 and BR-05 in code and tests.
+- Slice 1 verification is complete. Playwright uses its configured web server with `reuseExistingServer: false` and runs the children flows on Chromium and WebKit. Codes exist only in the mocked creation response during each test run and are not written to test artifacts.
 
 ## Risks
 
@@ -72,4 +73,6 @@ Each group card links to a protected children page under `/admin`. Desktop and m
 
 ## Rollout
 
-Apply the forward migration through the direct connection before API and web deploy. Smoke test: authenticated group access, three-name batch, copy and one-time disappearance, edit persistence. Keep spec 006 open for slice 2.
+Apply the forward migration through the direct connection before API and web deploy. Smoke test: authenticated group access, three-name batch, copy and one-time disappearance, edit persistence.
+
+Slice 1 is complete; spec 006 remains in progress for slice 2 (FR-C04, BR-06: code regeneration, session revocation and history).

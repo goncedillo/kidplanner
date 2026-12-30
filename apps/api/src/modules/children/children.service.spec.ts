@@ -200,25 +200,28 @@ describe('ChildrenService', () => {
     expect(repository.updateInGroup).not.toHaveBeenCalled();
   });
 
-  it.each([0, 150])('updates profiles with valid boundary age %i', async (age) => {
-    const { repository } = repositoryDouble();
-    const service = new ChildrenService(
-      repository as never,
-      () => '0000-0000-0000',
-    );
-    await expect(
-      service.update(
-        { name: ' Ana ', age, periodAmount: '12.50', currency: 'money' },
+  it.each([0, 150])(
+    'updates profiles with valid boundary age %i',
+    async (age) => {
+      const { repository } = repositoryDouble();
+      const service = new ChildrenService(
+        repository as never,
+        () => '0000-0000-0000',
+      );
+      await expect(
+        service.update(
+          { name: ' Ana ', age, periodAmount: '12.50', currency: 'money' },
+          'group-1',
+          'child-1',
+          'user-1',
+        ),
+      ).resolves.toMatchObject({ id: 'child-1' });
+      expect(repository.updateInGroup).toHaveBeenCalledWith(
         'group-1',
         'child-1',
         'user-1',
-      ),
-    ).resolves.toMatchObject({ id: 'child-1' });
-    expect(repository.updateInGroup).toHaveBeenCalledWith(
-      'group-1',
-      'child-1',
-      'user-1',
-      { name: 'Ana', age, periodAmount: '12.50', currency: 'money' },
-    );
-  });
+        { name: 'Ana', age, periodAmount: '12.50', currency: 'money' },
+      );
+    },
+  );
 });
