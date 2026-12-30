@@ -63,10 +63,24 @@ jobs:
       - name: Lint, typecheck, test y build afectados
         run: pnpm nx affected -t lint typecheck test build --parallel=3
 
+      - name: Restaurar caché de navegadores Playwright
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Instalar navegadores Playwright
-        run: pnpm exec playwright install --with-deps chromium webkit
+        timeout-minutes: 10
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            pnpm exec playwright install-deps chromium webkit
+          else
+            pnpm exec playwright install --with-deps chromium webkit
+          fi
 
       - name: E2E afectados
+        timeout-minutes: 20
         run: pnpm nx affected -t e2e --parallel=1
 
       - name: Subir reporte Playwright

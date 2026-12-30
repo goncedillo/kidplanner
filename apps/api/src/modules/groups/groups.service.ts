@@ -5,23 +5,18 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { Kysely } from 'kysely';
-import { DATABASE } from '../../database/database.module';
-import type { AppDatabase } from '../../database/database.types';
+import { GroupsRepository, type GroupResponse } from './groups.repository';
 
 export const GROUP_CODE_GENERATOR = Symbol('GROUP_CODE_GENERATOR');
 const CODE_ATTEMPTS = 5;
 const GROUP_NAME_MAX_LENGTH = 80;
 
-export type GroupResponse = Pick<
-  AppDatabase['group'],
-  'id' | 'name' | 'code' | 'periodType'
->;
+export type { GroupResponse } from './groups.repository';
 
 @Injectable()
 export class GroupsService {
   constructor(
-    @Inject(DATABASE) private readonly database: Kysely<AppDatabase>,
+    private readonly groups: GroupsRepository,
     @Inject(GROUP_CODE_GENERATOR)
     private readonly generateCode: () => string,
   ) {}
@@ -44,32 +39,14 @@ export class GroupsService {
       const groupId = randomUUID();
       const code = this.generateCode();
       try {
-        return await this.database
-          .transaction()
-          .execute(async (transaction) => {
-            const group = await transaction
-              .insertInto('group')
-              .values({
-                id: groupId,
-                name,
-                code,
-                creatorId: userId,
-                periodType: 'weekly',
-              })
-              .returning(['id', 'name', 'code', 'periodType'])
-              .executeTakeFirstOrThrow();
-
-            await transaction
-              .insertInto('groupMembership')
-              .values({
-                id: randomUUID(),
-                userId,
-                groupId,
-                role: 'owner',
-              })
-              .execute();
-            return group;
-          });
+        return await this.groups.createWithOwner({
+          id: groupId,
+          name,
+          code,
+          creatorId: userId,
+          periodType: 'weekly',
+          membershipId: randomUUID(),
+        });
       } catch (error) {
         if (this.isUniqueViolation(error) && attempt < CODE_ATTEMPTS - 1) {
           continue;
@@ -82,13 +59,7 @@ export class GroupsService {
 
   async listFor(userId: string): Promise<GroupResponse[]> {
     // FR-G02, Q-04: membership is the access boundary, not creator ownership.
-    return this.database
-      .selectFrom('groupMembership')
-      .innerJoin('group', 'group.id', 'groupMembership.groupId')
-      .select(['group.id', 'group.name', 'group.code', 'group.periodType'])
-      .where('groupMembership.userId', '=', userId)
-      .orderBy('group.createdAt', 'asc')
-      .execute();
+    return this.groups.listForUser(userId);
   }
 
   private objectBody(input: unknown): Record<string, unknown> {
