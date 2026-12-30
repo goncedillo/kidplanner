@@ -205,19 +205,25 @@ describe('groups HTTP integration', () => {
       // FR-G02, D-51: a PostgreSQL membership trigger failure rolls back the group row.
       const groupName = 'Rollback Casa';
       await pool.query(
-        `CREATE OR REPLACE FUNCTION fail_group_membership_insert()
-         RETURNS trigger AS $$
-         BEGIN
-           RAISE EXCEPTION 'forced membership failure';
-         END;
-         $$ LANGUAGE plpgsql`,
+        `DROP TRIGGER IF EXISTS fail_group_membership_insert_trigger ON "groupMembership"`,
       );
       await pool.query(
-        `CREATE TRIGGER fail_group_membership_insert_trigger
-         BEFORE INSERT ON "groupMembership"
-         FOR EACH ROW EXECUTE FUNCTION fail_group_membership_insert()`,
+        `DROP FUNCTION IF EXISTS fail_group_membership_insert()`,
       );
       try {
+        await pool.query(
+          `CREATE OR REPLACE FUNCTION fail_group_membership_insert()
+           RETURNS trigger AS $$
+           BEGIN
+             RAISE EXCEPTION 'forced membership failure';
+           END;
+           $$ LANGUAGE plpgsql`,
+        );
+        await pool.query(
+          `CREATE TRIGGER fail_group_membership_insert_trigger
+           BEFORE INSERT ON "groupMembership"
+           FOR EACH ROW EXECUTE FUNCTION fail_group_membership_insert()`,
+        );
         const response = await request(userIds[0], 'POST', { name: groupName });
         expect(response.status).toBe(500);
       } finally {
