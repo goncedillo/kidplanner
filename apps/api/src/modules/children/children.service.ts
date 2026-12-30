@@ -204,5 +204,3 @@ export class ChildrenService {
     );
   }
 }
-
-export { generateChildCode } from './child-code';
