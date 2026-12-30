@@ -34,6 +34,7 @@ async function setSession(page: Page) {
 async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
   const children = [...(options.children ?? [])];
   let listFails = options.listFails ?? false;
+  let createPostCount = 0;
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -87,6 +88,7 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
       }
 
       if (request.method() === 'POST') {
+        createPostCount += 1;
         if (options.createFails) {
           await route.fulfill({
             status: 503,
@@ -152,6 +154,9 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
   return {
     recoverList() {
       listFails = false;
+    },
+    getCreatePostCount() {
+      return createPostCount;
     },
   };
 }
@@ -293,7 +298,7 @@ test('FR-C01, FR-C02, FR-C03, BR-05: empty and request errors are recoverable', 
   await expect(page.getByText('Escribe un nombre.')).toBeVisible();
 
   await page.unroute('**/api/**');
-  await mockChildrenNetwork(page, { createFails: true });
+  const failedNetwork = await mockChildrenNetwork(page, { createFails: true });
   await page
     .getByRole('textbox', { name: 'Nombre 1*' })
     .fill('Nombre conservado');
@@ -304,6 +309,8 @@ test('FR-C01, FR-C02, FR-C03, BR-05: empty and request errors are recoverable', 
   await expect(page.getByRole('textbox', { name: 'Nombre 1*' })).toHaveValue(
     'Nombre conservado',
   );
+  // FR-C02, BR-05: ambiguous creation failures must not be automatically retried.
+  expect(failedNetwork.getCreatePostCount()).toBe(1);
 });
 
 test('FR-C03, NFR-04: edit and add forms manage keyboard focus and save errors', async ({
