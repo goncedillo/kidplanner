@@ -1,5 +1,9 @@
 import { jest } from '@jest/globals';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CHILD_CODE_HASH_UNIQUE_CONSTRAINT } from './children.repository';
 import { ChildrenService } from './children.service';
 
@@ -131,12 +135,15 @@ describe('ChildrenService', () => {
     const bounded = repositoryDouble({
       failures: Array.from({ length: 5 }, collision),
     });
+    // FR-C02, D-10: exhausted collisions become a clean secret-free server error.
     await expect(
       new ChildrenService(
         bounded.repository as never,
         () => '0000-0000-0000',
       ).create({ names: ['Ana'] }, 'group-1', 'user-1'),
-    ).rejects.toBeInstanceOf(Error);
+    ).rejects.toMatchObject<Partial<InternalServerErrorException>>({
+      message: 'Unable to generate unique codes',
+    });
     expect(bounded.repository.createBatch).toHaveBeenCalledTimes(5);
   });
 

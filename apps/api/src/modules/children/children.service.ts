@@ -88,8 +88,12 @@ export class ChildrenService {
         if (error instanceof GroupMembershipNotFoundError) {
           throw new NotFoundException();
         }
-        if (this.isCodeHashCollision(error) && attempt < CODE_ATTEMPTS - 1) {
-          continue;
+        if (this.isCodeHashCollision(error)) {
+          if (attempt < CODE_ATTEMPTS - 1) continue;
+          // FR-C02, D-10: do not expose PostgreSQL collision details or hashes.
+          throw new InternalServerErrorException(
+            'Unable to generate unique codes',
+          );
         }
         throw error;
       }
