@@ -59,7 +59,7 @@ Every spec has a `Status` in `spec.md`:
 | [003-dev-workflow](./003-dev-workflow/)                       | Multi-agent development workflow        | done        | D-31, D-32, D-33                                              |
 | [004-board-stitch-intake](./004-board-stitch-intake/)         | Board and Stitch intake                 | draft       | D-34, D-35                                                    |
 | [005-groups](./005-groups/)                                   | Groups (slice 1: FR-G02, FR-G03)        | in-progress | FR-G02, FR-G03, BR-04, Q-04, Q-08 (FR-G04 to FR-G07 deferred) |
-| [006-children](./006-children/)                               | Children                                | draft       | FR-C01 to FR-C04, BR-05, BR-06, Q-02, Q-03, Q-06              |
+| [006-children](./006-children/)                               | Children (slice 1: FR-C01 to FR-C03)    | approved    | FR-C01, FR-C02, FR-C03, BR-05, Q-02, Q-03 (FR-C04 deferred)   |
 | [007-tasks](./007-tasks/)                                     | Tasks                                   | draft       | FR-T01 to FR-T05, BR-02, BR-03, Q-01                          |
 | [008-period-history](./008-period-history/)                   | Period closing and history              | draft       | FR-P01 to FR-P04, BR-01, BR-04, BR-08, Q-01, Q-02, Q-07, Q-08 |
 | [009-kids-app](./009-kids-app/)                               | Kids app                                | draft       | FR-K01 to FR-K06, BR-03, NFR-01                               |

@@ -1,9 +1,9 @@
 # Spec 006: Children
 
-- **Status**: draft
+- **Status**: approved
 - **Date**: 2026-12-07
 - **Owner**: Gonzalo Cedillo
-- **Requirements**: FR-C01, FR-C02, FR-C03, FR-C04, BR-05, BR-06, Q-02, Q-03, Q-06
+- **Requirements**: FR-C01, FR-C02, FR-C03 (slice 1); FR-C04, BR-06 deferred to slice 2; BR-05, Q-02, Q-03, Q-06
 - **ADRs**: D-10, D-35
 
 ## Problem and context
@@ -22,14 +22,14 @@ An admin adds children with name, age and amount per period, copies each code on
 
 ## Scope
 
-### In scope
+### In scope (slice 1)
 
-- Add children from a list of names, each with a generated code (FR-C02).
-- Edit name, age and amount per period (FR-C03).
-- Regenerate a code; old code and sessions stop; history kept (FR-C04, BR-06).
+- Add children to a group from a list of names, each with a generated login code shown once with a copy action (FR-C01, FR-C02, BR-05).
+- List the group's children and edit name, age and amount per period (FR-C03, Q-02).
 
 ### Out of scope
 
+- Regenerate a code, revoke sessions and keep history (FR-C04, BR-06): slice 2.
 - Kid sign-in with the code (spec 009).
 - Task assignment (spec 007).
 
@@ -49,7 +49,7 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 - **When** the admin opens the child later
 - **Then** the code is not displayed again (FR-C02, D-10)
 
-### Scenario 3: Regenerate revokes the old code
+### Scenario 3 (deferred to slice 2): Regenerate revokes the old code
 
 - **Given** a child with an active session
 - **When** the admin regenerates the code
