@@ -850,3 +850,23 @@ Rules:
 - **Consequences**:
   - Creation and listing stay consistent and support future joins.
   - The join slice must define its own abuse protection for codes.
+
+## D-52: Primary agent with skills; subagents only for independent review
+
+- **Status**: proposed
+- **Date**: 2026-12-30
+- **Context**: spec 005 slice 1 was built twice on the same spec: with a multi-agent orchestrator (about $2.34, three correction rounds, three partial coder runs) and with one agent using skills (about $0.52, one correction round). Both reached an approved end state after an independent review. The cost difference came from fresh context per subagent, higher output volume and retries. See [docs/research/001-single-vs-multi-agent.md](./research/001-single-vs-multi-agent.md).
+- **Decision (proposed)**:
+  - One primary agent with the project skills plans, designs, codes, tests and documents each feature, in vertical slices.
+  - Subagents are used for an independent reviewer and QA once per feature, at the end. A second round only for blockers.
+  - Designer subagent only when a feature brings new screens.
+  - No standby or idle subagents.
+  - Recurring defect checklist in the spec template and the reviewer briefing.
+- **Alternatives**:
+  - Full multi-agent pipeline for every feature: higher cost, no measured quality gain beyond the independent review.
+  - Single agent with no independent review: cheapest, but unverified; the review found defects the author did not see.
+- **Consequences**:
+  - Lower cost per accepted slice, expected to hold on sequential single-maintainer work.
+  - Large features that overflow one context remain a hypothesis for the multi-agent setup; measure before adopting it there.
+  - Model-per-role effects are not measured yet; see the measurement plan in the study.
+  - Accept or reject after about six slices per configuration are measured (see study, section 8).
