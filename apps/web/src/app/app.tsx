@@ -1,11 +1,12 @@
 import { Route, Routes } from 'react-router-dom';
 import '../i18n';
-import HomePage from '../pages/home-page';
+import { AuthRoute } from '../features/auth/auth-route';
 import AdminPage from '../pages/admin/admin-page';
+import GroupChildrenPage from '../pages/admin/group-children-page';
+import SignInPage from '../pages/admin/sign-in-page';
+import HomePage from '../pages/home-page';
 import KidPage from '../pages/kid/kid-page';
 import NotFoundPage from '../pages/not-found-page';
-import SignInPage from '../pages/admin/sign-in-page';
-import { AuthRoute } from '../features/auth/auth-route';
 
 export function App() {
   return (
@@ -13,10 +14,18 @@ export function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/admin/sign-in" element={<SignInPage />} />
       <Route
-        path="/admin/*"
+        path="/admin"
         element={
           <AuthRoute>
             <AdminPage />
+          </AuthRoute>
+        }
+      />
+      <Route
+        path="/admin/groups/:groupId/children"
+        element={
+          <AuthRoute>
+            <GroupChildrenPage />
           </AuthRoute>
         }
       />
