@@ -413,6 +413,7 @@ describe('children HTTP integration', () => {
       expect(body.code).not.toBe(oldCode);
       expect(body).not.toHaveProperty('loginCodeHash');
 
+      // This proves storage invalidation only; spec 009 asserts authentication failure.
       const oldMatch = await pool.query(
         `SELECT 1 FROM child WHERE "loginCodeHash" = $1`,
         [hash(oldCode)],
