@@ -60,7 +60,7 @@ Every spec has a `Status` in `spec.md`:
 | [004-board-stitch-intake](./004-board-stitch-intake/)         | Board and Stitch intake                 | draft       | D-34, D-35                                                           |
 | [005-groups](./005-groups/)                                   | Groups (slice 1: FR-G02, FR-G03)        | in-progress | FR-G02, FR-G03, BR-04, Q-04, Q-08 (FR-G04 to FR-G07 deferred)        |
 | [006-children](./006-children/)                               | Children (slice 1: FR-C01 to FR-C03)    | in-progress | FR-C01, FR-C02, FR-C03, BR-05, Q-02, Q-03 (FR-C04, BR-06 in slice 2) |
-| [007-tasks](./007-tasks/)                                     | Tasks                                   | draft       | FR-T01 to FR-T05, BR-02, BR-03, Q-01                                 |
+| [007-tasks](./007-tasks/)                                     | Tasks (slice 1: FR-T01 to FR-T04)       | approved    | FR-T01, FR-T02, FR-T03, FR-T04, BR-02, Q-01 (FR-T05, BR-03 deferred) |
 | [008-period-history](./008-period-history/)                   | Period closing and history              | draft       | FR-P01 to FR-P04, BR-01, BR-04, BR-08, Q-01, Q-02, Q-07, Q-08        |
 | [009-kids-app](./009-kids-app/)                               | Kids app                                | draft       | FR-K01 to FR-K06, BR-03, NFR-01                                      |
 | [010-infra-iac](./010-infra-iac/)                             | Infrastructure as code (prod bootstrap) | done        | NFR-06, NFR-07, NFR-09, D-24, D-41                                   |
