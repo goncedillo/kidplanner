@@ -327,27 +327,112 @@ describe('tasks HTTP integration', () => {
     expect(stored.rows[0].kind).toBe('simple');
   });
 
+  async function waitForBlockedQuery(clientPid: number) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const activity = await pool.query<{ blocked: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM pg_stat_activity
+           WHERE $1 = ANY(pg_blocking_pids(pid))
+         ) AS blocked`,
+        [clientPid],
+      );
+      if (activity.rows[0].blocked) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(`No query was blocked by client ${clientPid}`);
+  }
+
   postgresIt(
-    'serializes a concurrent kind change and first assignment',
+    'serializes a kind change and first assignment in either lock order',
     async () => {
-      const task = await createTask('Concurrent', 'simple');
-      const assignmentPath = `${groupIds[0]}/children/tasks-child-1/tasks/${task.id}`;
-      const [assignment, update] = await Promise.all([
-        request(assignmentPath, userIds[0], 'PUT', { requiredCount: 1 }),
-        request(`${groupIds[0]}/tasks/${task.id}`, userIds[0], 'PATCH', {
-          title: 'Concurrent',
-          kind: 'multi',
-        }),
-      ]);
-      expect([assignment.status, update.status].sort()).toEqual([200, 409]);
-      // FR-T02, D-53: whichever acquires the task lock first leaves a consistent state.
+      const kindFirst = await createTask('Concurrent kind first', 'simple');
+      const kindHolder = await pool.connect();
+      try {
+        await kindHolder.query('BEGIN');
+        const held = await kindHolder.query<{ pid: number }>(
+          `SELECT pg_backend_pid() AS pid FROM task
+           WHERE id = $1 FOR UPDATE`,
+          [kindFirst.id],
+        );
+        const assignment = request(
+          `${groupIds[0]}/children/tasks-child-1/tasks/${kindFirst.id}`,
+          userIds[0],
+          'PUT',
+          { requiredCount: 1 },
+        );
+        await waitForBlockedQuery(held.rows[0].pid);
+        await kindHolder.query(
+          `UPDATE task SET kind = 'multi', "updatedAt" = now() WHERE id = $1`,
+          [kindFirst.id],
+        );
+        await kindHolder.query('COMMIT');
+        expect((await assignment).status).toBe(200);
+      } finally {
+        await kindHolder.query('ROLLBACK').catch(() => undefined);
+        kindHolder.release();
+      }
+      expect(
+        (
+          await request(
+            `${groupIds[0]}/tasks/${kindFirst.id}`,
+            userIds[0],
+            'PATCH',
+            { title: 'Concurrent kind first', kind: 'multi' },
+          )
+        ).status,
+      ).toBe(200);
+
+      const assignmentFirst = await createTask(
+        'Concurrent assignment first',
+        'simple',
+      );
+      const assignmentPath = `${groupIds[0]}/children/tasks-child-1/tasks/${assignmentFirst.id}`;
+      const assignmentHolder = await pool.connect();
+      try {
+        await assignmentHolder.query('BEGIN');
+        const held = await assignmentHolder.query<{ pid: number }>(
+          `SELECT pg_backend_pid() AS pid FROM task
+           WHERE id = $1 FOR UPDATE`,
+          [assignmentFirst.id],
+        );
+        const update = request(
+          `${groupIds[0]}/tasks/${assignmentFirst.id}`,
+          userIds[0],
+          'PATCH',
+          { title: 'Concurrent assignment first', kind: 'multi' },
+        );
+        await waitForBlockedQuery(held.rows[0].pid);
+        // The held transaction represents the assignment acquiring the lock first.
+        await assignmentHolder.query(
+          `INSERT INTO task_assignment_draft
+             (id, "groupId", "taskId", "childId", "requiredCount")
+           VALUES ($1, $2, $3, $4, 1)`,
+          ['held-assignment', groupIds[0], assignmentFirst.id, 'tasks-child-1'],
+        );
+        await assignmentHolder.query('COMMIT');
+        expect((await update).status).toBe(409);
+      } finally {
+        await assignmentHolder.query('ROLLBACK').catch(() => undefined);
+        assignmentHolder.release();
+      }
+      // FR-T02, D-53: explicit lock order leaves a consistent state in both races.
       const stored = await pool.query(
         `SELECT t.kind, count(d.id)::int AS drafts
        FROM task t LEFT JOIN task_assignment_draft d ON d."taskId" = t.id
-       WHERE t.id = $1 GROUP BY t.kind`,
-        [task.id],
+       WHERE t.id = ANY($1) GROUP BY t.id, t.kind ORDER BY t.title`,
+        [[kindFirst.id, assignmentFirst.id]],
       );
-      expect(stored.rows[0]).toEqual({ kind: 'simple', drafts: 1 });
+      expect(stored.rows).toEqual([
+        { kind: 'simple', drafts: 1 },
+        { kind: 'multi', drafts: 1 },
+      ]);
+      expect(
+        (
+          await request(assignmentPath, userIds[0], 'PUT', {
+            requiredCount: 1,
+          })
+        ).status,
+      ).toBe(200);
     },
   );
 
