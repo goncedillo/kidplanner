@@ -27,9 +27,17 @@ An admin adds children with name, age and amount per period, copies each code on
 - Add children to a group from a list of names, each with a generated login code shown once with a copy action (FR-C01, FR-C02, BR-05).
 - List the group's children and edit name, age and amount per period (FR-C03, Q-02).
 
+### Slice 2: regenerate code (FR-C04, BR-06, Q-06)
+
+- The admin regenerates a child's code from the child row. The new code is shown once, under the same one-time reveal and copy rules as slice 1 (FR-C02, D-10).
+- The old code stops working immediately: its hash is replaced in the same transaction, so the old code cannot authenticate (BR-06, Q-06).
+- The child's history is kept (BR-06).
+- Assumption: child sessions do not exist yet (spec 009 is a draft). Session revocation is therefore a no-op in this slice; the spec records it and 009 must revoke sessions when they exist.
+
 ### Out of scope
 
-- Regenerate a code, revoke sessions and keep history (FR-C04, BR-06): slice 2.
+- Kid sign-in and session creation or revocation (spec 009).
+- Deletion, period editing and task controls.
 - Kid sign-in with the code (spec 009).
 - Task assignment (spec 007).
 
@@ -49,7 +57,7 @@ Use `Given / When / Then` scenarios. Each scenario references the requirement or
 - **When** the admin opens the child later
 - **Then** the code is not displayed again (FR-C02, D-10)
 
-### Scenario 3 (deferred to slice 2): Regenerate revokes the old code
+### Scenario 3 (slice 2): Regenerate replaces the old code
 
 - **Given** a child with an active session
 - **When** the admin regenerates the code
