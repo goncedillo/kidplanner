@@ -25,10 +25,16 @@ test('unknown route shows 404 and returns home', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('PWA manifest is valid', async ({ request }) => {
-  const res = await request.get('/manifest.webmanifest');
-  expect(res.ok()).toBeTruthy();
-  const manifest = await res.json();
+test('PWA manifest is valid', async ({ page }) => {
+  await page.goto('/');
+  const manifest = await page.evaluate(async () => {
+    const response = await fetch('/manifest.webmanifest');
+    if (!response.ok) {
+      throw new Error(`Manifest request failed with ${response.status}`);
+    }
+    return response.json();
+  });
+
   expect(manifest.display).toBe('standalone');
   expect(manifest.name).toBe('KidPlanner');
 });

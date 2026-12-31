@@ -27,6 +27,7 @@ async function mockGroupsNetwork(
 ) {
   const groups: Group[] = [];
   let listFails = options.listFails ?? false;
+  let createFails = options.createFails ?? false;
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -55,7 +56,7 @@ async function mockGroupsNetwork(
     }
 
     if (pathname === '/api/groups' && request.method() === 'POST') {
-      if (options.createFails) {
+      if (createFails) {
         await route.fulfill({ status: 503, headers: corsHeaders, json: {} });
         return;
       }
@@ -78,12 +79,16 @@ async function mockGroupsNetwork(
     recoverList() {
       listFails = false;
     },
+    failCreate() {
+      createFails = true;
+    },
   };
 }
 
 async function openCreateModal(page: Page) {
-  await page.getByRole('button', { name: 'Crear grupo' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Crear grupo' }).first().click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Nombre del grupo')).toBeVisible();
   await expect(
@@ -113,7 +118,7 @@ async function seedGroups(page: Page, names = ['Casa', 'Verano']) {
     await dialog.getByLabel('Nombre del grupo').fill(name);
     await dialog.getByLabel('Nombre del grupo').press('Enter');
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toHaveCount(0);
   }
   return network;
 }
@@ -135,7 +140,7 @@ test('FR-G02, FR-G03, BR-04: creates two persistent read-only weekly groups', as
   await expect(
     page.getByText('El grupo Casa se ha creado correctamente.'),
   ).toBeVisible();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toHaveCount(0);
 
   await openCreateModal(page);
   dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
@@ -146,7 +151,7 @@ test('FR-G02, FR-G03, BR-04: creates two persistent read-only weekly groups', as
   await expect(
     page.getByRole('heading', { name: 'Verano', level: 2 }),
   ).toBeVisible();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toHaveCount(0);
 
   await page.reload();
   await expect(
@@ -208,7 +213,7 @@ test('FR-G02, NFR-04: empty, validation and request errors are recoverable', asy
     dialog.getByText('Escribe un nombre para el grupo.'),
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toHaveCount(0);
 
   await openCreateModal(page);
   dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
@@ -223,10 +228,9 @@ test('FR-G02, NFR-04: empty, validation and request errors are recoverable', asy
   await expect(
     page.getByRole('heading', { name: eightyCharacters, level: 2 }),
   ).toBeVisible();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toHaveCount(0);
 
-  await page.unroute('**/api/**');
-  await mockGroupsNetwork(page, { createFails: true });
+  network.failCreate();
   await openCreateModal(page);
   dialog = page.getByRole('dialog', { name: 'Crear un grupo' });
   await dialog.getByLabel('Nombre del grupo').fill('Conservar nombre');
@@ -270,7 +274,7 @@ test('FR-G02, FR-G03, BR-04, NFR-04: groups layout is responsive', async ({
     const nameInput = dialog.getByLabel('Nombre del grupo');
     expect((await nameInput.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toHaveCount(0);
 
     const heading = page.getByRole('heading', { name: 'Mis grupos' });
     const createButton = page
