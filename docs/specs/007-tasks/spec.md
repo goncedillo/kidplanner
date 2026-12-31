@@ -1,6 +1,6 @@
 # Spec 007: Tasks
 
-- **Status**: approved
+- **Status**: in-progress
 - **Date**: 2026-12-07
 - **Owner**: Gonzalo Cedillo
 - **Requirements**: FR-T01, FR-T02, FR-T03, FR-T04 (slice 1); FR-T05, BR-03 deferred to slice 2 (kid marks and approval, spec 009); BR-02, Q-01
