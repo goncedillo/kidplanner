@@ -850,3 +850,21 @@ Rules:
 - **Consequences**:
   - Creation and listing stay consistent and support future joins.
   - The join slice must define its own abuse protection for codes.
+
+## D-54: Routine permissions for the orchestrator and auto-recorded minor fixes
+
+- **Status**: proposed
+- **Date**: 2026-12-31
+- **Context**: the orchestrator's bash permission defaults to `ask` for any command outside its allow list. Routine pipeline commands (`git switch`, `pnpm`, `sed`, `python3`, `opencode session export`, redirects to temporary folders) triggered repeated prompts that did not protect anything. Decisions that change the design or publish work are still gates by protocol (D-37).
+- **Decision (proposed)**:
+  - Extend the orchestrator's bash allow list with routine pipeline commands (see the list in the PR description and in `.opencode/agent/orchestrator.md` once applied).
+  - Keep `ask` for irreversible or publishing actions: `gh pr create`, `gh pr ready`, `gh pr merge`, `gh run cancel`, deleting branches, `git worktree remove`, `git rebase`.
+  - Keep `deny` for `rm -rf`, force pushes and hard resets.
+  - Minor review findings and nits are applied by the coder without asking, and recorded as assumptions in the spec or PR. Design decisions, plan gates and publishing still ask.
+- **Alternatives**:
+  - Keep every prompt: safe, but it costs attention on routine work.
+  - Allow everything: rejected, it removes the publishing and destructive-action guards.
+- **Consequences**:
+  - Fewer prompts on routine work; the same guards on anything that publishes or deletes.
+  - Changing agent permission files requires an opencode restart.
+  - Accept or reject after a few features show whether the guards still hold.
