@@ -136,29 +136,19 @@ export class ChildrenRepository {
     userId: string,
     loginCodeHash: string,
   ): Promise<ChildProfile | undefined> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const result = await client.query<ChildProfile>(
-        `UPDATE child c
-         SET "loginCodeHash" = $4, "updatedAt" = now()
-         WHERE c."groupId" = $1
-           AND c.id = $2
-           AND EXISTS (
-             SELECT 1 FROM "groupMembership" m
-             WHERE m."groupId" = $1 AND m."userId" = $3
-           )
-         RETURNING ${PROFILE_COLUMNS}`,
-        [groupId, childId, userId, loginCodeHash],
-      );
-      await client.query('COMMIT');
-      return result.rows[0];
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw error;
-    } finally {
-      client.release();
-    }
+    const result = await this.pool.query<ChildProfile>(
+      `UPDATE child c
+       SET "loginCodeHash" = $4, "updatedAt" = now()
+       WHERE c."groupId" = $1
+         AND c.id = $2
+         AND EXISTS (
+           SELECT 1 FROM "groupMembership" m
+           WHERE m."groupId" = $1 AND m."userId" = $3
+         )
+       RETURNING ${PROFILE_COLUMNS}`,
+      [groupId, childId, userId, loginCodeHash],
+    );
+    return result.rows[0];
   }
 
   private async requireGroupMember(
