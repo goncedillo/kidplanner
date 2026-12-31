@@ -8,6 +8,12 @@ Studies that inform how we work on kidplanner. Each study has a number, a Markdo
 
 Findings are recorded as decisions in [../decisions.md](../decisions.md). The study is the evidence, not the rule.
 
+## Records
+
+| Record                                                    | Feature               | Configuration |
+| --------------------------------------------------------- | --------------------- | ------------- |
+| [006-children-slice-1](./records/006-children-slice-1.md) | 006 children, slice 1 | multi-agent   |
+
 ## Templates
 
 | Template                                    | Use                                                                                 |
