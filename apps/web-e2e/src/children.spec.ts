@@ -462,7 +462,7 @@ test('FR-C04, BR-06: regenerates a code, shows the new one once and nothing pers
   const newCode = (await page.locator('code').first().textContent()) ?? '';
   expect(newCode).toBe('NEWC-0001-WXYZ');
   expect(newCode).not.toBe(oldCode);
-  // BR-06: the old code no longer matches at API level; the new one does.
+  // BR-06: this checks mock state only; API invalidation is covered by integration tests.
   expect(network.codeMatchesChild('child-1', oldCode)).toBe(false);
   expect(network.codeMatchesChild('child-1', newCode)).toBe(true);
   expect(network.getRegenCount()).toBe(1);
