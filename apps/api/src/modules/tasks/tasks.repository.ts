@@ -18,6 +18,7 @@ export interface AssignmentRecord {
   id: string;
   groupId: string;
   taskId: string;
+  kind: TaskKind;
   childId: string;
   requiredCount: number;
   createdAt: Date;
@@ -37,7 +38,7 @@ export class TaskResourceNotFoundError extends Error {}
 export class SimpleTaskCountError extends Error {}
 
 const TASK_COLUMNS = `id, "groupId", title, kind, "createdAt", "updatedAt"`;
-const ASSIGNMENT_COLUMNS = `id, "groupId", "taskId", "childId", "requiredCount", "createdAt", "updatedAt"`;
+const ASSIGNMENT_COLUMNS = `id, "groupId", "taskId", kind, "childId", "requiredCount", "createdAt", "updatedAt"`;
 
 @Injectable()
 export class TasksRepository {
@@ -186,13 +187,21 @@ export class TasksRepository {
       const requiredCount = requestedCount;
       const result = await client.query<AssignmentRecord>(
         `INSERT INTO task_assignment_draft
-           (id, "groupId", "taskId", "childId", "requiredCount")
-         VALUES ($1, $2, $3, $4, $5)
+           (id, "groupId", "taskId", kind, "childId", "requiredCount")
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT ("taskId", "childId") DO UPDATE SET
+           kind = EXCLUDED.kind,
            "requiredCount" = EXCLUDED."requiredCount",
            "updatedAt" = now()
          RETURNING ${ASSIGNMENT_COLUMNS}`,
-        [randomUUID(), groupId, taskId, childId, requiredCount],
+        [
+          randomUUID(),
+          groupId,
+          taskId,
+          task.rows[0].kind,
+          childId,
+          requiredCount,
+        ],
       );
       await client.query('COMMIT');
       return result.rows[0];

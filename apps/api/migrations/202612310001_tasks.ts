@@ -21,6 +21,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       column.notNull().defaultTo(sql`now()`),
     )
     .addUniqueConstraint('task_id_group_unique', ['id', 'groupId'])
+    .addUniqueConstraint('task_id_group_kind_unique', ['id', 'groupId', 'kind'])
     .execute();
 
   await db.schema
@@ -41,9 +42,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       column.notNull().references('group.id').onDelete('cascade'),
     )
     .addColumn('taskId', 'text', (column) => column.notNull())
+    .addColumn('kind', 'text', (column) => column.notNull())
     .addColumn('childId', 'text', (column) => column.notNull())
     .addColumn('requiredCount', 'integer', (column) =>
-      column.notNull().check(sql`"requiredCount" > 0`),
+      column
+        .notNull()
+        .check(sql`"requiredCount" > 0`)
+        .check(sql`kind <> 'simple' or "requiredCount" = 1`),
     )
     .addColumn('createdAt', 'timestamptz', (column) =>
       column.notNull().defaultTo(sql`now()`),
@@ -56,10 +61,10 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       'childId',
     ])
     .addForeignKeyConstraint(
-      'task_assignment_draft_task_group_fk',
-      ['taskId', 'groupId'],
+      'task_assignment_draft_task_group_kind_fk',
+      ['taskId', 'groupId', 'kind'],
       'task',
-      ['id', 'groupId'],
+      ['id', 'groupId', 'kind'],
       (constraint) => constraint.onDelete('cascade'),
     )
     .addForeignKeyConstraint(

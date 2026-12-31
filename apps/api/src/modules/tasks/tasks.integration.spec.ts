@@ -306,6 +306,22 @@ describe('tasks HTTP integration', () => {
     expect((await request(path, userIds[0], 'DELETE')).status).toBe(404);
   });
 
+  postgresIt(
+    'rejects simple draft counts other than one in PostgreSQL',
+    async () => {
+      const task = await createTask('Database simple', 'simple');
+      // FR-T02, BR-02: simple means exactly one even when bypassing the service.
+      await expect(
+        pool.query(
+          `INSERT INTO task_assignment_draft
+           (id, "groupId", "taskId", kind, "childId", "requiredCount")
+         VALUES ('invalid-simple-draft', $1, $2, 'simple', 'tasks-child-1', 3)`,
+          [groupIds[0], task.id],
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+    },
+  );
+
   postgresIt('returns 409 when changing kind with drafts', async () => {
     const task = await createTask('Read', 'simple');
     await request(
@@ -405,8 +421,8 @@ describe('tasks HTTP integration', () => {
         // The held transaction represents the assignment acquiring the lock first.
         await assignmentHolder.query(
           `INSERT INTO task_assignment_draft
-             (id, "groupId", "taskId", "childId", "requiredCount")
-           VALUES ($1, $2, $3, $4, 1)`,
+             (id, "groupId", "taskId", kind, "childId", "requiredCount")
+           VALUES ($1, $2, $3, 'simple', $4, 1)`,
           ['held-assignment', groupIds[0], assignmentFirst.id, 'tasks-child-1'],
         );
         await assignmentHolder.query('COMMIT');
@@ -443,8 +459,8 @@ describe('tasks HTTP integration', () => {
       const duplicate = () =>
         pool.query(
           `INSERT INTO task_assignment_draft
-       (id, "groupId", "taskId", "childId", "requiredCount")
-       VALUES ($1, $2, $3, 'tasks-child-1', 2)`,
+       (id, "groupId", "taskId", kind, "childId", "requiredCount")
+       VALUES ($1, $2, $3, 'multi', 'tasks-child-1', 2)`,
           [`draft-${Date.now()}-${Math.random()}`, groupIds[0], task.id],
         );
       await duplicate();
@@ -452,8 +468,8 @@ describe('tasks HTTP integration', () => {
       await expect(
         pool.query(
           `INSERT INTO task_assignment_draft
-       (id, "groupId", "taskId", "childId", "requiredCount")
-       VALUES ('cross-draft', $1, $2, 'tasks-foreign-child', 2)`,
+       (id, "groupId", "taskId", kind, "childId", "requiredCount")
+       VALUES ('cross-draft', $1, $2, 'multi', 'tasks-foreign-child', 2)`,
           [groupIds[0], task.id],
         ),
       ).rejects.toMatchObject({ code: '23503' });

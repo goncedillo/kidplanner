@@ -80,6 +80,7 @@ export class TasksService {
     taskId: string,
     userId: string,
   ): Promise<AssignmentRecord> {
+    // Validate the request before membership/resource lookup so all malformed input is 400.
     const body = this.objectBody(input, 'A task assignment body is required');
     if (
       Object.keys(body).length !== 1 ||
