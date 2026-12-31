@@ -379,4 +379,120 @@ describe('children HTTP integration', () => {
     for (const response of await Promise.all(paths))
       expect(response.status).toBe(401);
   });
+
+  postgresIt(
+    'regenerates a code: old hash is replaced, new code shown once, history kept',
+    async () => {
+      // FR-C04, BR-06, D-10
+      const created = (await (
+        await request(`${groupIds[0]}/children`, userIds[0], 'POST', {
+          names: ['Ana'],
+        })
+      ).json()) as Array<{ id: string; code: string }>;
+      const { id, code: oldCode } = created[0];
+      await request(`${groupIds[0]}/children/${id}`, userIds[0], 'PATCH', {
+        name: 'Ana',
+        age: 9,
+        periodAmount: '5.00',
+        currency: 'coins',
+      });
+      const before = await pool.query(
+        `SELECT "createdAt" FROM child WHERE id = $1`,
+        [id],
+      );
+
+      const response = await request(
+        `${groupIds[0]}/children/${id}/regenerate-code`,
+        userIds[0],
+        'POST',
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body.code).toBe('0002-0000-0000');
+      expect(body.code).not.toBe(oldCode);
+      expect(body).not.toHaveProperty('loginCodeHash');
+
+      const oldMatch = await pool.query(
+        `SELECT 1 FROM child WHERE "loginCodeHash" = $1`,
+        [hash(oldCode)],
+      );
+      expect(oldMatch.rowCount).toBe(0);
+      const newMatch = await pool.query(
+        `SELECT id, age, "periodAmount"::text, "createdAt" FROM child WHERE "loginCodeHash" = $1`,
+        [hash(body.code as string)],
+      );
+      expect(newMatch.rows).toEqual([
+        {
+          id,
+          age: 9,
+          periodAmount: '5.00',
+          createdAt: before.rows[0].createdAt,
+        },
+      ]);
+      const plaintext = await pool.query(
+        `SELECT 1 FROM child WHERE "loginCodeHash" = $1`,
+        [body.code],
+      );
+      expect(plaintext.rowCount).toBe(0);
+
+      const listed = await (await request(`${groupIds[0]}/children`)).json();
+      expect(JSON.stringify(listed)).not.toContain(body.code as string);
+    },
+  );
+
+  postgresIt(
+    'regenerate is not found across groups, for non-members and unknown ids, and keeps the code',
+    async () => {
+      // FR-C04, BR-06: same not-found response, no change to the stored hash.
+      const [child] = (await (
+        await request(`${groupIds[0]}/children`, userIds[0], 'POST', {
+          names: ['Ana'],
+        })
+      ).json()) as Array<{ id: string; code: string }>;
+      const attempts = [
+        [`${groupIds[0]}/children/${child.id}/regenerate-code`, userIds[1]],
+        [`${groupIds[1]}/children/${child.id}/regenerate-code`, userIds[1]],
+        [`${groupIds[1]}/children/${child.id}/regenerate-code`, userIds[0]],
+        [`${groupIds[0]}/children/missing/regenerate-code`, userIds[0]],
+      ];
+      for (const [path, user] of attempts) {
+        const response = await request(path, user, 'POST');
+        expect(response.status).toBe(404);
+      }
+      const unauthenticated = await fetch(
+        `${url}/api/groups/${groupIds[0]}/children/${child.id}/regenerate-code`,
+        { method: 'POST' },
+      );
+      expect(unauthenticated.status).toBe(401);
+      const stored = await pool.query(
+        `SELECT "loginCodeHash" FROM child WHERE id = $1`,
+        [child.id],
+      );
+      expect(stored.rows[0].loginCodeHash).toBe(hash(child.code));
+    },
+  );
+
+  postgresIt('retries a real hash collision when regenerating', async () => {
+    // FR-C04, D-10: collision with another child's hash retries with a fresh code.
+    const [child] = (await (
+      await request(`${groupIds[0]}/children`, userIds[0], 'POST', {
+        names: ['Ana'],
+      })
+    ).json()) as Array<{ id: string }>;
+    await pool.query(
+      `INSERT INTO child (id, "groupId", name, "loginCodeHash")
+         VALUES ('regen-collision', $1, 'Other', $2)`,
+      [groupIds[0], hash('000200000000')],
+    );
+    const response = await request(
+      `${groupIds[0]}/children/${child.id}/regenerate-code`,
+      userIds[0],
+      'POST',
+    );
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { code: string }).code).toBe(
+      '0003-0000-0000',
+    );
+  });
 });

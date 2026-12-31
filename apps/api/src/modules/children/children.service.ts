@@ -127,6 +127,43 @@ export class ChildrenService {
     return updated;
   }
 
+  async regenerateCode(
+    groupId: string,
+    childId: string,
+    userId: string,
+  ): Promise<CreatedChildProfile> {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
+      const code = this.generateCode();
+      try {
+        const profile = await this.children.replaceCodeHash(
+          groupId,
+          childId,
+          userId,
+          hashChildCode(code),
+        );
+        if (!profile) throw new NotFoundException();
+        // FR-C04, BR-06, D-10: the new plaintext leaves only in this response.
+        return {
+          id: profile.id,
+          name: profile.name,
+          age: profile.age,
+          periodAmount: profile.periodAmount,
+          currency: profile.currency,
+          createdAt: profile.createdAt,
+          updatedAt: profile.updatedAt,
+          code,
+        };
+      } catch (error) {
+        if (this.isCodeHashCollision(error) && attempt < CODE_ATTEMPTS - 1) {
+          continue;
+        }
+        if (this.isCodeHashCollision(error)) break;
+        throw error;
+      }
+    }
+    throw new InternalServerErrorException('Unable to generate a unique code');
+  }
+
   private parsePatch(input: unknown): ChildProfilePatch {
     const body = this.objectBody(input, 'A child profile body is required');
     const accepted = ['name', 'age', 'periodAmount', 'currency'];

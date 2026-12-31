@@ -128,6 +128,39 @@ export class ChildrenRepository {
     return result.rows[0];
   }
 
+  // FR-C04, BR-06, D-18: the hash swap is one atomic statement scoped by group and membership.
+  // Child sessions do not exist yet (spec 009), so there is nothing to revoke here.
+  async replaceCodeHash(
+    groupId: string,
+    childId: string,
+    userId: string,
+    loginCodeHash: string,
+  ): Promise<ChildProfile | undefined> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query<ChildProfile>(
+        `UPDATE child c
+         SET "loginCodeHash" = $4, "updatedAt" = now()
+         WHERE c."groupId" = $1
+           AND c.id = $2
+           AND EXISTS (
+             SELECT 1 FROM "groupMembership" m
+             WHERE m."groupId" = $1 AND m."userId" = $3
+           )
+         RETURNING ${PROFILE_COLUMNS}`,
+        [groupId, childId, userId, loginCodeHash],
+      );
+      await client.query('COMMIT');
+      return result.rows[0];
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   private async requireGroupMember(
     client: PoolClient,
     groupId: string,

@@ -22,6 +22,7 @@ type NetworkOptions = {
   listFails?: boolean;
   createFails?: boolean;
   editFails?: boolean;
+  regenFails?: boolean;
 };
 
 async function setSession(page: Page) {
@@ -35,6 +36,10 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
   const children = [...(options.children ?? [])];
   let listFails = options.listFails ?? false;
   let createPostCount = 0;
+  let regenCount = 0;
+  const activeCodes = new Map<string, string>(
+    children.map((item) => [item.id, `SEED-${item.id}-CODE`]),
+  );
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -105,6 +110,7 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
             code: `ABCD-${String(position).padStart(4, '0')}-WXYZ`,
           };
         });
+        created.forEach((item) => activeCodes.set(item.id, item.code));
         children.push(
           ...created.map((createdChild) => ({
             id: createdChild.id,
@@ -123,6 +129,26 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
         });
         return;
       }
+    }
+
+    const regenMatch = pathname.match(
+      /^\/api\/groups\/group-1\/children\/(child-\d+)\/regenerate-code$/,
+    );
+    if (regenMatch && request.method() === 'POST') {
+      regenCount += 1;
+      const existing = children.find((item) => item.id === regenMatch[1]);
+      if (options.regenFails || !existing) {
+        await route.fulfill({ status: 503, headers: corsHeaders, json: {} });
+        return;
+      }
+      const code = `NEWC-${String(regenCount).padStart(4, '0')}-WXYZ`;
+      activeCodes.set(existing.id, code);
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, 'cache-control': 'no-store' },
+        json: { ...existing, code },
+      });
+      return;
     }
 
     const childMatch = pathname.match(
@@ -154,6 +180,12 @@ async function mockChildrenNetwork(page: Page, options: NetworkOptions = {}) {
   return {
     recoverList() {
       listFails = false;
+    },
+    getRegenCount() {
+      return regenCount;
+    },
+    codeMatchesChild(childId: string, code: string) {
+      return activeCodes.get(childId) === code;
     },
     getCreatePostCount() {
       return createPostCount;
@@ -400,4 +432,98 @@ test('FR-C01, FR-C02, FR-C03, NFR-04, BR-05: long names and success message fit 
       await page.reload();
     }
   }
+});
+
+test('FR-C04, BR-06: regenerates a code, shows the new one once and nothing persists', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => undefined },
+    });
+  });
+  const network = await openChildrenPage(page);
+  await addNames(page, ['Ana']);
+  const oldCode = (await page.locator('code').first().textContent()) ?? '';
+  expect(network.codeMatchesChild('child-1', oldCode)).toBe(true);
+  await page
+    .getByRole('button', { name: 'Ya he guardado los códigos' })
+    .click();
+
+  await page.getByRole('button', { name: 'Regenerar código de Ana' }).click();
+  await expect(page.getByText('¿Regenerar el código?')).toBeVisible();
+  expect(network.getRegenCount()).toBe(0);
+  await page.getByRole('button', { name: 'Sí, regenerar código' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Código de acceso nuevo', level: 2 }),
+  ).toBeVisible();
+  const newCode = (await page.locator('code').first().textContent()) ?? '';
+  expect(newCode).toBe('NEWC-0001-WXYZ');
+  expect(newCode).not.toBe(oldCode);
+  // BR-06: the old code no longer matches at API level; the new one does.
+  expect(network.codeMatchesChild('child-1', oldCode)).toBe(false);
+  expect(network.codeMatchesChild('child-1', newCode)).toBe(true);
+  expect(network.getRegenCount()).toBe(1);
+
+  const storage = await page.evaluate(() =>
+    JSON.stringify({ ...localStorage, ...sessionStorage }),
+  );
+  expect(storage).not.toContain(newCode);
+  await page.getByRole('button', { name: 'Copiar código' }).click();
+  await expect(page.getByRole('status')).toHaveText('Código copiado.');
+
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Ana', level: 3 }),
+  ).toBeVisible();
+  await expect(page.locator('code')).toHaveCount(0);
+  await expect(page.getByText(newCode)).toHaveCount(0);
+});
+
+test('FR-C04: cancel does not regenerate; failure is not retried and shows no code', async ({
+  page,
+}) => {
+  const network = await openChildrenPage(page, {
+    children: [child('child-1', 'Ana')],
+    regenFails: true,
+  });
+  await page.getByRole('button', { name: 'Regenerar código de Ana' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  expect(network.getRegenCount()).toBe(0);
+
+  await page.getByRole('button', { name: 'Regenerar código de Ana' }).click();
+  await page.getByRole('button', { name: 'Sí, regenerar código' }).click();
+  await expect(
+    page.getByText('No se pudo confirmar la regeneración'),
+  ).toBeVisible();
+  expect(network.getRegenCount()).toBe(1);
+  await expect(page.locator('code')).toHaveCount(0);
+});
+
+test('FR-C04, NFR-04: regenerate flow fits 390x844 with 44 px controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openChildrenPage(page, {
+    children: [child('child-1', 'A'.repeat(80))],
+  });
+  await page.getByRole('button', { name: /^Regenerar código de/ }).click();
+  await page.getByRole('button', { name: 'Sí, regenerar código' }).click();
+  await expect(page.locator('code')).toHaveCount(1);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
+  const heights = await page
+    .locator('button:visible, input:visible')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
 });
