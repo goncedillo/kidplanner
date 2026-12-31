@@ -473,6 +473,19 @@ describe('tasks HTTP integration', () => {
           [groupIds[0], task.id],
         ),
       ).rejects.toMatchObject({ code: '23503' });
+      const foreignTask = await pool.query<{ id: string }>(
+        `INSERT INTO task (id, "groupId", title, kind)
+         VALUES ('cross-task', $1, 'Foreign task', 'multi') RETURNING id`,
+        [groupIds[1]],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO task_assignment_draft
+             (id, "groupId", "taskId", kind, "childId", "requiredCount")
+           VALUES ('cross-task-draft', $1, $2, 'multi', 'tasks-child-2', 2)`,
+          [groupIds[0], foreignTask.rows[0].id],
+        ),
+      ).rejects.toMatchObject({ code: '23503' });
       await pool.query(`DELETE FROM task WHERE id = $1`, [task.id]);
       expect(
         (
