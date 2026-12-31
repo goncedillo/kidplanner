@@ -79,7 +79,7 @@ Slice 1 is complete; spec 006 remains in progress for slice 2 (FR-C04, BR-06: co
 
 ## Slice 2: regenerate code (FR-C04, BR-06, Q-06)
 
-- API: `POST /api/groups/:groupId/children/:childId/regenerate-code`, membership guard (owner or admin), as in slice 1, and group scope in one `UPDATE ... WHERE EXISTS` through the shared pool (D-18). Replaces `loginCodeHash` with the SHA-256 of a fresh D-10 CSPRNG code; bounded retry only on the named hash collision. Response: profile plus the code, `no-store`. Inaccessible group, foreign child or unknown id return 404.
+- API: `POST /api/groups/:groupId/children/:childId/regenerate-code`, membership guard (any group member: owner or admin), as in slice 1, and group scope in one `UPDATE ... WHERE EXISTS` through the shared pool (D-18). Replaces `loginCodeHash` with the SHA-256 of a fresh D-10 CSPRNG code; bounded retry only on the named hash collision. Response: profile plus the code, `no-store`. Inaccessible group, foreign child or unknown id return 404.
 - No migration. Session revocation is a no-op until spec 009 creates `child_session`.
 - Web: "Regenerar código" per child with an inline confirmation; the new code uses the same one-time reveal and copy card, kept only in component memory; failures are not retried automatically.
 - Tests: service unit, PostgreSQL integration (old hash gone, history kept, isolation, collision), Playwright on Chromium and WebKit (incl. 390x844).
