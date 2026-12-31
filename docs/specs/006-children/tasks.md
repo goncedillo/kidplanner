@@ -30,3 +30,11 @@ Slice 1 is complete. Spec 006 remains in progress for slice 2: FR-C04 and BR-06 
 - [ ] PostgreSQL integration ran in CI, not skipped (CI-only gate)
 - [x] `pnpm format:check` (local `.playwright-mcp/` and `artifacts/` ignored)
 - [x] Docs updated and listed
+
+## Slice 2: regenerate code
+
+- [x] T14 Repository and service: atomic hash replacement, scoped, bounded collision retry; unit tests (FR-C04, BR-06)
+- [x] T15 Endpoint with `no-store`; PostgreSQL integration tests (FR-C04, BR-06)
+- [x] T16 Web client, confirmation, one-time reveal, Spanish locale (FR-C04)
+- [x] T17 Playwright: regenerate flow, old code no longer matches, no persistence, 390x844 (FR-C04, BR-06)
+- [ ] Spec 009: revoke child sessions on regeneration (deferred, BR-06)

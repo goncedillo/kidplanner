@@ -15,6 +15,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   createChildren,
   listChildren,
+  regenerateChildCode,
   updateChild,
   type ChildProfile,
   type ChildProfileInput,
@@ -46,6 +47,9 @@ export function GroupChildrenPage() {
   const [createError, setCreateError] = useState(false);
   // FR-C02, D-10: one-time codes never leave component memory or enter navigation state.
   const [revealedCodes, setRevealedCodes] = useState<CreatedChildProfile[]>([]);
+  const [revealKind, setRevealKind] = useState<'created' | 'regenerated'>(
+    'created',
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copyErrorId, setCopyErrorId] = useState<string | null>(null);
 
@@ -99,6 +103,7 @@ export function GroupChildrenPage() {
         names.map((name) => name.trim()),
       );
       setRevealedCodes(created);
+      setRevealKind('created');
       setCopiedId(null);
       setCopyErrorId(null);
       setNames(['']);
@@ -111,6 +116,14 @@ export function GroupChildrenPage() {
       creatingRef.current = false;
       setCreating(false);
     }
+  };
+
+  const showRegenerated = (child: CreatedChildProfile) => {
+    // FR-C04, D-10: same one-time reveal; the previous reveal is replaced.
+    setRevealedCodes([child]);
+    setRevealKind('regenerated');
+    setCopiedId(null);
+    setCopyErrorId(null);
   };
 
   const copyCode = async (child: CreatedChildProfile) => {
@@ -145,7 +158,11 @@ export function GroupChildrenPage() {
           <Card className="min-w-0 border border-warning shadow-surface">
             <Card.Header className="min-w-0">
               <Card.Title render={(props) => <h2 {...props} />}>
-                {t('children.codesTitle')}
+                {t(
+                  revealKind === 'created'
+                    ? 'children.codesTitle'
+                    : 'children.regeneratedTitle',
+                )}
               </Card.Title>
               <Card.Description>
                 {t('children.oneTimeWarning')}
@@ -337,6 +354,7 @@ export function GroupChildrenPage() {
                     child={child}
                     groupId={groupId}
                     onUpdated={setChildren}
+                    onRegenerated={showRegenerated}
                   />
                 ))}
               </div>
@@ -352,10 +370,12 @@ function ChildCard({
   child,
   groupId,
   onUpdated,
+  onRegenerated,
 }: {
   child: ChildProfile;
   groupId: string;
   onUpdated: React.Dispatch<React.SetStateAction<ChildProfile[]>>;
+  onRegenerated: (child: CreatedChildProfile) => void;
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -366,6 +386,28 @@ function ChildCard({
   const [errors, setErrors] = useState<EditErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [confirmingRegen, setConfirmingRegen] = useState(false);
+  const regeneratingRef = useRef(false);
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenError, setRegenError] = useState(false);
+
+  const regenerate = async () => {
+    if (regeneratingRef.current) return;
+    regeneratingRef.current = true;
+    setRegenerating(true);
+    setRegenError(false);
+    try {
+      const created = await regenerateChildCode(groupId, child.id);
+      setConfirmingRegen(false);
+      onRegenerated(created);
+    } catch {
+      // FR-C04: an ambiguous failure may have rotated the code; never auto-retry.
+      setRegenError(true);
+    } finally {
+      regeneratingRef.current = false;
+      setRegenerating(false);
+    }
+  };
 
   const submit = async () => {
     const nextErrors: EditErrors = {};
@@ -575,6 +617,66 @@ function ChildCard({
               </dd>
             </div>
           </dl>
+        )}
+        {!editing && (
+          <div className="mt-4 flex min-w-0 flex-col gap-3">
+            {confirmingRegen ? (
+              <Alert status="warning">
+                <Alert.Content>
+                  <Alert.Title>{t('children.regenConfirmTitle')}</Alert.Title>
+                  <Alert.Description>
+                    {t('children.regenConfirmDescription', {
+                      name: child.name,
+                    })}
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+            ) : null}
+            {regenError && (
+              <Alert status="danger">
+                <Alert.Content>
+                  <Alert.Title>{t('children.regenErrorTitle')}</Alert.Title>
+                  <Alert.Description>
+                    {t('children.regenErrorDescription')}
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert>
+            )}
+            {confirmingRegen ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  variant="danger"
+                  className="min-h-11"
+                  isPending={regenerating}
+                  onPress={() => void regenerate()}
+                >
+                  {regenerating
+                    ? t('children.regenerating')
+                    : t('children.regenConfirm')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="min-h-11"
+                  isDisabled={regenerating}
+                  onPress={() => {
+                    setConfirmingRegen(false);
+                    setRegenError(false);
+                  }}
+                >
+                  {t('children.cancel')}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                className="min-h-11 self-start"
+                aria-label={t('children.regenAria', { name: child.name })}
+                onPress={() => setConfirmingRegen(true)}
+              >
+                {t('children.regenerate')}
+              </Button>
+            )}
+          </div>
         )}
       </Card.Content>
     </Card>
