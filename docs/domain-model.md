@@ -44,9 +44,9 @@ A data record, not a user account. The child signs in only with its code.
 - `id`
 - `groupId` → Group (exactly one group, Q-03, BR-05)
 - `name`
-- `age`
-- `periodAmount` (total possible amount per period, see BR-01, Q-02)
-- `currency` (`money` | `coins`)
+- `age` (nullable until configured)
+- `periodAmount` (nullable; total possible amount per period, see BR-01, Q-02)
+- `currency` (`money` | `coins`, nullable and paired with `periodAmount`)
 - `loginCodeHash` (SHA-256 of the normalized login code, unique; it is the child's identity and credential. The plaintext code is shown only when created or regenerated and is never stored, D-10, BR-06, Q-06)
 
 ### ChildSession

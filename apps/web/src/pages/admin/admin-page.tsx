@@ -206,6 +206,15 @@ export function AdminPage() {
                       {t('groups.periodReadOnlyDescription')}
                     </span>
                   </p>
+                  <Button
+                    variant="primary"
+                    className="min-h-11"
+                    onPress={() =>
+                      navigate(`/admin/groups/${group.id}/children`)
+                    }
+                  >
+                    {t('groups.manageChildren')}
+                  </Button>
                 </Card.Content>
               </Card>
             ))}
