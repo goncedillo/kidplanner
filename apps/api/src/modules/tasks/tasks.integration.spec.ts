@@ -497,6 +497,29 @@ describe('tasks HTTP integration', () => {
           )
         ).rowCount,
       ).toBe(0);
+      const groupTask = await createTask('Group cascade task', 'multi');
+      await request(
+        `${groupIds[0]}/children/tasks-child-2/tasks/${groupTask.id}`,
+        userIds[0],
+        'PUT',
+        { requiredCount: 2 },
+      );
+      await pool.query(`DELETE FROM "group" WHERE id = $1`, [groupIds[0]]);
+      expect(
+        (
+          await pool.query(`SELECT 1 FROM task WHERE "groupId" = $1`, [
+            groupIds[0],
+          ])
+        ).rowCount,
+      ).toBe(0);
+      expect(
+        (
+          await pool.query(
+            `SELECT 1 FROM task_assignment_draft WHERE "groupId" = $1`,
+            [groupIds[0]],
+          )
+        ).rowCount,
+      ).toBe(0);
     },
   );
 
