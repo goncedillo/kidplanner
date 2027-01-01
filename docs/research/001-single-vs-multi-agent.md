@@ -121,6 +121,10 @@ A single agent can still change model between sessions or phases, but not inside
 
 ## 8. Measurement plan
 
+**Cost rule (from 2027-01-01).** The cost of one feature slice is the sum of every session that belongs to it: implementation, fixes, review, QA and re-review, in both configurations. The orchestrator's main session is reported separately when it cannot be isolated. Sessions are named by feature and slice so exports can be grouped.
+
+Recalculated under this rule: 006 slice 2 (single-agent) moves from about $0.34 to about $0.46. The other records already included their review and QA.
+
 Measurement continues on real work, by alternating configurations (no extra spend on purpose).
 
 - Each new feature is assigned to one configuration, alternating: single agent with skills, or multi-agent with independent review.

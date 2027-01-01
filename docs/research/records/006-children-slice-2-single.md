@@ -16,7 +16,7 @@ Filled from `opencode session export` (session `ses_d3522f44cffeAxFGIHxanAPD6j`,
 
 One session, end to end (includes the implementation, tests and the run report).
 
-- **Total cost (USD)**: about 0.34
+- **Total cost (USD)**: about 0.46 (all feature sessions: implementation 0.34, fixes 0.04, review and QA 0.08; recalculated 2027-01-01)
 - **Sessions counted**: 1
 - **Output tokens**: about 13k
 - **Reasoning tokens**: about 0.8k
