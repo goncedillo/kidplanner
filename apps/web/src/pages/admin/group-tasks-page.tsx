@@ -91,32 +91,33 @@ export function GroupTasksPage() {
     }
   }, [groupId]);
 
-  const loadChildTasks = useCallback(async (showLoading = true) => {
-    const childId = selectedChildId;
-    if (!childId) {
-      setChildTasks([]);
-      return;
-    }
-    if (showLoading) {
-      setChildTasksLoading(true);
-      setChildTasksError(false);
-      setChildTasks([]);
-    }
-    try {
-      const nextChildTasks = await listChildTasks(groupId, childId);
-      // FR-T04: only publish the selected child's response.
-      if (selectedChildIdRef.current === childId) setChildTasks(nextChildTasks);
-    } catch {
-      if (selectedChildIdRef.current === childId) setChildTasksError(true);
-    } finally {
-      if (
-        showLoading &&
-        selectedChildIdRef.current === childId
-      ) {
-        setChildTasksLoading(false);
+  const loadChildTasks = useCallback(
+    async (showLoading = true) => {
+      const childId = selectedChildId;
+      if (!childId) {
+        setChildTasks([]);
+        return;
       }
-    }
-  }, [groupId, selectedChildId]);
+      if (showLoading) {
+        setChildTasksLoading(true);
+        setChildTasksError(false);
+        setChildTasks([]);
+      }
+      try {
+        const nextChildTasks = await listChildTasks(groupId, childId);
+        // FR-T04: only publish the selected child's response.
+        if (selectedChildIdRef.current === childId)
+          setChildTasks(nextChildTasks);
+      } catch {
+        if (selectedChildIdRef.current === childId) setChildTasksError(true);
+      } finally {
+        if (showLoading && selectedChildIdRef.current === childId) {
+          setChildTasksLoading(false);
+        }
+      }
+    },
+    [groupId, selectedChildId],
+  );
 
   useEffect(() => {
     queueMicrotask(() => void loadPage());
@@ -627,6 +628,11 @@ function AssignmentRow({
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
+    // FR-T03: multi-task repetition counts are plain positive integers.
+    if (task.kind === 'multi' && !/^\d+$/.test(count)) {
+      setCountError(true);
+      return;
+    }
     const value = task.kind === 'simple' ? 1 : Number(count);
     if (!Number.isInteger(value) || value <= 0 || value > 2_147_483_647) {
       setCountError(true);
