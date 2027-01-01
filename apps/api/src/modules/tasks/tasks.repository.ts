@@ -107,13 +107,13 @@ export class TasksRepository {
       );
       if (!task.rows[0]) throw new TaskResourceNotFoundError();
 
-      // D-18, D-53: locking serializes kind changes with assignment upserts.
+      // D-18, D-55: locking serializes kind changes with assignment upserts.
       if (task.rows[0].kind !== kind) {
-        const drafts = await client.query(
-          `SELECT 1 FROM task_assignment_draft WHERE "taskId" = $1 LIMIT 1`,
+        const assignments = await client.query(
+          `SELECT 1 FROM task_assignment WHERE "taskId" = $1 LIMIT 1`,
           [taskId],
         );
-        if ((drafts.rowCount ?? 0) > 0) throw new TaskKindConflictError();
+        if ((assignments.rowCount ?? 0) > 0) throw new TaskKindConflictError();
       }
 
       const result = await client.query<TaskRecord>(
@@ -186,7 +186,7 @@ export class TasksRepository {
       }
       const requiredCount = requestedCount;
       const result = await client.query<AssignmentRecord>(
-        `INSERT INTO task_assignment_draft
+        `INSERT INTO task_assignment
            (id, "groupId", "taskId", kind, "childId", "requiredCount")
          VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT ("taskId", "childId") DO UPDATE SET
@@ -220,7 +220,7 @@ export class TasksRepository {
     userId: string,
   ): Promise<boolean> {
     const result = await this.pool.query(
-      `DELETE FROM task_assignment_draft d
+      `DELETE FROM task_assignment d
        WHERE d."groupId" = $1 AND d."childId" = $2 AND d."taskId" = $3
          AND EXISTS (
            SELECT 1 FROM "groupMembership" m
@@ -247,7 +247,7 @@ export class TasksRepository {
     const result = await this.pool.query<ChildTaskRecord>(
       `SELECT t.id, t.title, t.kind, d."requiredCount", 'pending'::text AS status
        FROM child c
-       JOIN task_assignment_draft d
+       JOIN task_assignment d
          ON d."childId" = c.id AND d."groupId" = c."groupId"
        JOIN task t ON t.id = d."taskId" AND t."groupId" = d."groupId"
        WHERE c.id = $2 AND c."groupId" = $1

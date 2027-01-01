@@ -130,7 +130,7 @@ export class TasksService {
     childId: string,
     userId: string,
   ): Promise<ChildTaskRecord[]> {
-    // FR-T04, D-53: pending is derived and is never persisted as completion state.
+    // FR-T04, D-55: pending is derived and is never persisted as completion state.
     const records = await this.tasks.listChildTasks(groupId, childId, userId);
     if (
       !records.length &&

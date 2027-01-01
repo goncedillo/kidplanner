@@ -264,7 +264,7 @@ test('FR-T01, FR-T02: validates, creates, edits and deletes with confirmation', 
   await expect(page.getByText('Todavía no hay tareas')).toBeVisible();
 });
 
-// FR-T02, FR-T03, FR-T04, BR-02: counts are independent and only pending drafts are shown.
+// FR-T02, FR-T03, FR-T04, BR-02: counts are independent and only pending assignments are shown.
 test('FR-T02, FR-T03, FR-T04: assigns one multi task with different counts, lists and unassigns', async ({
   page,
 }) => {
