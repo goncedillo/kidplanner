@@ -91,15 +91,17 @@ export function GroupTasksPage() {
     }
   }, [groupId]);
 
-  const loadChildTasks = useCallback(async () => {
+  const loadChildTasks = useCallback(async (showLoading = true) => {
     const childId = selectedChildId;
     if (!childId) {
       setChildTasks([]);
       return;
     }
-    setChildTasksLoading(true);
-    setChildTasksError(false);
-    setChildTasks([]);
+    if (showLoading) {
+      setChildTasksLoading(true);
+      setChildTasksError(false);
+      setChildTasks([]);
+    }
     try {
       const nextChildTasks = await listChildTasks(groupId, childId);
       // FR-T04: only publish the selected child's response.
@@ -107,7 +109,12 @@ export function GroupTasksPage() {
     } catch {
       if (selectedChildIdRef.current === childId) setChildTasksError(true);
     } finally {
-      if (selectedChildIdRef.current === childId) setChildTasksLoading(false);
+      if (
+        showLoading &&
+        selectedChildIdRef.current === childId
+      ) {
+        setChildTasksLoading(false);
+      }
     }
   }, [groupId, selectedChildId]);
 
@@ -182,7 +189,7 @@ export function GroupTasksPage() {
       } else {
         await assignTask(groupId, selectedChildId, task.id, requiredCount);
       }
-      await Promise.all([loadPage(), loadChildTasks()]);
+      await Promise.all([loadPage(), loadChildTasks(false)]);
     } catch {
       setMutationError(true);
     }
