@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -46,5 +47,17 @@ export class ChildrenController {
   ) {
     // FR-C01, FR-C03, BR-05: updates are scoped to the session user's group.
     return this.children.update(body, groupId, childId, request.auth.user.id);
+  }
+
+  @Post(':childId/regenerate-code')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  regenerateCode(
+    @Req() request: ChildrenRequest,
+    @Param('groupId') groupId: string,
+    @Param('childId') childId: string,
+  ) {
+    // FR-C04, BR-06: the new plaintext code exists only in this no-store response.
+    return this.children.regenerateCode(groupId, childId, request.auth.user.id);
   }
 }

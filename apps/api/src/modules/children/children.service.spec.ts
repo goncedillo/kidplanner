@@ -37,6 +37,11 @@ function repositoryDouble(
     ),
     listForGroup: jest.fn(async () => []),
     updateInGroup: jest.fn(async () => profile()),
+    replaceCodeHash: jest.fn(async () => {
+      const failure = failures.shift();
+      if (failure) throw failure;
+      return profile();
+    }),
   };
   return { repository, records };
 }
@@ -224,4 +229,71 @@ describe('ChildrenService', () => {
       );
     },
   );
+
+  describe('regenerateCode', () => {
+    it('stores only the new hash and returns the plaintext once', async () => {
+      const { repository } = repositoryDouble();
+      const service = new ChildrenService(
+        repository as never,
+        () => 'ABCD-EFGH-JKMN',
+      );
+      const result = await service.regenerateCode(
+        'group-1',
+        'child-1',
+        'user-1',
+      );
+      // FR-C04, BR-06, D-10
+      expect(result.code).toBe('ABCD-EFGH-JKMN');
+      expect(result).not.toHaveProperty('groupId');
+      expect(result).not.toHaveProperty('loginCodeHash');
+      const [, , , storedHash] = repository.replaceCodeHash.mock
+        .calls[0] as unknown as string[];
+      expect(storedHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(storedHash).not.toContain('ABCD');
+    });
+
+    it('returns not found when the child is not reachable', async () => {
+      const { repository } = repositoryDouble();
+      repository.replaceCodeHash.mockResolvedValueOnce(undefined as never);
+      const service = new ChildrenService(repository as never, () => 'A');
+      await expect(
+        service.regenerateCode('group-1', 'child-x', 'user-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('retries a named hash collision with a fresh code, bounded', async () => {
+      const { repository } = repositoryDouble({ failures: [collision()] });
+      const generator = jest
+        .fn<() => string>()
+        .mockReturnValueOnce('0000-0000-0001')
+        .mockReturnValueOnce('0000-0000-0002');
+      const service = new ChildrenService(repository as never, generator);
+      const result = await service.regenerateCode(
+        'group-1',
+        'child-1',
+        'user-1',
+      );
+      expect(result.code).toBe('0000-0000-0002');
+
+      const { repository: failing } = repositoryDouble({
+        failures: Array.from({ length: 5 }, collision),
+      });
+      const bounded = new ChildrenService(failing as never, () => '0000');
+      await expect(
+        bounded.regenerateCode('group-1', 'child-1', 'user-1'),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      expect(failing.replaceCodeHash).toHaveBeenCalledTimes(5);
+    });
+
+    it('does not retry or leak other errors', async () => {
+      const { repository } = repositoryDouble({
+        failures: [new Error('boom')],
+      });
+      const service = new ChildrenService(repository as never, () => '0000');
+      await expect(
+        service.regenerateCode('group-1', 'child-1', 'user-1'),
+      ).rejects.toThrow('boom');
+      expect(repository.replaceCodeHash).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -80,3 +80,17 @@ export async function updateChild(
     })
   ).json() as Promise<ChildProfile>;
 }
+
+export async function regenerateChildCode(
+  groupId: string,
+  childId: string,
+): Promise<CreatedChildProfile> {
+  // FR-C04, BR-06: the new plaintext code exists only in this no-store response; never retried.
+  return (
+    await childrenFetch(
+      groupId,
+      `/${encodeURIComponent(childId)}/regenerate-code`,
+      { method: 'POST' },
+    )
+  ).json() as Promise<CreatedChildProfile>;
+}
