@@ -10,7 +10,7 @@ import {
   Surface,
   TextField,
 } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -63,6 +63,11 @@ export function GroupTasksPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [mutationError, setMutationError] = useState(false);
+  const selectedChildIdRef = useRef(selectedChildId);
+
+  useEffect(() => {
+    selectedChildIdRef.current = selectedChildId;
+  }, [selectedChildId]);
 
   const loadPage = useCallback(async () => {
     setLoading(true);
@@ -97,20 +102,12 @@ export function GroupTasksPage() {
     setChildTasks([]);
     try {
       const nextChildTasks = await listChildTasks(groupId, childId);
-      setSelectedChildId((current) => {
-        if (current === childId) setChildTasks(nextChildTasks);
-        return current;
-      });
+      // FR-T04: only publish the selected child's response.
+      if (selectedChildIdRef.current === childId) setChildTasks(nextChildTasks);
     } catch {
-      setSelectedChildId((current) => {
-        if (current === childId) setChildTasksError(true);
-        return current;
-      });
+      if (selectedChildIdRef.current === childId) setChildTasksError(true);
     } finally {
-      setSelectedChildId((current) => {
-        if (current === childId) setChildTasksLoading(false);
-        return current;
-      });
+      if (selectedChildIdRef.current === childId) setChildTasksLoading(false);
     }
   }, [groupId, selectedChildId]);
 
