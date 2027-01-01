@@ -264,7 +264,7 @@ describe('tasks HTTP integration', () => {
       ).toBe(200);
 
       const rows = await pool.query(
-        `SELECT "taskId", "childId", "requiredCount" FROM task_assignment_draft ORDER BY "childId"`,
+        `SELECT "taskId", "childId", "requiredCount" FROM task_assignment ORDER BY "childId"`,
       );
       expect(rows.rows).toEqual([
         { taskId: task.id, childId: 'tasks-child-1', requiredCount: 3 },
@@ -281,10 +281,10 @@ describe('tasks HTTP integration', () => {
           status: 'pending',
         },
       ]);
-      // FR-T04, D-53: no completion status is accepted or stored in slice 1.
+      // FR-T04, D-55: no completion status is accepted or stored in slice 1.
       const columns = await pool.query(
         `SELECT column_name FROM information_schema.columns
-       WHERE table_name = 'task_assignment_draft' AND column_name = 'status'`,
+       WHERE table_name = 'task_assignment' AND column_name = 'status'`,
       );
       expect(columns.rows).toHaveLength(0);
     },
@@ -307,22 +307,22 @@ describe('tasks HTTP integration', () => {
   });
 
   postgresIt(
-    'rejects simple draft counts other than one in PostgreSQL',
+    'rejects simple assignment counts other than one in PostgreSQL',
     async () => {
       const task = await createTask('Database simple', 'simple');
       // FR-T02, BR-02: simple means exactly one even when bypassing the service.
       await expect(
         pool.query(
-          `INSERT INTO task_assignment_draft
+          `INSERT INTO task_assignment
            (id, "groupId", "taskId", kind, "childId", "requiredCount")
-         VALUES ('invalid-simple-draft', $1, $2, 'simple', 'tasks-child-1', 3)`,
+         VALUES ('invalid-simple-assignment', $1, $2, 'simple', 'tasks-child-1', 3)`,
           [groupIds[0], task.id],
         ),
       ).rejects.toMatchObject({ code: '23514' });
     },
   );
 
-  postgresIt('returns 409 when changing kind with drafts', async () => {
+  postgresIt('returns 409 when changing kind with assignments', async () => {
     const task = await createTask('Read', 'simple');
     await request(
       `${groupIds[0]}/children/tasks-child-1/tasks/${task.id}`,
@@ -425,7 +425,7 @@ describe('tasks HTTP integration', () => {
         await waitForBlockedQuery(held.rows[0].pid);
         // The held transaction represents the assignment acquiring the lock first.
         await assignmentHolder.query(
-          `INSERT INTO task_assignment_draft
+          `INSERT INTO task_assignment
              (id, "groupId", "taskId", kind, "childId", "requiredCount")
            VALUES ($1, $2, $3, 'simple', $4, 1)`,
           ['held-assignment', groupIds[0], assignmentFirst.id, 'tasks-child-1'],
@@ -437,16 +437,16 @@ describe('tasks HTTP integration', () => {
         assignmentHolder.release();
         await update?.catch(() => undefined);
       }
-      // FR-T02, D-53: explicit lock order leaves a consistent state in both races.
+      // FR-T02, D-55: explicit lock order leaves a consistent state in both races.
       const stored = await pool.query(
-        `SELECT t.kind, count(d.id)::int AS drafts
-       FROM task t LEFT JOIN task_assignment_draft d ON d."taskId" = t.id
+        `SELECT t.kind, count(d.id)::int AS assignments
+       FROM task t LEFT JOIN task_assignment d ON d."taskId" = t.id
        WHERE t.id = ANY($1) GROUP BY t.id, t.kind ORDER BY t.title`,
         [[kindFirst.id, assignmentFirst.id]],
       );
       expect(stored.rows).toEqual([
-        { kind: 'simple', drafts: 1 },
-        { kind: 'multi', drafts: 1 },
+        { kind: 'simple', assignments: 1 },
+        { kind: 'multi', assignments: 1 },
       ]);
       expect(
         (
@@ -464,18 +464,18 @@ describe('tasks HTTP integration', () => {
       const task = await createTask('DB rules', 'multi');
       const duplicate = () =>
         pool.query(
-          `INSERT INTO task_assignment_draft
+          `INSERT INTO task_assignment
        (id, "groupId", "taskId", kind, "childId", "requiredCount")
        VALUES ($1, $2, $3, 'multi', 'tasks-child-1', 2)`,
-          [`draft-${Date.now()}-${Math.random()}`, groupIds[0], task.id],
+          [`assignment-${Date.now()}-${Math.random()}`, groupIds[0], task.id],
         );
       await duplicate();
       await expect(duplicate()).rejects.toMatchObject({ code: '23505' });
       await expect(
         pool.query(
-          `INSERT INTO task_assignment_draft
+          `INSERT INTO task_assignment
        (id, "groupId", "taskId", kind, "childId", "requiredCount")
-       VALUES ('cross-draft', $1, $2, 'multi', 'tasks-foreign-child', 2)`,
+       VALUES ('cross-assignment', $1, $2, 'multi', 'tasks-foreign-child', 2)`,
           [groupIds[0], task.id],
         ),
       ).rejects.toMatchObject({ code: '23503' });
@@ -486,9 +486,9 @@ describe('tasks HTTP integration', () => {
       );
       await expect(
         pool.query(
-          `INSERT INTO task_assignment_draft
+          `INSERT INTO task_assignment
              (id, "groupId", "taskId", kind, "childId", "requiredCount")
-           VALUES ('cross-task-draft', $1, $2, 'multi', 'tasks-child-2', 2)`,
+           VALUES ('cross-task-assignment', $1, $2, 'multi', 'tasks-child-2', 2)`,
           [groupIds[0], foreignTask.rows[0].id],
         ),
       ).rejects.toMatchObject({ code: '23503' });
@@ -496,7 +496,7 @@ describe('tasks HTTP integration', () => {
       expect(
         (
           await pool.query(
-            `SELECT 1 FROM task_assignment_draft WHERE "taskId" = $1`,
+            `SELECT 1 FROM task_assignment WHERE "taskId" = $1`,
             [task.id],
           )
         ).rowCount,
@@ -512,7 +512,7 @@ describe('tasks HTTP integration', () => {
       expect(
         (
           await pool.query(
-            `SELECT 1 FROM task_assignment_draft WHERE "childId" = 'tasks-child-1'`,
+            `SELECT 1 FROM task_assignment WHERE "childId" = 'tasks-child-1'`,
           )
         ).rowCount,
       ).toBe(0);
@@ -534,7 +534,7 @@ describe('tasks HTTP integration', () => {
       expect(
         (
           await pool.query(
-            `SELECT 1 FROM task_assignment_draft WHERE "groupId" = $1`,
+            `SELECT 1 FROM task_assignment WHERE "groupId" = $1`,
             [groupIds[0]],
           )
         ).rowCount,

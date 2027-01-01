@@ -34,7 +34,7 @@ export class TasksController {
     @Param('groupId') groupId: string,
     @Body() body: unknown,
   ) {
-    // FR-T01, FR-T02, D-53
+    // FR-T01, FR-T02, D-55
     return this.tasks.create(body, groupId, request.auth.user.id);
   }
 
@@ -45,7 +45,7 @@ export class TasksController {
     @Param('taskId') taskId: string,
     @Body() body: unknown,
   ) {
-    // FR-T01, FR-T02, D-53: changing a kind with drafts is a 409 conflict.
+    // FR-T01, FR-T02, D-55: changing a kind with assignments is a 409 conflict.
     return this.tasks.update(body, groupId, taskId, request.auth.user.id);
   }
 
@@ -94,7 +94,7 @@ export class TasksController {
     @Param('groupId') groupId: string,
     @Param('childId') childId: string,
   ) {
-    // FR-T03, FR-T04, D-53
+    // FR-T03, FR-T04, D-55
     return this.tasks.listChildTasks(groupId, childId, request.auth.user.id);
   }
 }

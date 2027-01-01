@@ -184,7 +184,7 @@ describe('TasksService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
 
     repository.update.mockRejectedValueOnce(new TaskKindConflictError());
-    // FR-T02, BR-02, D-53: drafts make a kind mutation a conflict.
+    // FR-T02, BR-02, D-55: assignments make a kind mutation a conflict.
     await expect(
       service.update(
         { title: 'Task', kind: 'multi' },
@@ -207,7 +207,7 @@ describe('TasksService', () => {
       },
     ]);
     const service = new TasksService(repository as never);
-    // FR-T04, D-53: status is always derived pending in this slice.
+    // FR-T04, D-55: status is always derived pending in this slice.
     await expect(
       service.listChildTasks('group-1', 'child-1', 'user-1'),
     ).resolves.toEqual([
