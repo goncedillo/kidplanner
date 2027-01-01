@@ -70,3 +70,7 @@ Designs: omit approval, notification, reward, history and period controls. Do no
 ## Rollout
 
 Apply the forward migration through `DIRECT_DATABASE_URL` before deploying API and web. Smoke test: group isolation, task CRUD, two per-child counts, pending list. Keep spec 007 in progress.
+
+## Note (D-55)
+
+The draft table described above was renamed to `task_assignment` by migration `202701010001_rename_task_assignments`, and assignments have no period until the period feature (D-55). This plan is kept as written at approval time.
