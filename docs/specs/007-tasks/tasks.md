@@ -21,12 +21,12 @@ Ordered checklist. Each task references what it implements.
 
 ## Run 2: web
 
-- [ ] T09 Typed task and assignment clients on the existing session pattern. (FR-T01, FR-T03, FR-T04)
-- [ ] T10 Protected navigation, child selector and pending list with loading, empty and error states. (FR-T04)
-- [ ] T11 Catalogue create, edit and confirmed delete; Spanish strings; HEROUI controls. (FR-T01, FR-T02)
-- [ ] T12 Per-child assign, count edit and unassign; preserve input on errors. (FR-T02, FR-T03, FR-T04)
-- [ ] T13 Playwright: CRUD, two different counts, pending lists, failure states, keyboard, responsive on Chromium and WebKit. (FR-T01 to FR-T04)
-- [ ] T14 Affected web typecheck, lint, test, build and e2e through Nx. (FR-T01 to FR-T04)
+- [x] T09 Typed task and assignment clients on the existing session pattern. (FR-T01, FR-T03, FR-T04)
+- [x] T10 Protected navigation, child selector and pending list with loading, empty and error states. (FR-T04)
+- [x] T11 Catalogue create, edit and confirmed delete; Spanish strings; HEROUI controls. (FR-T01, FR-T02)
+- [x] T12 Per-child assign, count edit and unassign; preserve input on errors. (FR-T02, FR-T03, FR-T04)
+- [x] T13 Playwright: CRUD, two different counts, pending lists, failure states, keyboard, responsive on Chromium and WebKit. (FR-T01 to FR-T04)
+- [x] T14 Affected web typecheck, lint, test, build and e2e through Nx. (FR-T01 to FR-T04)
 
 ## Verification
 
