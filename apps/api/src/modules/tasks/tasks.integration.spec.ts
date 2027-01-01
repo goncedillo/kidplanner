@@ -363,6 +363,7 @@ describe('tasks HTTP integration', () => {
     async () => {
       const kindFirst = await createTask('Concurrent kind first', 'simple');
       const kindHolder = await pool.connect();
+      let assignment: ReturnType<typeof request> | undefined;
       try {
         await kindHolder.query('BEGIN');
         const held = await kindHolder.query<{ pid: number }>(
@@ -370,12 +371,13 @@ describe('tasks HTTP integration', () => {
            WHERE id = $1 FOR UPDATE`,
           [kindFirst.id],
         );
-        const assignment = request(
+        assignment = request(
           `${groupIds[0]}/children/tasks-child-1/tasks/${kindFirst.id}`,
           userIds[0],
           'PUT',
           { requiredCount: 1 },
         );
+        void assignment.catch(() => undefined);
         await waitForBlockedQuery(held.rows[0].pid);
         await kindHolder.query(
           `UPDATE task SET kind = 'multi', "updatedAt" = now() WHERE id = $1`,
@@ -386,6 +388,7 @@ describe('tasks HTTP integration', () => {
       } finally {
         await kindHolder.query('ROLLBACK').catch(() => undefined);
         kindHolder.release();
+        await assignment?.catch(() => undefined);
       }
       expect(
         (
@@ -404,6 +407,7 @@ describe('tasks HTTP integration', () => {
       );
       const assignmentPath = `${groupIds[0]}/children/tasks-child-1/tasks/${assignmentFirst.id}`;
       const assignmentHolder = await pool.connect();
+      let update: ReturnType<typeof request> | undefined;
       try {
         await assignmentHolder.query('BEGIN');
         const held = await assignmentHolder.query<{ pid: number }>(
@@ -411,12 +415,13 @@ describe('tasks HTTP integration', () => {
            WHERE id = $1 FOR UPDATE`,
           [assignmentFirst.id],
         );
-        const update = request(
+        update = request(
           `${groupIds[0]}/tasks/${assignmentFirst.id}`,
           userIds[0],
           'PATCH',
           { title: 'Concurrent assignment first', kind: 'multi' },
         );
+        void update.catch(() => undefined);
         await waitForBlockedQuery(held.rows[0].pid);
         // The held transaction represents the assignment acquiring the lock first.
         await assignmentHolder.query(
@@ -430,6 +435,7 @@ describe('tasks HTTP integration', () => {
       } finally {
         await assignmentHolder.query('ROLLBACK').catch(() => undefined);
         assignmentHolder.release();
+        await update?.catch(() => undefined);
       }
       // FR-T02, D-53: explicit lock order leaves a consistent state in both races.
       const stored = await pool.query(
