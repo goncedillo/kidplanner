@@ -853,7 +853,7 @@ Rules:
 
 ## D-53: Temporary task assignment drafts before periods
 
-- **Status**: proposed
+- **Status**: superseded by D-55
 - **Date**: 2026-12-31
 - **Context**: FR-T03 and FR-T04 need task assignments per child before spec 008 implements periods. The domain model defines `TaskAssignment` inside a period. Treating a periodless record as a period assignment would hide that gap.
 - **Decision**:
@@ -867,3 +867,21 @@ Rules:
   - Slice 1 delivers planning without pretending a period is active.
   - Spec 008 carries an explicit data-migration dependency.
   - Deleting a task in slice 1 removes its drafts, not historical period records.
+
+## D-55: Task assignments without period until the period feature
+
+- **Status**: proposed
+- **Date**: 2027-01-01
+- **Context**: D-53 introduced a separate planning draft and a migration obligation for spec 008. That anticipates a period model that does not exist yet. Tasks and per-child assignments can be described without any period.
+- **Decision**:
+  - A task assignment is one task, one child and a required count. It has no period.
+  - Status is always `pending` until a feature that defines completion and periods exists.
+  - The period field is added by the feature that introduces periods (spec 008), in its own migration and decision. Nothing in slice 1 depends on it.
+  - The draft name is replaced by `task_assignment` (rename migration, no change to behaviour).
+- **Alternatives**:
+  - Keep D-53 and its migration obligation: rejected, it plans for a model no one has designed yet.
+  - Add a nullable `periodId` now: rejected for the same reason.
+- **Consequences**:
+  - Simpler slice 1 model, with no stated data migration debt.
+  - Spec 008 owns the decision of how existing period-less assignments get a period, when it exists.
+  - D-53 is superseded; its history stays in this file.
