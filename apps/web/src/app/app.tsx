@@ -3,6 +3,7 @@ import '../i18n';
 import { AuthRoute } from '../features/auth/auth-route';
 import AdminPage from '../pages/admin/admin-page';
 import GroupChildrenPage from '../pages/admin/group-children-page';
+import GroupTasksPage from '../pages/admin/group-tasks-page';
 import SignInPage from '../pages/admin/sign-in-page';
 import HomePage from '../pages/home-page';
 import KidPage from '../pages/kid/kid-page';
@@ -26,6 +27,14 @@ export function App() {
         element={
           <AuthRoute>
             <GroupChildrenPage />
+          </AuthRoute>
+        }
+      />
+      <Route
+        path="/admin/groups/:groupId/tasks"
+        element={
+          <AuthRoute>
+            <GroupTasksPage />
           </AuthRoute>
         }
       />

@@ -850,3 +850,20 @@ Rules:
 - **Consequences**:
   - Creation and listing stay consistent and support future joins.
   - The join slice must define its own abuse protection for codes.
+
+## D-53: Temporary task assignment drafts before periods
+
+- **Status**: proposed
+- **Date**: 2026-12-31
+- **Context**: FR-T03 and FR-T04 need task assignments per child before spec 008 implements periods. The domain model defines `TaskAssignment` inside a period. Treating a periodless record as a period assignment would hide that gap.
+- **Decision**:
+  - Until period support exists, persist one named planning draft per task and child, with a required count and group isolation.
+  - Expose its status as `pending` without storing completion state.
+  - Spec 008 migrates all surviving drafts to period-bound assignments, keeping task, child and count, and tests that migration before the draft table is retired.
+- **Alternatives**:
+  - A partial period lifecycle now: rejected, period lifecycle belongs to spec 008.
+  - A nullable `periodId` on `TaskAssignment` indefinitely: rejected, it weakens the domain invariant and hides the migration obligation.
+- **Consequences**:
+  - Slice 1 delivers planning without pretending a period is active.
+  - Spec 008 carries an explicit data-migration dependency.
+  - Deleting a task in slice 1 removes its drafts, not historical period records.

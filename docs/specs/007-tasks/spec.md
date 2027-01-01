@@ -1,9 +1,9 @@
 # Spec 007: Tasks
 
-- **Status**: draft
+- **Status**: in-progress
 - **Date**: 2026-12-07
 - **Owner**: Gonzalo Cedillo
-- **Requirements**: FR-T01, FR-T02, FR-T03, FR-T04, FR-T05, BR-02, BR-03, Q-01
+- **Requirements**: FR-T01, FR-T02, FR-T03, FR-T04 (slice 1); FR-T05, BR-03 deferred to slice 2 (kid marks and approval, spec 009); BR-02, Q-01
 - **ADRs**: D-35
 
 ## Problem and context
@@ -22,18 +22,17 @@ An admin picks a child, sees their tasks and status, and the admin is notified w
 
 ## Scope
 
-### In scope
+### In scope (slice 1)
 
-- Tasks CRUD with title and type simple or multi (FR-T01, FR-T02).
-- Repetitions per child for multi tasks (FR-T03).
-- Child task list with status (FR-T04).
+- Tasks CRUD in a group with a title and a type `simple` or `multi` (FR-T01, FR-T02, BR-02, Q-01).
+- Assign tasks to a group's children; for multi tasks, set the repetitions per child (FR-T03).
+- Child task list showing each assigned task with status `pending` (FR-T04).
+
+### Out of scope (slice 2 or later)
+
+- Kid marks a task as done and admin approval (BR-03, spec 009).
 - Notification on completion (FR-T05).
-- Approval counts only approved repetitions (BR-03).
-
-### Out of scope
-
-- Kid view of tasks (spec 009).
-- Reward calculation at close (spec 008).
+- Period closing and rewards (spec 008).
 
 ## Acceptance criteria
 

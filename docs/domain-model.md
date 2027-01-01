@@ -76,6 +76,17 @@ Rotating the login code deletes all sessions of the child (BR-06). Sign-out dele
 - `title`
 - `kind` (`simple` | `multi`)
 
+### TaskAssignmentDraft
+
+Temporary Task ↔ Child planning relation. It is not a period assignment and has no `periodId`; D-53 requires spec 008 to migrate surviving drafts into `TaskAssignment` records before retiring this entity. For multi tasks it stores the per-child repetition target.
+
+- `id`
+- `groupId` → Group
+- `taskId` → Task
+- `kind` (copied from Task and kept equal to it)
+- `childId` → Child
+- `requiredCount` (1 for simple; N for multi)
+
 ### TaskAssignment
 
 Task ↔ Child relation inside a period. For multi tasks it stores the number of repetitions.
@@ -116,6 +127,7 @@ Group 1─* Child
 Child 1─* ChildSession
 Group 1─* Task
 Group 1─* Period
+Task 1─* TaskAssignmentDraft *─1 Child
 Task 1─* TaskAssignment *─1 Child
 Period 1─* TaskAssignment
 TaskAssignment 1─* TaskCompletion
@@ -135,4 +147,4 @@ Implemented in `libs/shared/domain` (`calculateReward`). The function is unit-ba
 
 ## Deletion
 
-Deleting a `Group` deletes in cascade: its `GroupMembership`, `Child` (and their `ChildSession` rows), `Task`, `TaskAssignment`, `TaskCompletion`, `Period` and `PeriodResult` (BR-07, Q-09).
+Deleting a `Group` deletes in cascade: its `GroupMembership`, `Child` (and their `ChildSession` rows), `Task`, `TaskAssignmentDraft`, `TaskAssignment`, `TaskCompletion`, `Period` and `PeriodResult` (BR-07, Q-09, D-53).
