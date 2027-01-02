@@ -68,6 +68,9 @@ permission:
     'opencode stats*': allow
     '* > /private/var/folders/*': allow
     '* >> /private/var/folders/*': allow
+    # temporary cleanup only (D-54): deletes under the session temp dir, never '..' traversal
+    'rm -rf /private/var/folders/*': allow
+    'rm -rf *..*': ask
     # safeguards: last match wins (D-37)
     '* > *': ask
     '* >> *': ask
