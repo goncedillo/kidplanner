@@ -55,6 +55,19 @@ permission:
     'pnpm *': allow
     'npx *': allow
     'node *': allow
+    # routine task operations (D-54, extended to coder)
+    'python3 *': allow
+    'sed *': allow
+    'mkdir *': allow
+    'cp *': allow
+    'mv *': allow
+    'cd *': allow
+    'export *': allow
+    'chmod +x *': allow
+    'opencode session *': allow
+    'opencode stats*': allow
+    '* > /private/var/folders/*': allow
+    '* >> /private/var/folders/*': allow
     # safeguards: last match wins (D-37)
     '* > *': ask
     '* >> *': ask
