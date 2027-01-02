@@ -885,3 +885,17 @@ Rules:
   - Simpler slice 1 model, with no stated data migration debt.
   - Spec 008 owns the decision of how existing period-less assignments get a period, when it exists.
   - D-53 is superseded; its history stays in this file.
+
+## D-54: Routine permissions for the coder agent
+
+- **Status**: proposed
+- **Date**: 2027-01-02
+- **Context**: the coder asked for confirmation on routine file and shell operations (`mkdir`, `cp`, `mv`, `python3`, `sed`), which stalled runs. Deletions of temporary files also prompted, which the owner does not want.
+- **Decision**: the coder agent allows routine file and shell operations (`mkdir`, `cp`, `mv`, `cd`, `export`, `chmod +x`, `python3`, `sed`). Redirections to project files keep asking; only the session temp directory `/private/var/folders/*` is writable without prompt. Recursive deletion (`rm -rf`) is allowed only under `/private/var/folders/*`; any path containing `..` keeps asking.
+- **Alternatives**:
+  - Keep every routine command on `ask`: safe but stalls runs on trivial steps.
+  - Allow `rm -rf *` broadly: rejected, too easy to delete project files.
+- **Consequences**:
+  - Coder runs need fewer confirmations; temp cleanup is silent.
+  - Acceptance waits until the next feature shows the guards hold (handoff "Open decisions").
+  - The allowlist lives in `.opencode/agent/coder.md`; changing it requires restarting opencode.
